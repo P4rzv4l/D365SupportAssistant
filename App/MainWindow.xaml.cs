@@ -122,6 +122,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         ["Tool:BulkUpdate"] = ("Ferramentas", "Edição em massa"),
         ["Tool:WebResources"] = ("Ferramentas", "Web resources"),
         ["Tool:Flows"] = ("Ferramentas", "Fluxos"),
+        ["Tool:FormPreview"] = ("Ferramentas", "Pré-visualizar formulário"),
         ["Vault"] = ("Ferramentas", "Cofre"),
         ["Todo"] = ("Produtividade", "Tarefas"),
         ["Notes"] = ("Produtividade", "Notas"),

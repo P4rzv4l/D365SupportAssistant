@@ -173,6 +173,12 @@
                                 <TextBlock Text="Fluxos"/>
                             </StackPanel>
                         </Button>
+                        <Button Tag="Tool:FormPreview" Style="{StaticResource SidebarBtn}" Click="NavBtn_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE8A5;" Style="{StaticResource NavIcon}"/>
+                                <TextBlock Text="Pré-visualizar formulário"/>
+                            </StackPanel>
+                        </Button>
                         <Button Tag="Vault" Style="{StaticResource SidebarBtn}" Click="NavBtn_Click">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="&#xE72E;" Style="{StaticResource NavIcon}"/>

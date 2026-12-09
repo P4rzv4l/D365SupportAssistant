@@ -48,6 +48,7 @@ public partial class ToolsView : Page
         AddTool("Duplicates", DuplicatesPanel.Build());
         AddTool("CompareFiles", CompareFilesPanel.Build());
         AddTool("Converter", ConverterPanel.Build());
+        AddTool("FormPreview", FormPreviewPanel.Build());
 
         Content = new Border { Margin = new Thickness(32, 12, 32, 24), Child = _panels };
     }
