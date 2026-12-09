@@ -119,6 +119,8 @@ public partial class App : Application
                 services.AddSingleton<TodoViewModel>();
                 services.AddSingleton<NotesViewModel>();
                 services.AddSingleton<FlowsViewModel>();
+                services.AddTransient<D365Assistant.Core.Services.Tools.DependencySearchService>();
+                services.AddSingleton<DependencySearchViewModel>();
 
                 // Janela principal
                 services.AddSingleton<MainWindow>();

@@ -189,7 +189,7 @@ public sealed class WebResourcesPanelBuilder
         panel.Children.Add(actionRow);
         panel.Children.Add(new TextBlock
         {
-            Text = "ℹ  A URL pode ser diferente do appsettings.json — útil para outros ambientes.",
+            Text = "ℹ  Use a URL de qualquer ambiente; o login é pedido na primeira busca.",
             FontSize = 10,
             Foreground = ToolsTheme.Brush(ToolsTheme.TextMuted),
             Margin = new Thickness(0, 8, 0, 0),

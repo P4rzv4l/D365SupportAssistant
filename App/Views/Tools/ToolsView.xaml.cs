@@ -17,19 +17,9 @@ namespace D365Assistant.Views;
 public partial class ToolsView : Page
 {
     private readonly WebResourcesViewModel _vm;
-    private readonly WebResourcesPanelBuilder _webResourcesBuilder;
-    private readonly FlowsPanelBuilder _flowsBuilder;
 
-    private Button _tabFlows = null!;
-    private Button _tabWebRes = null!;
-    private Border _panelFlows = null!;
-    private Border _panelWebRes = null!;
-
-    private static class Tabs
-    {
-        public const string Flows = "⚡  Fluxos";
-        public const string WebResources = "🌐  Recursos da Web";
-    }
+    // Abas em ordem de exibição: botão + painel. Nova ferramenta = nova entrada aqui.
+    private readonly List<(Button Tab, Border Panel)> _tabs = [];
 
     public ToolsView(
         WebResourcesViewModel vm,
@@ -37,11 +27,10 @@ public partial class ToolsView : Page
         IExternalAuthService auth,
         VaultViewModel vault,
         VaultService vaultService,
-        FlowsViewModel flowsVm)
+        FlowsViewModel flowsVm,
+        DependencySearchViewModel dependencyVm)
     {
         _vm = vm;
-        _webResourcesBuilder = new WebResourcesPanelBuilder(vm, http, auth, vault, vaultService);
-        _flowsBuilder = new FlowsPanelBuilder(flowsVm);
         DataContext = vm;
         Title = "Ferramentas";
         Background = ToolsTheme.Brush(ToolsTheme.Bg);
@@ -52,17 +41,28 @@ public partial class ToolsView : Page
         DockPanel.SetDock(header, Dock.Top);
         root.Children.Add(header);
 
-        var tabBar = BuildTabBar();
-        DockPanel.SetDock(tabBar, Dock.Top);
-        root.Children.Add(tabBar);
+        var tabBar = new StackPanel { Orientation = Orientation.Horizontal };
+        var tabBarBorder = new Border
+        {
+            BorderBrush = ToolsTheme.Brush(ToolsTheme.Surface2),
+            BorderThickness = new Thickness(0, 0, 0, 1),
+            Margin = new Thickness(0, 0, 0, 20),
+            Child = tabBar,
+        };
+        DockPanel.SetDock(tabBarBorder, Dock.Top);
+        root.Children.Add(tabBarBorder);
 
-        _panelFlows = BuildPanel(_flowsBuilder.Build(), visible: false);
-        DockPanel.SetDock(_panelFlows, Dock.Top);
-        root.Children.Add(_panelFlows);
+        var panels = new Grid();
+        root.Children.Add(panels);
 
-        _panelWebRes = BuildPanel(_webResourcesBuilder.Build(), visible: true);
-        root.Children.Add(_panelWebRes);
+        AddTab(tabBar, panels, "🌐  Recursos da Web",
+            new WebResourcesPanelBuilder(vm, http, auth, vault, vaultService).Build());
+        AddTab(tabBar, panels, "🔎  Busca de dependências",
+            new DependencySearchPanelBuilder(dependencyVm).Build());
+        AddTab(tabBar, panels, "⚡  Fluxos",
+            new FlowsPanelBuilder(flowsVm).Build());
 
+        ActivateTab(0);
         Content = root;
     }
 
@@ -84,7 +84,7 @@ public partial class ToolsView : Page
 
         stack.Children.Add(new TextBlock
         {
-            Text = "Utilitários para interagir diretamente com o ambiente Dynamics 365.",
+            Text = "Utilitários para interagir diretamente com ambientes Dynamics 365 / Power Platform.",
             FontSize = 12,
             Foreground = ToolsTheme.Brush(ToolsTheme.TextMuted),
             Margin = new Thickness(0, 4, 0, 0),
@@ -93,44 +93,30 @@ public partial class ToolsView : Page
         return stack;
     }
 
-    private UIElement BuildTabBar()
+    private void AddTab(Panel tabBar, Panel panels, string title, UIElement content)
     {
-        var tabs = new StackPanel { Orientation = Orientation.Horizontal };
+        var index = _tabs.Count;
+        var tab = ToolsUiFactory.TabButton(title, active: false);
+        tab.Click += (_, _) => ActivateTab(index);
+        tabBar.Children.Add(tab);
 
-        _tabFlows = ToolsUiFactory.TabButton(Tabs.Flows, active: false);
-        _tabWebRes = ToolsUiFactory.TabButton(Tabs.WebResources, active: true);
+        var panel = new Border { Visibility = Visibility.Collapsed, Child = content };
+        panels.Children.Add(panel);
 
-        _tabFlows.Click += (_, _) => ActivateTab(showFlows: true);
-        _tabWebRes.Click += (_, _) => ActivateTab(showFlows: false);
-
-        tabs.Children.Add(_tabFlows);
-        tabs.Children.Add(_tabWebRes);
-
-        return new Border
-        {
-            BorderBrush = ToolsTheme.Brush(ToolsTheme.Surface2),
-            BorderThickness = new Thickness(0, 0, 0, 1),
-            Margin = new Thickness(0, 0, 0, 20),
-            Child = tabs,
-        };
+        _tabs.Add((tab, panel));
     }
-
-    private static Border BuildPanel(UIElement content, bool visible) => new()
-    {
-        Visibility = visible ? Visibility.Visible : Visibility.Collapsed,
-        Child = content,
-    };
 
     // ══════════════════════════════════════════════════════════════════════════
     //  TAB SWITCHING
     // ══════════════════════════════════════════════════════════════════════════
 
-    private void ActivateTab(bool showFlows)
+    private void ActivateTab(int index)
     {
-        _panelFlows.Visibility = showFlows ? Visibility.Visible : Visibility.Collapsed;
-        _panelWebRes.Visibility = !showFlows ? Visibility.Visible : Visibility.Collapsed;
-
-        ToolsUiFactory.SetTabActive(_tabFlows, showFlows);
-        ToolsUiFactory.SetTabActive(_tabWebRes, !showFlows);
+        for (var i = 0; i < _tabs.Count; i++)
+        {
+            var active = i == index;
+            _tabs[i].Panel.Visibility = active ? Visibility.Visible : Visibility.Collapsed;
+            ToolsUiFactory.SetTabActive(_tabs[i].Tab, active);
+        }
     }
 }
