@@ -149,7 +149,7 @@ public sealed class DependencySearchPanelBuilder(DependencySearchViewModel vm)
 
     private ListView BuildResultsList()
     {
-        var grid = new GridView();
+        var grid = new GridView { ColumnHeaderContainerStyle = ToolsUiFactory.DarkColumnHeader };
         grid.Columns.Add(ToolsUiFactory.GridCol("Tipo", nameof(DependencyHit.Kind), 130));
         grid.Columns.Add(ToolsUiFactory.GridCol("Nome", nameof(DependencyHit.Name), 280));
         grid.Columns.Add(ToolsUiFactory.GridCol("Tabela", nameof(DependencyHit.Entity), 150));
@@ -161,6 +161,7 @@ public sealed class DependencySearchPanelBuilder(DependencySearchViewModel vm)
             Background = ToolsTheme.Brush(ToolsTheme.Surface),
             Foreground = ToolsTheme.Brush(ToolsTheme.Text),
             BorderBrush = ToolsTheme.Brush(ToolsTheme.Border),
+            BorderThickness = new Thickness(1),
             FontSize = 12,
         };
         list.SetBinding(ItemsControl.ItemsSourceProperty, ToolsUiFactory.Bind(nameof(vm.Results)));

@@ -14,6 +14,40 @@ namespace D365Assistant.Views.Tools.Components;
 public static class ToolsUiFactory
 {
     // ── Buttons ───────────────────────────────────────────────────────────────
+    // Template plano: o padrão do WPF pinta botão desabilitado de cinza-claro,
+    // que fica estourado no tema escuro. Aqui desabilitado = só mais apagado.
+    private static readonly ControlTemplate FlatButtonTemplate = (ControlTemplate)System.Windows.Markup.XamlReader.Parse("""
+        <ControlTemplate TargetType="Button" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation">
+            <Border x:Name="Bd" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    Background="{TemplateBinding Background}" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Opacity" Value="0.85"/></Trigger>
+                <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Bd" Property="Opacity" Value="0.4"/></Trigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate>
+        """);
+
+    // Cabeçalho de coluna escuro para ListView/GridView.
+    public static readonly Style DarkColumnHeader = (Style)System.Windows.Markup.XamlReader.Parse("""
+        <Style TargetType="GridViewColumnHeader" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation">
+            <Setter Property="Background" Value="#161B22"/>
+            <Setter Property="Foreground" Value="#8B949E"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="GridViewColumnHeader">
+                        <Border Background="{TemplateBinding Background}" BorderBrush="#30363D" BorderThickness="0,0,0,1" Padding="10,8,10,8">
+                            <ContentPresenter HorizontalAlignment="Left"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        """);
+
 
     public static Button ActionButton(string text, Color bg) => new()
     {
@@ -25,39 +59,8 @@ public static class ToolsUiFactory
         FontWeight = FontWeights.SemiBold,
         Cursor = Cursors.Hand,
         Padding = new Thickness(16, 9, 16, 9),
+        Template = FlatButtonTemplate,
     };
-
-    public static Button TabButton(string text, bool active)
-    {
-        var indicator = new Border
-        {
-            BorderThickness = new Thickness(0, 0, 0, 2),
-            BorderBrush = active ? ToolsTheme.Brush(ToolsTheme.Accent) : Brushes.Transparent,
-            Padding = new Thickness(16, 10, 16, 10),
-            Child = new TextBlock
-            {
-                Text = text,
-                FontSize = 13,
-                FontWeight = active ? FontWeights.SemiBold : FontWeights.Normal,
-                Foreground = active
-                    ? ToolsTheme.Brush(ToolsTheme.Text)
-                    : ToolsTheme.Brush(ToolsTheme.TextSub),
-            },
-        };
-
-        return new Button
-        {
-            Content = indicator,
-            Background = Brushes.Transparent,
-            BorderThickness = new Thickness(0),
-            Cursor = Cursors.Hand,
-            Padding = new Thickness(0),
-            FontWeight = active ? FontWeights.SemiBold : FontWeights.Normal,
-            Foreground = active
-                ? ToolsTheme.Brush(ToolsTheme.Text)
-                : ToolsTheme.Brush(ToolsTheme.TextSub),
-        };
-    }
 
     // ── Inputs ────────────────────────────────────────────────────────────────
 
@@ -130,20 +133,5 @@ public static class ToolsUiFactory
         if (converter != null) b.Converter = converter;
         if (stringFormat != null) b.StringFormat = stringFormat;
         return b;
-    }
-
-    // ── Tab highlight ─────────────────────────────────────────────────────────
-
-    public static void SetTabActive(Button btn, bool active)
-    {
-        btn.FontWeight = active ? FontWeights.SemiBold : FontWeights.Normal;
-        btn.Foreground = active
-            ? ToolsTheme.Brush(ToolsTheme.Text)
-            : ToolsTheme.Brush(ToolsTheme.TextSub);
-
-        if (btn.Content is Border bd)
-            bd.BorderBrush = active
-                ? ToolsTheme.Brush(ToolsTheme.Accent)
-                : Brushes.Transparent;
     }
 }

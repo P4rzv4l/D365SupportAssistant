@@ -89,11 +89,15 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         _vaultVm = App.Services.GetRequiredService<VaultViewModel>();
         _vaultVm.RequestUnlockDialog += isSetup => OnVaultUnlockRequested(isSetup);
 
+        // Sem monitoramento o grupo Suporte fica esmaecido (continua clicável).
+        if (!_vm.IsMonitoringEnabled)
+            SupportGroup.Opacity = 0.5;
+
         // Modo toolbox (sem CRM): abre direto nas Ferramentas, sem login nem polling.
         if (_vm.IsMonitoringEnabled)
             NavigateTo("Dashboard", BtnDashboard);
         else
-            NavigateTo("Tools", BtnTools);
+            NavigateTo("Tool:Dependencies", BtnDependencies);
 
         Loaded += async (_, _) =>
         {
@@ -113,6 +117,22 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     }
 
     // ── Navegação ─────────────────────────────────────────────────────────────
+    // Trilha do cabeçalho por destino: (grupo, título da página).
+    private static readonly Dictionary<string, (string Group, string Title)> Breadcrumbs = new()
+    {
+        ["Tool:Dependencies"] = ("Análise", "Busca de dependências"),
+        ["Tool:WebResources"] = ("Ferramentas", "Web resources"),
+        ["Tool:Flows"] = ("Ferramentas", "Fluxos"),
+        ["Vault"] = ("Ferramentas", "Cofre"),
+        ["Todo"] = ("Produtividade", "Tarefas"),
+        ["Notes"] = ("Produtividade", "Notas"),
+        ["Dashboard"] = ("Suporte", "Chamados"),
+        ["Tracker"] = ("Suporte", "Tracker"),
+        ["TrackerHistory"] = ("Suporte", "Histórico do tracker"),
+        ["Alerts"] = ("Suporte", "Alertas"),
+        ["AI"] = ("Suporte", "IA (Gemini)"),
+        ["Settings"] = ("", "Configurações"),
+    };
 
     private void NavBtn_Click(object sender, RoutedEventArgs e)
     {
@@ -120,8 +140,11 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             NavigateTo(tag, btn);
     }
 
-    private void NavigateTo(string pageName, Button? btn)
+    private void NavigateTo(string target, Button? btn)
     {
+        // "Tool:Chave" abre a página de ferramentas já na ferramenta pedida.
+        var pageName = target.StartsWith("Tool:") ? "Tools" : target;
+
         if (!_pages.TryGetValue(pageName, out var page))
         {
             page = pageName switch
@@ -148,7 +171,14 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             _pages[pageName] = page;
         }
 
+        if (page is ToolsView tools && target.StartsWith("Tool:"))
+            tools.ShowTool(target["Tool:".Length..]);
+
         MainFrame.Navigate(page);
+
+        var crumb = Breadcrumbs.TryGetValue(target, out var c) ? c : (Group: "", Title: page.Title ?? "");
+        BreadcrumbGroup.Text = string.IsNullOrEmpty(crumb.Group) ? "" : crumb.Group + " /  ";
+        BreadcrumbPage.Text = crumb.Title;
 
         if (_activeNavBtn != null)
             _activeNavBtn.Style = (Style)FindResource("SidebarBtn");

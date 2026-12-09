@@ -4,28 +4,38 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         mc:Ignorable="d"
-        Title="Painel de Atendimento"
-        Height="780" Width="1280"
-        MinHeight="600" MinWidth="900"
+        Title="Power Toolbox"
+        Height="800" Width="1320"
+        MinHeight="600" MinWidth="960"
         Background="#0D1117"
         WindowStyle="SingleBorderWindow"
         Closing="Window_Closing"
 >
 
+    <!-- Layout "Sidebar agrupada": navegação por grupos (Análise, Ferramentas,
+         Produtividade, Suporte opcional). Cada ferramenta tem sua entrada própria. -->
+
     <Window.Resources>
+        <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
+
         <Style x:Key="SidebarBtn" TargetType="Button">
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="Foreground" Value="#8B949E"/>
-            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="3,0,0,0"/>
             <Setter Property="FontSize" Value="13"/>
             <Setter Property="FontFamily" Value="Segoe UI"/>
-            <Setter Property="Padding" Value="16,10,16,10"/>
+            <Setter Property="Padding" Value="12,8,12,8"/>
+            <Setter Property="Margin" Value="0,0,0,2"/>
             <Setter Property="HorizontalContentAlignment" Value="Left"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="6" Padding="{TemplateBinding Padding}">
                             <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
@@ -41,8 +51,27 @@
         <Style x:Key="SidebarBtnActive" TargetType="Button" BasedOn="{StaticResource SidebarBtn}">
             <Setter Property="Background" Value="#1C2128"/>
             <Setter Property="Foreground" Value="#E6EDF3"/>
+            <Setter Property="BorderBrush" Value="#2F81F7"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
         </Style>
+
+        <!-- Ícone monocromático do item de menu -->
+        <Style x:Key="NavIcon" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="{StaticResource IconFont}"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="Width" Value="22"/>
+            <Setter Property="Margin" Value="0,0,10,0"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+
+        <!-- Título de grupo (INÍCIO, ANÁLISE...) -->
+        <Style x:Key="NavGroup" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="10.5"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="#6E7681"/>
+            <Setter Property="Margin" Value="14,18,0,6"/>
+        </Style>
+
         <Style TargetType="ScrollBar">
             <Setter Property="Width" Value="3"/>
             <Setter Property="Background" Value="Transparent"/>
@@ -76,119 +105,156 @@
 
     <Grid>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="200"/>
+            <ColumnDefinition Width="236"/>
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
 
         <!-- SIDEBAR -->
         <Border Grid.Column="0" Background="#0D1117" BorderBrush="#21262D" BorderThickness="0,0,1,0">
-            <DockPanel>
-                <Border DockPanel.Dock="Top" Padding="16,20,16,16" BorderBrush="#21262D" BorderThickness="0,0,0,1">
-                    <StackPanel>
-                        <TextBlock FontSize="16" FontWeight="Bold" Foreground="#E6EDF3" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis">
-                            <Run Text="Olá,"/>
-                            <Run Text="{Binding UserName}"/>
-                        </TextBlock>
-                        <TextBlock Text="Monitor de Chamados" FontSize="11" Foreground="#484F58" Margin="0,2,0,0"/>
+            <DockPanel Margin="10,0,10,0">
+                <!-- Marca -->
+                <StackPanel DockPanel.Dock="Top" Margin="8,20,8,8">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE945;" FontFamily="{StaticResource IconFont}" FontSize="16" Foreground="#F78166" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                        <TextBlock Text="Power Toolbox" FontSize="16" FontWeight="Bold" Foreground="#E6EDF3"/>
                     </StackPanel>
-                </Border>
-
-                <Border DockPanel.Dock="Top" Padding="16,10,16,10" BorderBrush="#21262D" BorderThickness="0,0,0,1">
-                    <StackPanel>
-                        <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
-                            <Ellipse x:Name="StatusDot" Width="8" Height="8" Fill="#484F58" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                            <TextBlock x:Name="StatusText" Text="Iniciando..." FontSize="11" Foreground="#8B949E" VerticalAlignment="Center"/>
-                        </StackPanel>
-                        <TextBlock x:Name="NextCycleText" Text="" FontSize="10" Foreground="#484F58"/>
-                    </StackPanel>
-                </Border>
-
-                <StackPanel DockPanel.Dock="Top" Margin="8,8,8,0">
-                    <Button x:Name="BtnDashboard" Tag="Dashboard" Style="{StaticResource SidebarBtnActive}" Click="NavBtn_Click" Margin="0,0,0,2">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="🎫" FontSize="14" Margin="0,0,8,0"/>
-                            <TextBlock Text="Chamados" VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </Button>
-                    <Button x:Name="BtnTracker" Tag="Tracker" Style="{StaticResource SidebarBtn}" Click="NavBtn_Click" Margin="0,0,0,2">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="⏱" FontSize="14" Margin="0,0,8,0"/>
-                            <TextBlock Text="Tracker" VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </Button>
-
-                    <Button Tag="Alerts" Style="{StaticResource SidebarBtn}" Click="NavBtn_Click" Margin="0,0,0,2">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="🔔" FontSize="14" Margin="0,0,8,0"/>
-                            <TextBlock Text="Alertas" VerticalAlignment="Center"/>
-                            <Border x:Name="AlertBadge" Background="#F85149" CornerRadius="8" Padding="5,1,5,1" Margin="6,0,0,0" VerticalAlignment="Center" Visibility="Collapsed">
-                                <TextBlock x:Name="AlertBadgeCount" Text="0" FontSize="10" FontWeight="Bold" Foreground="White"/>
-                            </Border>
-                        </StackPanel>
-                    </Button>
-                    <Button x:Name="BtnAI" Tag="AI" Style="{StaticResource SidebarBtn}" Click="NavBtn_Click" Margin="0,0,0,2">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="🤖" FontSize="14" Margin="0,0,8,0"/>
-                            <TextBlock Text="IA (Gemini)" VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </Button>
-                    <Button Tag="Vault" Style="{StaticResource SidebarBtn}" Click="NavBtn_Click" Margin="0,0,0,2">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="&#x1F512;" FontSize="12" Margin="0,0,9,0"/>
-                            <TextBlock Text="Cofre" VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </Button>
-                    <Button x:Name="BtnTools" Tag="Tools" Style="{StaticResource SidebarBtn}" Click="NavBtn_Click" Margin="0,0,0,2">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="🛠️" FontSize="14" Margin="0,0,8,0"/>
-                            <TextBlock Text="Ferramentas" VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </Button>
-                    <Button Tag="Todo" Style="{StaticResource SidebarBtn}" Click="NavBtn_Click" Margin="0,0,0,2">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="📋" FontSize="14" Margin="0,0,8,0"/>
-                            <TextBlock Text="Tarefas" VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </Button>
-                    <Button Tag="Notes" Style="{StaticResource SidebarBtn}" Click="NavBtn_Click" Margin="0,0,0,2">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="📝" FontSize="14" Margin="0,0,8,0"/>
-                            <TextBlock Text="Notas" VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </Button>
-                    <Button Tag="Settings" Style="{StaticResource SidebarBtn}" Click="NavBtn_Click" Margin="0,0,0,2">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="⚙️" FontSize="14" Margin="0,0,8,0"/>
-                            <TextBlock Text="Configurações" VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </Button>
+                    <TextBlock FontSize="11.5" Foreground="#8B949E" Margin="0,4,0,0" TextTrimming="CharacterEllipsis">
+                        <Run Text="Olá,"/>
+                        <Run Text="{Binding UserName}"/>
+                    </TextBlock>
                 </StackPanel>
 
-                <Border DockPanel.Dock="Bottom" Padding="16,12,16,12" BorderBrush="#21262D" BorderThickness="0,1,0,0">
-                    <TextBlock x:Name="ClockText" Text="00:00:00" FontSize="20" FontFamily="Consolas" FontWeight="Bold" Foreground="#E6EDF3" HorizontalAlignment="Center"/>
+                <!-- Rodapé: Configurações -->
+                <Border DockPanel.Dock="Bottom" BorderBrush="#21262D" BorderThickness="0,1,0,0" Padding="0,8,0,10">
+                    <Button x:Name="BtnSettings" Tag="Settings" Style="{StaticResource SidebarBtn}" Click="NavBtn_Click">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE713;" Style="{StaticResource NavIcon}"/>
+                            <TextBlock Text="Configurações"/>
+                        </StackPanel>
+                    </Button>
                 </Border>
 
-                <Grid/>
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <TextBlock Text="ANÁLISE" Style="{StaticResource NavGroup}"/>
+                        <Button x:Name="BtnDependencies" Tag="Tool:Dependencies" Style="{StaticResource SidebarBtn}" Click="NavBtn_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE721;" Style="{StaticResource NavIcon}"/>
+                                <TextBlock Text="Busca de dependências"/>
+                            </StackPanel>
+                        </Button>
+
+                        <TextBlock Text="FERRAMENTAS" Style="{StaticResource NavGroup}"/>
+                        <Button Tag="Tool:WebResources" Style="{StaticResource SidebarBtn}" Click="NavBtn_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE943;" Style="{StaticResource NavIcon}"/>
+                                <TextBlock Text="Web resources"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Tag="Tool:Flows" Style="{StaticResource SidebarBtn}" Click="NavBtn_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE945;" Style="{StaticResource NavIcon}"/>
+                                <TextBlock Text="Fluxos"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Tag="Vault" Style="{StaticResource SidebarBtn}" Click="NavBtn_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE72E;" Style="{StaticResource NavIcon}"/>
+                                <TextBlock Text="Cofre"/>
+                            </StackPanel>
+                        </Button>
+
+                        <TextBlock Text="PRODUTIVIDADE" Style="{StaticResource NavGroup}"/>
+                        <Button Tag="Todo" Style="{StaticResource SidebarBtn}" Click="NavBtn_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE8FD;" Style="{StaticResource NavIcon}"/>
+                                <TextBlock Text="Tarefas"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Tag="Notes" Style="{StaticResource SidebarBtn}" Click="NavBtn_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE70F;" Style="{StaticResource NavIcon}"/>
+                                <TextBlock Text="Notas"/>
+                            </StackPanel>
+                        </Button>
+
+                        <!-- Suporte: só faz sentido com o monitoramento de chamados ligado.
+                             Com ele desligado o grupo fica esmaecido, mas continua acessível. -->
+                        <Grid Margin="0,18,4,6">
+                            <TextBlock Text="SUPORTE" Style="{StaticResource NavGroup}" Margin="14,0,0,0" VerticalAlignment="Center"/>
+                            <Border x:Name="SupportOptionalBadge" HorizontalAlignment="Right" BorderBrush="#30363D" BorderThickness="1" CornerRadius="8" Padding="6,1,6,1">
+                                <TextBlock Text="OPCIONAL" FontSize="9" Foreground="#6E7681"/>
+                            </Border>
+                        </Grid>
+                        <StackPanel x:Name="SupportGroup">
+                            <Button x:Name="BtnDashboard" Tag="Dashboard" Style="{StaticResource SidebarBtn}" Click="NavBtn_Click">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE8BD;" Style="{StaticResource NavIcon}"/>
+                                    <TextBlock Text="Chamados"/>
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="BtnTracker" Tag="Tracker" Style="{StaticResource SidebarBtn}" Click="NavBtn_Click">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE916;" Style="{StaticResource NavIcon}"/>
+                                    <TextBlock Text="Tracker"/>
+                                </StackPanel>
+                            </Button>
+                            <Button Tag="Alerts" Style="{StaticResource SidebarBtn}" Click="NavBtn_Click">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xEA8F;" Style="{StaticResource NavIcon}"/>
+                                    <TextBlock Text="Alertas"/>
+                                    <Border x:Name="AlertBadge" Background="#F85149" CornerRadius="8" Padding="5,1,5,1" Margin="6,0,0,0" VerticalAlignment="Center" Visibility="Collapsed">
+                                        <TextBlock x:Name="AlertBadgeCount" Text="0" FontSize="10" FontWeight="Bold" Foreground="White"/>
+                                    </Border>
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="BtnAI" Tag="AI" Style="{StaticResource SidebarBtn}" Click="NavBtn_Click">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE8F2;" Style="{StaticResource NavIcon}"/>
+                                    <TextBlock Text="IA (Gemini)"/>
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
             </DockPanel>
         </Border>
 
         <!-- ÁREA PRINCIPAL -->
         <DockPanel Grid.Column="1">
-            <Border DockPanel.Dock="Bottom" Background="#161B22" BorderBrush="#21262D" BorderThickness="0,1,0,0" Padding="16,6,16,6">
+            <!-- Cabeçalho com trilha: "Grupo / Página" -->
+            <Border DockPanel.Dock="Top" BorderBrush="#21262D" BorderThickness="0,0,0,1" Padding="28,16,28,14">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock x:Name="BreadcrumbGroup" Text="" FontSize="15" Foreground="#6E7681" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="BreadcrumbPage" Text="" FontSize="17" FontWeight="Bold" Foreground="#E6EDF3" VerticalAlignment="Center"/>
+                </StackPanel>
+            </Border>
+
+            <!-- Barra de status -->
+            <Border DockPanel.Dock="Bottom" Background="#0D1117" BorderBrush="#21262D" BorderThickness="0,1,0,0" Padding="20,6,20,6">
                 <Grid>
                     <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
-                    <TextBlock x:Name="StatusBarText" Grid.Column="0" Text="Pronto." FontSize="11" Foreground="#484F58" VerticalAlignment="Center"/>
-                    <StackPanel x:Name="TimerStatusPanel" Grid.Column="1" Orientation="Horizontal" Visibility="Collapsed">
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" Margin="0,0,16,0">
+                        <Ellipse x:Name="StatusDot" Width="7" Height="7" Fill="#484F58" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                        <TextBlock x:Name="StatusText" Text="Iniciando..." FontSize="11" Foreground="#8B949E" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="NextCycleText" Text="" FontSize="11" Foreground="#484F58" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                    </StackPanel>
+                    <TextBlock x:Name="StatusBarText" Grid.Column="1" Text="Pronto." FontSize="11" Foreground="#484F58" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                    <StackPanel x:Name="TimerStatusPanel" Grid.Column="2" Orientation="Horizontal" Visibility="Collapsed" Margin="16,0,0,0">
                         <TextBlock Text="⏱ " FontSize="11" Foreground="#3FB950" VerticalAlignment="Center"/>
                         <TextBlock x:Name="TimerTicketText" FontSize="11" FontWeight="SemiBold" Foreground="#3FB950" VerticalAlignment="Center"/>
                         <TextBlock Text="  " FontSize="11"/>
                         <TextBlock x:Name="TimerElapsedText" FontFamily="Consolas" FontSize="11" Foreground="#3FB950" VerticalAlignment="Center"/>
                     </StackPanel>
+                    <TextBlock x:Name="ClockText" Grid.Column="3" Text="00:00:00" FontSize="11" FontFamily="Consolas" Foreground="#6E7681" VerticalAlignment="Center" Margin="16,0,0,0"/>
                 </Grid>
             </Border>
+
             <Frame x:Name="MainFrame" NavigationUIVisibility="Hidden" Background="#0D1117" Navigated="MainFrame_Navigated"/>
         </DockPanel>
     </Grid>
