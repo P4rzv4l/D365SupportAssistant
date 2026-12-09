@@ -28,7 +28,9 @@ public partial class ToolsView : Page
         VaultViewModel vault,
         VaultService vaultService,
         FlowsViewModel flowsVm,
-        DependencySearchViewModel dependencyVm)
+        DependencySearchViewModel dependencyVm,
+        SlaViewModel slaVm,
+        UserAccessViewModel userAccessVm)
     {
         DataContext = vm;
         Title = "Ferramentas";
@@ -37,6 +39,8 @@ public partial class ToolsView : Page
         AddTool("WebResources", new WebResourcesPanelBuilder(vm, http, auth, vault, vaultService).Build());
         AddTool("Dependencies", new DependencySearchPanelBuilder(dependencyVm).Build());
         AddTool("Flows", new FlowsPanelBuilder(flowsVm).Build());
+        AddTool("Sla", new SlaPanelBuilder(slaVm).Build());
+        AddTool("UserAccess", new UserAccessPanelBuilder(userAccessVm).Build());
 
         Content = new Border { Margin = new Thickness(28, 20, 28, 20), Child = _panels };
     }

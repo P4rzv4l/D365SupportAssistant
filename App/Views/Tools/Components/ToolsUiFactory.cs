@@ -134,4 +134,63 @@ public static class ToolsUiFactory
         if (stringFormat != null) b.StringFormat = stringFormat;
         return b;
     }
+
+    // ── Blocos comuns das ferramentas ─────────────────────────────────────────
+
+    /// <summary>Linha "rótulo | caixa de texto" ligada a uma propriedade; Enter dispara onEnter.</summary>
+    public static Grid LabeledInput(string label, string binding, string tooltip, Action? onEnter = null)
+    {
+        var row = new Grid { Margin = new Thickness(0, 0, 0, 10) };
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(110) });
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        row.Children.Add(Label(label));
+        var box = InputBox();
+        box.ToolTip = tooltip;
+        box.SetBinding(TextBox.TextProperty, Bind(binding, twoWay: true, trigger: UpdateSourceTrigger.PropertyChanged));
+        if (onEnter is not null)
+            box.KeyDown += (_, e) => { if (e.Key == Key.Enter) onEnter(); };
+        Grid.SetColumn(box, 1);
+        row.Children.Add(box);
+        return row;
+    }
+
+    public static TextBlock StatusLine(string binding)
+    {
+        var status = new TextBlock
+        {
+            FontSize = 12,
+            Foreground = ToolsTheme.Brush(ToolsTheme.TextSub),
+            Margin = new Thickness(2, 0, 0, 10),
+            TextWrapping = TextWrapping.Wrap,
+        };
+        status.SetBinding(TextBlock.TextProperty, Bind(binding));
+        return status;
+    }
+
+    /// <summary>ListView escura com as colunas dadas, ligada à coleção itemsBinding.</summary>
+    public static ListView DarkList(string itemsBinding, params GridViewColumn[] columns)
+    {
+        var grid = new GridView { ColumnHeaderContainerStyle = DarkColumnHeader };
+        foreach (var c in columns) grid.Columns.Add(c);
+        var list = new ListView
+        {
+            View = grid,
+            Background = ToolsTheme.Brush(ToolsTheme.Surface),
+            Foreground = ToolsTheme.Brush(ToolsTheme.Text),
+            BorderBrush = ToolsTheme.Brush(ToolsTheme.Border),
+            BorderThickness = new Thickness(1),
+            FontSize = 12,
+        };
+        list.SetBinding(ItemsControl.ItemsSourceProperty, Bind(itemsBinding));
+        return list;
+    }
+
+    /// <summary>Pergunta onde salvar o .xlsx e chama export(caminho). Devolve o erro, se houver.</summary>
+    public static string? SaveExcel(string fileName, Action<string> export)
+    {
+        var dlg = new Microsoft.Win32.SaveFileDialog { Filter = "Excel (*.xlsx)|*.xlsx", FileName = fileName };
+        if (dlg.ShowDialog() != true) return null;
+        try { export(dlg.FileName); return null; }
+        catch (Exception ex) { return $"✗ Erro ao exportar: {ex.Message}"; }
+    }
 }

@@ -121,6 +121,10 @@ public partial class App : Application
                 services.AddSingleton<FlowsViewModel>();
                 services.AddTransient<D365Assistant.Core.Services.Tools.DependencySearchService>();
                 services.AddSingleton<DependencySearchViewModel>();
+                services.AddTransient<D365Assistant.Core.Services.Tools.SlaService>();
+                services.AddSingleton<SlaViewModel>();
+                services.AddTransient<D365Assistant.Core.Services.Tools.UserAccessService>();
+                services.AddSingleton<UserAccessViewModel>();
 
                 // Janela principal
                 services.AddSingleton<MainWindow>();

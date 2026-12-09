@@ -121,6 +121,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private static readonly Dictionary<string, (string Group, string Title)> Breadcrumbs = new()
     {
         ["Tool:Dependencies"] = ("Análise", "Busca de dependências"),
+        ["Tool:UserAccess"] = ("Análise", "Comparar roles e teams"),
+        ["Tool:Sla"] = ("Análise", "SLA"),
         ["Tool:WebResources"] = ("Ferramentas", "Web resources"),
         ["Tool:Flows"] = ("Ferramentas", "Fluxos"),
         ["Vault"] = ("Ferramentas", "Cofre"),
@@ -162,7 +164,9 @@ public partial class MainWindow : Window, INotifyPropertyChanged
                                        _vaultVm,
                                        App.Services.GetRequiredService<VaultService>(),
                                        App.Services.GetRequiredService<FlowsViewModel>(),
-                                       App.Services.GetRequiredService<DependencySearchViewModel>()),
+                                       App.Services.GetRequiredService<DependencySearchViewModel>(),
+                                       App.Services.GetRequiredService<SlaViewModel>(),
+                                       App.Services.GetRequiredService<UserAccessViewModel>()),
                 "Todo" => new TodoView(_todoVm),
                 "Vault" => new VaultView(_vaultVm),
                 "Settings" => new SettingsView(App.Services.GetRequiredService<SettingsViewModel>()),

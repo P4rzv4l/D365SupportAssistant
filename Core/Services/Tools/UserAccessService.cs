@@ -1,0 +1,94 @@
+// =============================================================================
+//  UserAccessService.cs — Roles (direitos de acesso) e equipes de um ou dois
+//  usuários, com comparação lado a lado (port de getUserInfo do Analisador de
+//  fluxos). O usuário pode ser informado por GUID ou e-mail/UPN.
+// =============================================================================
+
+using System.Net.Http;
+using System.Text.Json;
+using static D365Assistant.Core.Services.Tools.DataverseReader;
+
+namespace D365Assistant.Core.Services.Tools;
+
+public sealed record UserAccess(Guid Id, string FullName, string DomainName,
+    IReadOnlyList<string> Roles, IReadOnlyList<string> Teams);
+
+/// <summary>Uma linha da comparação. InA/InB dizem quem tem o item.</summary>
+public sealed record AccessRow(string Kind, string Name, bool InA, bool InB)
+{
+    public string A => InA ? "✓" : "—";
+    public string B => InB ? "✓" : "—";
+    public string Status => (InA, InB) switch
+    {
+        (true, true) => "Ambos",
+        (true, false) => "Só A",
+        (false, true) => "Só B",
+        _ => "",
+    };
+}
+
+public sealed class UserAccessService(HttpClient http, IExternalAuthService auth)
+{
+    private readonly DataverseReader _reader = new(http, auth, "UserAccess");
+
+    private const string Select =
+        "$select=fullname,domainname,systemuserid" +
+        "&$expand=systemuserroles_association($select=name),teammembership_association($select=name)";
+
+    public async Task<UserAccess> GetAsync(string environmentUrl, string user, CancellationToken ct = default)
+    {
+        var (env, api) = ParseEnvironment(environmentUrl);
+        user = user?.Trim() ?? "";
+        if (user.Length == 0)
+            throw new ArgumentException("Informe o usuário (GUID ou e-mail).");
+
+        JsonElement found;
+        if (Guid.TryParse(user, out var id))
+        {
+            using var doc = await _reader.GetJsonAsync(env, $"{api}/systemusers({id})?{Select}", ct);
+            found = doc.RootElement.Clone();
+        }
+        else
+        {
+            // Aspas simples escapadas (padrão OData) e valor codificado na URL.
+            var filter = Uri.EscapeDataString($"domainname eq '{user.Replace("'", "''")}'");
+            var list = await _reader.GetAllAsync(env, $"{api}/systemusers?{Select}&$filter={filter}", ct);
+            if (list.Count == 0)
+                throw new InvalidOperationException($"Usuário \"{user}\" não encontrado neste ambiente.");
+            found = list[0];
+        }
+
+        return new UserAccess(
+            Guid.TryParse(Str(found, "systemuserid"), out var uid) ? uid : id,
+            Str(found, "fullname") is { Length: > 0 } n ? n : "(sem nome)",
+            Str(found, "domainname"),
+            Names(found, "systemuserroles_association"),
+            Names(found, "teammembership_association"));
+    }
+
+    /// <summary>Junta roles e equipes dos dois usuários; diferenças primeiro.</summary>
+    public static List<AccessRow> Compare(UserAccess a, UserAccess? b)
+    {
+        IEnumerable<AccessRow> Rows(string kind, IReadOnlyList<string> la, IReadOnlyList<string> lb)
+        {
+            var setA = la.ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var setB = lb.ToHashSet(StringComparer.OrdinalIgnoreCase);
+            return setA.Union(setB, StringComparer.OrdinalIgnoreCase)
+                .Select(name => new AccessRow(kind, name, setA.Contains(name), setB.Contains(name)));
+        }
+
+        var roles = Rows("Role", a.Roles, b?.Roles ?? []);
+        var teams = Rows("Equipe", a.Teams, b?.Teams ?? []);
+        return roles.Concat(teams)
+            .OrderBy(r => b is not null && r.InA && r.InB) // diferenças no topo
+            .ThenBy(r => r.Kind)
+            .ThenBy(r => r.Name, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
+    private static List<string> Names(JsonElement e, string nav) =>
+        e.TryGetProperty(nav, out var arr) && arr.ValueKind == JsonValueKind.Array
+            ? arr.EnumerateArray().Select(x => Str(x, "name")).Where(s => s.Length > 0)
+                 .Distinct(StringComparer.OrdinalIgnoreCase).ToList()
+            : [];
+}

@@ -143,6 +143,18 @@
                                 <TextBlock Text="Busca de dependências"/>
                             </StackPanel>
                         </Button>
+                        <Button Tag="Tool:UserAccess" Style="{StaticResource SidebarBtn}" Click="NavBtn_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE716;" Style="{StaticResource NavIcon}"/>
+                                <TextBlock Text="Comparar roles e teams"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Tag="Tool:Sla" Style="{StaticResource SidebarBtn}" Click="NavBtn_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE823;" Style="{StaticResource NavIcon}"/>
+                                <TextBlock Text="SLA"/>
+                            </StackPanel>
+                        </Button>
 
                         <TextBlock Text="FERRAMENTAS" Style="{StaticResource NavGroup}"/>
                         <Button Tag="Tool:WebResources" Style="{StaticResource SidebarBtn}" Click="NavBtn_Click">
