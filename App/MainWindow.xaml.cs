@@ -355,5 +355,10 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         }
     }
 
-    private void MainFrame_Navigated(object sender, System.Windows.Navigation.NavigationEventArgs e) { }
+    // A sidebar é a única navegação: sem histórico, o "voltar" do mouse/Alt+← não
+    // troca a tela sem atualizar a sidebar e a trilha.
+    private void MainFrame_Navigated(object sender, System.Windows.Navigation.NavigationEventArgs e)
+    {
+        while (MainFrame.CanGoBack) MainFrame.RemoveBackEntry();
+    }
 }

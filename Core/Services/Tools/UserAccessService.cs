@@ -31,9 +31,7 @@ public sealed class UserAccessService(HttpClient http, IExternalAuthService auth
 {
     private readonly DataverseReader _reader = new(http, auth, "UserAccess");
 
-    private const string Select =
-        "$select=fullname,domainname,systemuserid" +
-        "&$expand=systemuserroles_association($select=name),teammembership_association($select=name)";
+    private const string Select = "$select=fullname,domainname,systemuserid";
 
     public async Task<UserAccess> GetAsync(string environmentUrl, string user, CancellationToken ct = default)
     {
@@ -51,19 +49,26 @@ public sealed class UserAccessService(HttpClient http, IExternalAuthService auth
         else
         {
             // Aspas simples escapadas (padrão OData) e valor codificado na URL.
-            var filter = Uri.EscapeDataString($"domainname eq '{user.Replace("'", "''")}'");
+            // UPN e e-mail podem diferir (alias, convidado #EXT#): procura nos dois.
+            var v = user.Replace("'", "''");
+            var filter = Uri.EscapeDataString($"domainname eq '{v}' or internalemailaddress eq '{v}'");
             var list = await _reader.GetAllAsync(env, $"{api}/systemusers?{Select}&$filter={filter}", ct);
             if (list.Count == 0)
                 throw new InvalidOperationException($"Usuário \"{user}\" não encontrado neste ambiente.");
             found = list[0];
         }
 
+        var uid = Guid.TryParse(Str(found, "systemuserid"), out var parsed) ? parsed : id;
+        // Coleções lidas à parte (com paginação): $expand pode vir truncado em usuários com muitos vínculos.
+        var roles = await _reader.GetAllAsync(env, $"{api}/systemusers({uid})/systemuserroles_association?$select=name", ct);
+        var teams = await _reader.GetAllAsync(env, $"{api}/systemusers({uid})/teammembership_association?$select=name", ct);
+
         return new UserAccess(
-            Guid.TryParse(Str(found, "systemuserid"), out var uid) ? uid : id,
+            uid,
             Str(found, "fullname") is { Length: > 0 } n ? n : "(sem nome)",
             Str(found, "domainname"),
-            Names(found, "systemuserroles_association"),
-            Names(found, "teammembership_association"));
+            Names(roles),
+            Names(teams));
     }
 
     /// <summary>Junta roles e equipes dos dois usuários; diferenças primeiro.</summary>
@@ -86,9 +91,7 @@ public sealed class UserAccessService(HttpClient http, IExternalAuthService auth
             .ToList();
     }
 
-    private static List<string> Names(JsonElement e, string nav) =>
-        e.TryGetProperty(nav, out var arr) && arr.ValueKind == JsonValueKind.Array
-            ? arr.EnumerateArray().Select(x => Str(x, "name")).Where(s => s.Length > 0)
-                 .Distinct(StringComparer.OrdinalIgnoreCase).ToList()
-            : [];
+    private static List<string> Names(IEnumerable<JsonElement> items) =>
+        items.Select(x => Str(x, "name")).Where(s => s.Length > 0)
+             .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 }

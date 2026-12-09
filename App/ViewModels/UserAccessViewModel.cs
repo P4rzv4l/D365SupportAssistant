@@ -38,6 +38,8 @@ public partial class UserAccessViewModel : ObservableObject
         if (IsBusy) return;
         IsBusy = true;
         Rows.Clear();
+        HeaderA = "A";
+        HeaderB = "B";
         StatusText = "Buscando usuário(s)...";
         try
         {

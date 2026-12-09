@@ -77,6 +77,14 @@ public sealed class UserAccessPanelBuilder(UserAccessViewModel vm)
         };
         buttons.Children.Add(export);
         panel.Children.Add(buttons);
+        panel.Children.Add(new TextBlock
+        {
+            Text = "ℹ  Roles atribuídas diretamente ao usuário; as herdadas pelas equipes não entram. Veja as equipes na lista.",
+            FontSize = 10,
+            TextWrapping = TextWrapping.Wrap,
+            Foreground = ToolsTheme.Brush(ToolsTheme.TextMuted),
+            Margin = new Thickness(0, 10, 0, 0),
+        });
         return panel;
     }
 }

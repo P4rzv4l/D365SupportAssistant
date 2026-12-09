@@ -38,10 +38,10 @@ public class UserAccessServiceTests
         var handler = new FakeHandler(new()
         {
             ["/systemusers?"] = """
-                {"value":[{"systemuserid":"6f9619ff-8b86-d011-b42d-00c04fc964ff","fullname":"Ana D'Arc","domainname":"ana.d'arc@x.com",
-                  "systemuserroles_association":[{"name":"Vendedor"},{"name":"Vendedor"}],
-                  "teammembership_association":[{"name":"Time A"}]}]}
+                {"value":[{"systemuserid":"6f9619ff-8b86-d011-b42d-00c04fc964ff","fullname":"Ana D'Arc","domainname":"ana.d'arc@x.com"}]}
                 """,
+            ["/systemuserroles_association"] = """{"value":[{"name":"Vendedor"},{"name":"Vendedor"}]}""",
+            ["/teammembership_association"] = """{"value":[{"name":"Time A"}]}""",
         });
         var svc = new UserAccessService(new HttpClient(handler), new FakeAuth());
 
@@ -50,8 +50,9 @@ public class UserAccessServiceTests
         Assert.Equal("Ana D'Arc", user.FullName);
         Assert.Equal(["Vendedor"], user.Roles); // duplicado (vários BUs) aparece uma vez
         Assert.Equal(["Time A"], user.Teams);
-        var url = Uri.UnescapeDataString(Assert.Single(handler.Requested));
-        Assert.Contains("domainname eq 'ana.d''arc@x.com'", url);
+        var url = Uri.UnescapeDataString(handler.Requested[0]);
+        Assert.Contains("domainname eq 'ana.d''arc@x.com' or internalemailaddress eq 'ana.d''arc@x.com'", url);
+        Assert.Equal(3, handler.Requested.Count); // usuário + roles + equipes
     }
 
     [Fact]

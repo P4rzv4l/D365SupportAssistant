@@ -30,45 +30,63 @@ public partial class SlaViewModel : ObservableObject
         _environmentUrl = cfg.Dataverse.IsConfigured ? cfg.Dataverse.Url.TrimEnd('/') : "";
     }
 
+    // Ambiente de onde vieram os SLAs listados: os itens são lidos dele,
+    // mesmo que a URL na tela seja editada depois.
+    private string _slaEnvironment = "";
+    private CancellationTokenSource? _itemsCts;
+
     [RelayCommand]
-    public Task LoadSlasAsync() => RunAsync(async () =>
+    public async Task LoadSlasAsync()
     {
+        if (IsBusy) return;
+        IsBusy = true;
+        _itemsCts?.Cancel();
         StatusText = "Carregando SLAs...";
         Slas.Clear();
         Items.Clear();
-        var env = EnvironmentUrl;
-        var slas = await Task.Run(() => _service.ListSlasAsync(env));
-        foreach (var s in slas) Slas.Add(s);
-        StatusText = slas.Count == 0 ? "Nenhum SLA neste ambiente." : $"{slas.Count} SLA(s). Escolha um para ver os itens.";
-    });
+        try
+        {
+            var env = EnvironmentUrl;
+            var slas = await Task.Run(() => _service.ListSlasAsync(env));
+            _slaEnvironment = env;
+            foreach (var s in slas) Slas.Add(s);
+            StatusText = slas.Count == 0 ? "Nenhum SLA neste ambiente." : $"{slas.Count} SLA(s). Escolha um para ver os itens.";
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "[Sla] Falha ao listar SLAs");
+            StatusText = $"✗ {ex.Message}";
+        }
+        finally { IsBusy = false; }
+    }
 
-    // Escolher o SLA já carrega os itens.
+    // Escolher o SLA já carrega os itens; uma troca no meio cancela a carga anterior.
     partial void OnSelectedSlaChanged(SlaSummary? value)
     {
         if (value is not null) _ = LoadItemsAsync(value);
     }
 
-    private Task LoadItemsAsync(SlaSummary sla) => RunAsync(async () =>
+    private async Task LoadItemsAsync(SlaSummary sla)
     {
+        _itemsCts?.Cancel();
+        var cts = _itemsCts = new CancellationTokenSource();
         StatusText = $"Carregando itens de \"{sla.Name}\"...";
         Items.Clear();
-        var env = EnvironmentUrl;
-        var items = await Task.Run(() => _service.GetItemsAsync(env, sla.Id));
-        foreach (var i in items) Items.Add(i);
-        StatusText = $"{items.Count} item(ns) em \"{sla.Name}\".";
-    });
-
-    private async Task RunAsync(Func<Task> work)
-    {
-        if (IsBusy) return;
-        IsBusy = true;
-        try { await work(); }
+        try
+        {
+            var env = _slaEnvironment;
+            var items = await Task.Run(() => _service.GetItemsAsync(env, sla.Id, cts.Token), cts.Token);
+            if (cts.IsCancellationRequested) return;
+            foreach (var i in items) Items.Add(i);
+            StatusText = $"{items.Count} item(ns) em \"{sla.Name}\".";
+        }
+        catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            Log.Warning(ex, "[Sla] Falha");
+            if (cts.IsCancellationRequested) return;
+            Log.Warning(ex, "[Sla] Falha ao carregar itens");
             StatusText = $"✗ {ex.Message}";
         }
-        finally { IsBusy = false; }
     }
 
     public void ExportTo(string path)
