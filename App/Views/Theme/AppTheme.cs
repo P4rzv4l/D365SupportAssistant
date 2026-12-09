@@ -11,6 +11,7 @@ public static class AppTheme
 {
     // ── Fundos ────────────────────────────────────────────────────────────────
     public static readonly Color Bg = Parse("#262624");
+    public static readonly Color Sidebar = Parse("#1E1E1D"); // menu lateral e barra de título
     public static readonly Color Surface = Parse("#2C2C2A");
     public static readonly Color Surface2 = Parse("#32322F");
     public static readonly Color Surface3 = Parse("#383835");
