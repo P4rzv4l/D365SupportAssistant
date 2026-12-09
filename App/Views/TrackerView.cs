@@ -76,8 +76,6 @@ public partial class TrackerView : Page
         pageHdr.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         root.Children.Add(pageHdr);
 
-        var titleStack = new StackPanel();
-        pageHdr.Children.Add(titleStack);
 
         // Export button in header
         var btnExportHdr = new Button

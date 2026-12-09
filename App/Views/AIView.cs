@@ -29,11 +29,6 @@ public partial class AIView : Page
 
         var dock = new DockPanel { Margin = new Thickness(20) };
 
-        // Header
-        var hdr = new Grid { Margin = new Thickness(0, 0, 0, 16) };
-        DockPanel.SetDock(hdr, Dock.Top);
-        dock.Children.Add(hdr);
-
         // Status Gemini
         var statusBar = new Border
         {

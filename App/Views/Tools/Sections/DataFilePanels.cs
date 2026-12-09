@@ -52,11 +52,36 @@ internal sealed class DataPanel
 
     public void Show(DataTable t) => Grid.ItemsSource = t.DefaultView;
 
-    public void Export(DataTable? t, string name)
+    /// <summary>
+    /// Roda o cálculo fora da UI (arquivos grandes travariam a janela) com o painel
+    /// desabilitado. Erros viram texto no status. Devolve null se falhou.
+    /// </summary>
+    public async Task<T?> RunAsync<T>(string busy, Func<T> work) where T : class
     {
-        if (t is null || t.Rows.Count == 0) { Status.Text = "Nada para exportar."; return; }
-        if (ToolsUiFactory.PickSaveFile($"{name}_{DateTime.Now:yyyyMMdd_HHmm}.xlsx") is { } path)
-            Status.Text = ConsentTopicsPanelBuilder.Try(() => TabularFile.Save(t, path), $"✓ Exportado: {path}");
+        Root.IsEnabled = false;
+        Status.Text = busy;
+        try { return await Task.Run(work); }
+        catch (Exception ex)
+        {
+            Serilog.Log.Warning(ex, "[Ferramentas de arquivo] Falha");
+            Status.Text = $"✗ {ex.Message}";
+            return null;
+        }
+        finally { Root.IsEnabled = true; }
+    }
+
+    /// <summary>Pergunta onde salvar e grava fora da UI; build monta a tabela (pode ser pesado).</summary>
+    public async Task ExportAsync(string name, Func<DataTable?> build)
+    {
+        if (ToolsUiFactory.PickSaveFile($"{name}_{DateTime.Now:yyyyMMdd_HHmm}.xlsx") is not { } path) return;
+        var saved = await RunAsync("Salvando...", () =>
+        {
+            var t = build();
+            if (t is null || t.Rows.Count == 0) return "Nada para exportar.";
+            TabularFile.Save(t, path);
+            return $"✓ Exportado: {path}";
+        });
+        if (saved is not null) Status.Text = saved;
     }
 
     public static Button Btn(string text, bool primary = false, double left = 8)
@@ -112,10 +137,12 @@ public static class DuplicatesPanel
         string? DateColumn() => date.SelectedIndex > 0 ? date.SelectedItem as string : null;
 
         var find = DataPanel.Btn("Ver duplicados", primary: true);
-        find.Click += (_, _) =>
+        find.Click += async (_, _) =>
         {
             if (data is null || key.SelectedItem is not string k) { p.Status.Text = "Abra um arquivo primeiro."; return; }
-            dups = DataTools.FindDuplicates(data, k);
+            var d = data;
+            if (await p.RunAsync("Procurando duplicados...", () => DataTools.FindDuplicates(d, k)) is not { } found) return;
+            dups = found;
             p.Show(dups);
             var groups = dups.Rows.Cast<DataRow>().Select(r => r[k]?.ToString()?.Trim().ToLowerInvariant()).Distinct().Count();
             p.Status.Text = dups.Rows.Count == 0
@@ -124,13 +151,14 @@ public static class DuplicatesPanel
         };
 
         var exportDups = DataPanel.Btn("⬇  Exportar duplicados");
-        exportDups.Click += (_, _) => p.Export(dups, "duplicados");
+        exportDups.Click += async (_, _) => await p.ExportAsync("duplicados", () => dups);
 
         var exportClean = DataPanel.Btn("⬇  Exportar sem duplicados");
-        exportClean.Click += (_, _) =>
+        exportClean.Click += async (_, _) =>
         {
             if (data is null || key.SelectedItem is not string k) { p.Status.Text = "Abra um arquivo primeiro."; return; }
-            p.Export(DataTools.RemoveDuplicates(data, k, DateColumn()), "sem_duplicados");
+            var (d, dc) = (data, DateColumn());
+            await p.ExportAsync("sem_duplicados", () => DataTools.RemoveDuplicates(d, k, dc));
         };
 
         p.Form.Children.Add(DataPanel.Row(open, file));
@@ -177,16 +205,18 @@ public static class CompareFilesPanel
         };
 
         var compare = DataPanel.Btn("Comparar", primary: true, left: 0);
-        compare.Click += (_, _) =>
+        compare.Click += async (_, _) =>
         {
             if (a is null || b is null || key.SelectedItem is not string k) { p.Status.Text = "Abra os dois arquivos primeiro."; return; }
-            result = DataTools.Compare(a, b, k);
+            var (ta, tb) = (a, b);
+            if (await p.RunAsync("Comparando...", () => DataTools.Compare(ta, tb, k)) is not { } cmp) return;
+            result = cmp;
             p.Show(result);
-            int Count(string s) => result.Rows.Cast<DataRow>().Count(r => (string)r["Situação"] == s);
-            p.Status.Text = $"Só em A: {Count("Só em A")} · Só em B: {Count("Só em B")} · Diferentes: {Count("Diferente")}";
+            int Count(string s) => cmp.Rows.Cast<DataRow>().Count(r => (string)r["Situação"] == s);
+            p.Status.Text = $"Só em A: {Count("Só em A")} · Só em B: {Count("Só em B")} · Diferentes: {Count("Diferente")} · Sem chave: {Count("Sem chave em A") + Count("Sem chave em B")}";
         };
         var export = DataPanel.Btn("⬇  Exportar");
-        export.Click += (_, _) => p.Export(result, "comparacao");
+        export.Click += async (_, _) => await p.ExportAsync("comparacao", () => result);
 
         p.Form.Children.Add(DataPanel.Row(openA, fileA, openB, fileB));
         p.Form.Children.Add(DataPanel.Row(DataPanel.Label("Campo-chave"), key, compare, export));
@@ -217,13 +247,15 @@ public static class ConverterPanel
             p.Status.Text = "Mostrando os dados.";
         };
         showData.Click += (_, _) => { if (data is not null) { p.Show(data); p.Status.Text = "Mostrando os dados."; } };
-        showSummary.Click += (_, _) =>
+        showSummary.Click += async (_, _) =>
         {
             if (data is null) { p.Status.Text = "Abra um arquivo primeiro."; return; }
-            p.Show(DataTools.Summary(data));
+            var d = data;
+            if (await p.RunAsync("Calculando...", () => DataTools.Summary(d)) is not { } summary) return;
+            p.Show(summary);
             p.Status.Text = "Preenchidos, vazios e valores distintos por coluna.";
         };
-        save.Click += (_, _) => p.Export(data, data?.TableName ?? "dados");
+        save.Click += async (_, _) => await p.ExportAsync(data?.TableName ?? "dados", () => data);
 
         p.Form.Children.Add(DataPanel.Row(open, file));
         p.Form.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Children = { save, showData, showSummary } });

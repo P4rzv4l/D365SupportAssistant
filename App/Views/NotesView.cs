@@ -117,9 +117,6 @@ public partial class NotesView : Page
         hdr.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         hdr.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
-        var titleStack = new StackPanel { Margin = new Thickness(24, 14, 0, 14) };
-        Grid.SetColumn(titleStack, 0);
-        hdr.Children.Add(titleStack);
 
         var btnNew = new Button
         {

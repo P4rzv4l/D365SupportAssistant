@@ -39,9 +39,9 @@ public static class TabularFile
                     for (var c = 0; c < t.Columns.Count; c++) ws.Cell(1, c + 1).Value = t.Columns[c].ColumnName;
                     for (var r = 0; r < t.Rows.Count; r++)
                         for (var c = 0; c < t.Columns.Count; c++)
-                            ws.Cell(r + 2, c + 1).Value = t.Rows[r][c]?.ToString() ?? "";
+                            ws.Cell(r + 2, c + 1).Value = Cell(t.Rows[r][c]?.ToString() ?? "");
                     ws.Row(1).Style.Font.Bold = true;
-                    ws.Columns().AdjustToContents(1, 80);
+                    ws.Columns().AdjustToContents(1, 500, 8, 80); // medir tudo trava em arquivos grandes
                     wb.SaveAs(path);
                 }
                 break;
@@ -50,7 +50,8 @@ public static class TabularFile
                 foreach (DataRow row in t.Rows)
                 {
                     var o = new JsonObject();
-                    foreach (DataColumn c in t.Columns) o[c.ColumnName] = row[c]?.ToString() ?? "";
+                        // shortcut: tudo sai como texto (números, true/false e listas viram string); guardar o JsonNode original se precisar ida e volta fiel.
+                foreach (DataColumn c in t.Columns) o[c.ColumnName] = row[c]?.ToString() ?? "";
                     arr.Add(o);
                 }
                 File.WriteAllText(path, arr.ToJsonString(new JsonSerializerOptions
@@ -83,28 +84,32 @@ public static class TabularFile
     {
         var root = JsonNode.Parse(json) ?? throw new InvalidDataException("JSON vazio.");
         var t = new DataTable("Dados");
+        // Chave JSON → coluna, com comparação exata: "Id" e "id" viram colunas diferentes
+        // (DataTable compara nomes sem diferenciar maiúsculas).
+        var columns = new Dictionary<string, DataColumn>(StringComparer.Ordinal);
+        void Add(JsonNode? item, string? group) => AddRow(t, columns, item, group);
         switch (root)
         {
             case JsonArray arr:
-                foreach (var item in arr) AddRow(t, item, null);
+                foreach (var item in arr) Add(item, null);
                 break;
             case JsonObject obj when obj["value"] is JsonArray value:
-                foreach (var item in value) AddRow(t, item, null);
+                foreach (var item in value) Add(item, null);
                 break;
             case JsonObject obj when obj.Count > 0 && obj.All(p => p.Value is JsonArray):
                 foreach (var (group, items) in obj)
-                    foreach (var item in (JsonArray)items!) AddRow(t, item, group);
+                    foreach (var item in (JsonArray)items!) Add(item, group);
                 break;
             default:
-                AddRow(t, root, null);
+                Add(root, null);
                 break;
         }
         return t;
     }
 
-    private static void AddRow(DataTable t, JsonNode? node, string? group)
+    private static void AddRow(DataTable t, Dictionary<string, DataColumn> columns, JsonNode? node, string? group)
     {
-        var cells = new Dictionary<string, string>();
+        var cells = new Dictionary<string, string>(StringComparer.Ordinal);
         if (group is not null) cells["_grupo"] = group;
         if (node is JsonObject o) Flatten(o, "", cells);
         else cells["valor"] = Text(node);
@@ -112,8 +117,9 @@ public static class TabularFile
         var row = t.NewRow();
         foreach (var (k, v) in cells)
         {
-            if (!t.Columns.Contains(k)) t.Columns.Add(k);
-            row[k] = v;
+            if (!columns.TryGetValue(k, out var col))
+                columns[k] = col = t.Columns.Add(UniqueName(t, k));
+            row[col] = v;
         }
         t.Rows.Add(row);
     }
@@ -128,12 +134,17 @@ public static class TabularFile
         }
     }
 
+    private static readonly JsonSerializerOptions Relaxed = new()
+    {
+        Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+    };
+
     private static string Text(JsonNode? v) => v switch
     {
         null => "",
         JsonValue val when val.TryGetValue<string>(out var s) => s,
         JsonArray a when a.All(x => x is JsonValue) => string.Join(", ", a.Select(Text)),
-        _ => v.ToJsonString(),
+        _ => v.ToJsonString(Relaxed),
     };
 
     // ── Excel / CSV ───────────────────────────────────────────────────────────
@@ -154,28 +165,69 @@ public static class TabularFile
 
     private static DataTable FromCsv(string path)
     {
-        var first = File.ReadLines(path).FirstOrDefault() ?? "";
-        var delimiter = first.Count(ch => ch == ';') > first.Count(ch => ch == ',') ? ";" : ",";
-        using var parser = new TextFieldParser(path, Encoding.UTF8) { HasFieldsEnclosedInQuotes = true };
-        parser.SetDelimiters(delimiter);
+        var encoding = DetectEncoding(path);
+        var first = File.ReadLines(path, encoding).FirstOrDefault() ?? "";
+        using var parser = new TextFieldParser(path, encoding)
+        {
+            HasFieldsEnclosedInQuotes = true,
+            TrimWhiteSpace = false, // espaço dentro de aspas é dado
+        };
+        parser.SetDelimiters(DetectDelimiter(first));
         var t = new DataTable(Path.GetFileNameWithoutExtension(path));
         if (parser.EndOfData) return t;
         foreach (var h in parser.ReadFields()!) t.Columns.Add(UniqueName(t, h.Trim()));
         while (!parser.EndOfData)
         {
             var f = parser.ReadFields()!;
-            t.Rows.Add(f.Take(t.Columns.Count).Cast<object>().ToArray());
+            // Linha com mais campos que o cabeçalho: cria colunas em vez de perder dados.
+            while (f.Length > t.Columns.Count) t.Columns.Add(UniqueName(t, ""));
+            t.Rows.Add(f.Cast<object>().ToArray());
         }
         return t;
     }
 
-    private static string UniqueName(DataTable t, string name)
+    /// <summary>UTF-8 (com ou sem BOM) se for válido; senão Windows-1252, o "CSV" do Excel em pt-BR.</summary>
+    internal static Encoding DetectEncoding(string path)
+    {
+        var bytes = File.ReadAllBytes(path);
+        if (bytes.Length >= 2 && (bytes[0] == 0xFF && bytes[1] == 0xFE || bytes[0] == 0xFE && bytes[1] == 0xFF))
+            return Encoding.Unicode; // TextFieldParser respeita o BOM real
+        try
+        {
+            new UTF8Encoding(false, throwOnInvalidBytes: true).GetString(bytes);
+            return Encoding.UTF8;
+        }
+        catch (DecoderFallbackException)
+        {
+            Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+            return Encoding.GetEncoding(1252);
+        }
+    }
+
+    /// <summary>Delimitador mais frequente fora de aspas; empate favorece ';' (padrão pt-BR).</summary>
+    public static string DetectDelimiter(string header)
+    {
+        int semi = 0, comma = 0, tab = 0;
+        var quoted = false;
+        foreach (var ch in header)
+        {
+            if (ch == '"') quoted = !quoted;
+            else if (!quoted) { if (ch == ';') semi++; else if (ch == ',') comma++; else if (ch == '\t') tab++; }
+        }
+        if (tab > semi && tab > comma) return "\t";
+        return comma > semi ? "," : ";";
+    }
+
+    internal static string UniqueName(DataTable t, string name)
     {
         if (string.IsNullOrEmpty(name)) name = $"Coluna{t.Columns.Count + 1}";
         var n = name;
         for (var i = 2; t.Columns.Contains(n); i++) n = $"{name} ({i})";
         return n;
     }
+
+    // Excel não aceita célula com mais de 32.767 caracteres (ex.: base64 de web resource).
+    private static string Cell(string s) => s.Length <= 32_000 ? s : s[..32_000] + " …[cortado: use JSON ou CSV para o valor inteiro]";
 
     private static string Csv(string s) =>
         s.IndexOfAny([';', '"', '\n', '\r']) >= 0 ? "\"" + s.Replace("\"", "\"\"") + "\"" : s;
@@ -196,7 +248,7 @@ public static class DataTools
     {
         var result = t.Clone();
         result.TableName = "Duplicados";
-        result.Columns.Add("_qtd").SetOrdinal(0);
+        result.Columns.Add(TabularFile.UniqueName(result, "_qtd")).SetOrdinal(0);
         foreach (var g in t.Rows.Cast<DataRow>()
                      .Where(r => Key(r, keyColumn).Length > 0)
                      .GroupBy(r => Key(r, keyColumn))
@@ -256,6 +308,11 @@ public static class DataTools
         }
         foreach (var (k, rb) in mapB)
             if (!mapA.ContainsKey(k)) result.Rows.Add(rb[keyColumn], "Só em B", "");
+        // Sem chave não dá para casar A com B: lista à parte em vez de sumir.
+        foreach (var (t, side) in new[] { (a, "A"), (b, "B") })
+            foreach (DataRow r in t.Rows)
+                if (Key(r, keyColumn).Length == 0)
+                    result.Rows.Add("", $"Sem chave em {side}", string.Join(" | ", r.ItemArray.Select(v => v?.ToString()).Where(v => !string.IsNullOrEmpty(v))));
         return result;
     }
 

@@ -77,7 +77,7 @@ public sealed class ConsentTopicsPanelBuilder(ConsentTopicService service, AppSe
         return dock;
     }
 
-    internal static string Try(Action a, string ok)
+    private static string Try(Action a, string ok)
     {
         try { a(); return ok; }
         catch (Exception ex) { Log.Warning(ex, "[Ferramentas] Falha"); return $"✗ {ex.Message}"; }

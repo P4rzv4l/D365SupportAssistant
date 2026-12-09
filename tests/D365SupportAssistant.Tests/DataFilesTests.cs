@@ -96,4 +96,73 @@ public class DataFilesTests
         }
         Assert.Throws<ArgumentOutOfRangeException>(() => PasswordGenerator.Generate(7));
     }
+
+    [Fact]
+    public void Json_com_chaves_que_diferem_so_na_caixa_nao_perde_valor()
+    {
+        var t = Table("""[{"Id":"1","id":"2","":"x"}]""");
+        Assert.Equal(3, t.Columns.Count);
+        Assert.Equal(["1", "2", "x"], t.Rows[0].ItemArray.Select(v => (string)v!));
+    }
+
+    [Fact]
+    public void Csv_em_ansi_com_aspas_e_campos_extras()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"ansi_{Guid.NewGuid():N}.csv");
+        System.Text.Encoding.RegisterProvider(System.Text.CodePagesEncodingProvider.Instance);
+        File.WriteAllText(path, "nome;\"cidade, UF\";\"rua, nº\"\nJoão;\" São Paulo \";x;extra\n", System.Text.Encoding.GetEncoding(1252));
+        try
+        {
+            var t = TabularFile.Load(path);
+            Assert.Equal("João", t.Rows[0]["nome"]);
+            Assert.Equal(" São Paulo ", t.Rows[0]["cidade, UF"]);
+            Assert.Equal(4, t.Columns.Count); // a coluna extra não some
+            Assert.Equal("extra", t.Rows[0][3]);
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Theory]
+    [InlineData("a;b;c", ";")]
+    [InlineData("a,b,c", ",")]
+    [InlineData("a\tb\tc", "\t")]
+    [InlineData("nome;\"cidade, UF\";\"rua, nº\"", ";")]
+    public void Delimitador_ignora_texto_entre_aspas(string header, string expected) =>
+        Assert.Equal(expected, TabularFile.DetectDelimiter(header));
+
+    [Fact]
+    public void Comparar_lista_linhas_sem_chave()
+    {
+        var a = Table("""[{"id":"","v":"y"}]""");
+        var b = Table("""[{"id":"","v":"z"}]""");
+        var rows = DataTools.Compare(a, b, "id").Rows.Cast<DataRow>().Select(r => (string)r["Situação"]).ToList();
+        Assert.Equal(["Sem chave em A", "Sem chave em B"], rows);
+    }
+
+    [Fact]
+    public void Duplicados_de_um_arquivo_que_ja_tem_qtd()
+    {
+        var t = Table("""[{"_qtd":"2","email":"a"},{"_qtd":"2","email":"a"}]""");
+        Assert.Equal(2, DataTools.FindDuplicates(t, "email").Rows.Count);
+    }
+
+    [Fact]
+    public void Grade_mostra_colunas_com_ponto_e_parenteses()
+    {
+        string? text = null;
+        var th = new Thread(() =>
+        {
+            var t = Table("""[{"end":{"cidade":"SP"},"Nome (2)":"x"}]""");
+            var cell = new System.Windows.Controls.TextBlock { DataContext = t.DefaultView[0] };
+            cell.SetBinding(System.Windows.Controls.TextBlock.TextProperty, new System.Windows.Data.Binding
+            {
+                Path = new System.Windows.PropertyPath("[" + D365Assistant.Views.Tools.Components.ToolsUiFactory.IndexerArg("end.cidade") + "]"),
+            });
+            text = cell.Text;
+        });
+        th.SetApartmentState(ApartmentState.STA);
+        th.Start();
+        th.Join();
+        Assert.Equal("SP", text);
+    }
 }

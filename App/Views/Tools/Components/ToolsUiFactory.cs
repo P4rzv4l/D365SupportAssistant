@@ -178,7 +178,22 @@ public static class ToolsUiFactory
     // ── Ferramentas de arquivo ────────────────────────────────────────────────
 
     /// <summary>Grade só-leitura que gera as colunas a partir do DataTable.</summary>
-    public static DataGrid DataGrid() => new() { AutoGenerateColumns = true };
+    public static DataGrid DataGrid()
+    {
+        var g = new DataGrid { AutoGenerateColumns = true };
+        // O binding padrão usa o nome da coluna como caminho, e ".", "(", "/" o quebram
+        // (colunas "a.b" do JSON viriam vazias). O indexador da linha aceita qualquer nome.
+        g.AutoGeneratingColumn += (_, e) => e.Column = new DataGridTextColumn
+        {
+            Header = e.PropertyName,
+            Binding = new Binding { Path = new PropertyPath("[" + IndexerArg(e.PropertyName) + "]") },
+        };
+        return g;
+    }
+
+    /// <summary>Escapa ^ [ ] , para um argumento de indexador em PropertyPath.</summary>
+    public static string IndexerArg(string name) =>
+        System.Text.RegularExpressions.Regex.Replace(name, @"[\^\[\],]", "^$0");
 
     public static string? PickOpenFile(string filter = D365Assistant.Core.Services.Tools.TabularFile.OpenFilter)
     {

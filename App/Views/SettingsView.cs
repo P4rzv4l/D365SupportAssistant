@@ -412,15 +412,6 @@ public partial class SettingsView : Page
         }
     }
 
-    private static TextBlock TitleText(string text) => new()
-    {
-        Text = text,
-        FontSize = 22,
-        FontWeight = FontWeights.Bold,
-        Foreground = AppTheme.Brush(AppTheme.Text),
-        Margin = new Thickness(0, 0, 0, 16),
-    };
-
     private static TextBlock SectionTitle(string text) => new()
     {
         Text = text,
