@@ -336,7 +336,7 @@ public sealed class SupportCardsWindow : Window
         stack.Children.Add(top);
 
         // retrato
-        var pic = new Grid { Height = w * .62, Margin = new Thickness(0, 7 * k, 0, 6 * k) };
+        var pic = new Grid { Height = w * .46, Margin = new Thickness(0, 7 * k, 0, 6 * k) };
         pic.Children.Add(new Border
         {
             CornerRadius = new CornerRadius(9 * k), BorderBrush = new SolidColorBrush(Color.FromArgb(0x30, 255, 255, 255)), BorderThickness = new Thickness(1),
@@ -350,7 +350,7 @@ public sealed class SupportCardsWindow : Window
                 Background = new SolidColorBrush(Color.FromArgb(0x73, 0, 0, 0)), CornerRadius = new CornerRadius(10 * k), Padding = new Thickness(7 * k, 1 * k, 7 * k, 2 * k),
                 Child = new TextBlock { Text = m.Element, FontSize = fs * .82, Foreground = Brushes.White },
             });
-        pic.Children.Add(Shine(m.Rarity >= 4, k));
+        pic.Children.Add(Shine(k));
         DockPanel.SetDock(pic, Dock.Top);
         stack.Children.Add(pic);
 
@@ -360,7 +360,7 @@ public sealed class SupportCardsWindow : Window
 
         var hab = new StackPanel();
         hab.Children.Add(new TextBlock { Text = "HABILIDADE", FontSize = fs * .72, FontWeight = FontWeights.Bold, Foreground = new SolidColorBrush(c1) });
-        hab.Children.Add(new TextBlock { Text = m.Ability, FontSize = fs * .88, Foreground = AppTheme.Brush(AppTheme.Text), TextWrapping = TextWrapping.Wrap });
+        hab.Children.Add(new TextBlock { Text = m.Ability, FontSize = fs * .88, Foreground = AppTheme.Brush(AppTheme.Text), TextWrapping = TextWrapping.Wrap, TextTrimming = TextTrimming.CharacterEllipsis, MaxHeight = fs * .88 * 2.7 });
         var habBox = new Border { Background = new SolidColorBrush(Color.FromArgb(0x0C, 255, 255, 255)), CornerRadius = new CornerRadius(6 * k), Padding = new Thickness(7 * k, 5 * k, 7 * k, 5 * k), Margin = new Thickness(0, 5 * k, 0, 0), Child = hab };
         DockPanel.SetDock(habBox, Dock.Top);
         stack.Children.Add(habBox);
@@ -468,8 +468,8 @@ public sealed class SupportCardsWindow : Window
         return g;
     }
 
-    /// <summary>Faixa de luz que atravessa o retrato; nas raras passa sem parar.</summary>
-    private static UIElement Shine(bool animated, double k)
+    /// <summary>Faixa de luz que atravessa o retrato, sem parar, em todas as cartas.</summary>
+    private static UIElement Shine(double k)
     {
         var move = new TranslateTransform(-1, 0);
         var brush = new LinearGradientBrush
@@ -477,10 +477,7 @@ public sealed class SupportCardsWindow : Window
             StartPoint = new Point(0, 0), EndPoint = new Point(1, .35), RelativeTransform = move,
             GradientStops = { new(Colors.Transparent, .3), new(Color.FromArgb(0x48, 255, 255, 255), .45), new(Colors.Transparent, .6) },
         };
-        if (animated)
-            move.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(-1, 1, TimeSpan.FromSeconds(2.6)) { RepeatBehavior = RepeatBehavior.Forever, BeginTime = TimeSpan.FromSeconds(Random.Shared.NextDouble() * 2) });
-        else
-            move.X = .1;
+        move.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(-1, 1, TimeSpan.FromSeconds(2.6)) { RepeatBehavior = RepeatBehavior.Forever, BeginTime = TimeSpan.FromSeconds(Random.Shared.NextDouble() * 2) });
         return new Border { Background = brush, CornerRadius = new CornerRadius(9 * k), IsHitTestVisible = false };
     }
 
