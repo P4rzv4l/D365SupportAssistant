@@ -283,8 +283,19 @@ file static class DH
         Grid.SetColumn(pb, 0);
         row.Children.Add(pb);
 
+        var genBtn = new Button
+        {
+            Content = "🎲",
+            Background = Brushes.Transparent,
+            BorderThickness = new Thickness(0),
+            FontSize = 13,
+            Padding = new Thickness(4, 0, 4, 0),
+            Cursor = Cursors.Hand,
+            ToolTip = "Gerar senha forte (16 caracteres)",
+        };
+        genBtn.Click += (_, _) => pb.Password = D365Assistant.Core.Services.Tools.PasswordGenerator.Generate();
         var btnWrap = new Border { Margin = new Thickness(6, 0, 0, 12), VerticalAlignment = VerticalAlignment.Center };
-        btnWrap.Child = copyBtn;
+        btnWrap.Child = new StackPanel { Orientation = Orientation.Horizontal, Children = { genBtn, copyBtn } };
         Grid.SetColumn(btnWrap, 1);
         row.Children.Add(btnWrap);
 

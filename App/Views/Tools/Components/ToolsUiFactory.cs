@@ -174,4 +174,31 @@ public static class ToolsUiFactory
         try { export(dlg.FileName); return null; }
         catch (Exception ex) { return $"✗ Erro ao exportar: {ex.Message}"; }
     }
+
+    // ── Ferramentas de arquivo ────────────────────────────────────────────────
+
+    /// <summary>Grade só-leitura que gera as colunas a partir do DataTable.</summary>
+    public static DataGrid DataGrid() => new() { AutoGenerateColumns = true };
+
+    public static string? PickOpenFile(string filter = D365Assistant.Core.Services.Tools.TabularFile.OpenFilter)
+    {
+        var dlg = new Microsoft.Win32.OpenFileDialog { Filter = filter };
+        return dlg.ShowDialog() == true ? dlg.FileName : null;
+    }
+
+    public static string? PickSaveFile(string fileName, string filter = D365Assistant.Core.Services.Tools.TabularFile.SaveFilter)
+    {
+        var dlg = new Microsoft.Win32.SaveFileDialog { Filter = filter, FileName = fileName };
+        return dlg.ShowDialog() == true ? dlg.FileName : null;
+    }
+
+    /// <summary>Título de card de ferramenta.</summary>
+    public static TextBlock CardTitle(string text) => new()
+    {
+        Text = text,
+        FontSize = 13,
+        FontWeight = FontWeights.SemiBold,
+        Foreground = AppTheme.Brush(AppTheme.Text),
+        Margin = new Thickness(0, 0, 0, 12),
+    };
 }

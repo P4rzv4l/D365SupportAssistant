@@ -91,6 +91,51 @@
             </Setter>
         </Style>
 
+
+        <!-- DataGrid escuro (ferramentas de arquivo) -->
+        <Style TargetType="DataGrid">
+            <Setter Property="Background" Value="#161B22"/>
+            <Setter Property="Foreground" Value="#E6EDF3"/>
+            <Setter Property="BorderBrush" Value="#30363D"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="RowBackground" Value="#161B22"/>
+            <Setter Property="AlternatingRowBackground" Value="#1C2128"/>
+            <Setter Property="HorizontalGridLinesBrush" Value="#21262D"/>
+            <Setter Property="VerticalGridLinesBrush" Value="#21262D"/>
+            <Setter Property="HeadersVisibility" Value="Column"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="IsReadOnly" Value="True"/>
+            <Setter Property="CanUserAddRows" Value="False"/>
+            <Setter Property="SelectionUnit" Value="FullRow"/>
+        </Style>
+        <Style TargetType="DataGridColumnHeader">
+            <Setter Property="Background" Value="#161B22"/>
+            <Setter Property="Foreground" Value="#8B949E"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Padding" Value="10,8"/>
+            <Setter Property="BorderBrush" Value="#30363D"/>
+            <Setter Property="BorderThickness" Value="0,0,1,1"/>
+        </Style>
+        <Style TargetType="DataGridCell">
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="8,4"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="DataGridCell">
+                        <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsSelected" Value="True">
+                    <Setter Property="Background" Value="#1C2D41"/>
+                    <Setter Property="Foreground" Value="#E6EDF3"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
         <!-- ComboBox escuro: o padrão do WPF é cinza-claro -->
         <Style TargetType="ComboBoxItem">
             <Setter Property="Foreground" Value="#E6EDF3"/>

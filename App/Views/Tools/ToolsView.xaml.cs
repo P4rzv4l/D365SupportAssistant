@@ -30,7 +30,8 @@ public partial class ToolsView : Page
         FlowsViewModel flowsVm,
         DependencySearchViewModel dependencyVm,
         SlaViewModel slaVm,
-        UserAccessViewModel userAccessVm)
+        UserAccessViewModel userAccessVm,
+        ConsentTopicsPanelBuilder topicsPanel)
     {
         DataContext = vm;
         Title = "Ferramentas";
@@ -41,6 +42,10 @@ public partial class ToolsView : Page
         AddTool("Flows", new FlowsPanelBuilder(flowsVm).Build());
         AddTool("Sla", new SlaPanelBuilder(slaVm).Build());
         AddTool("UserAccess", new UserAccessPanelBuilder(userAccessVm).Build());
+        AddTool("ConsentTopics", topicsPanel.Build());
+        AddTool("Duplicates", DuplicatesPanel.Build());
+        AddTool("CompareFiles", CompareFilesPanel.Build());
+        AddTool("Converter", ConverterPanel.Build());
 
         Content = new Border { Margin = new Thickness(28, 20, 28, 20), Child = _panels };
     }

@@ -126,6 +126,32 @@
                                 <TextBlock Text="SLA"/>
                             </StackPanel>
                         </Button>
+                        <Button Tag="Tool:ConsentTopics" Style="{StaticResource SidebarBtn}" Click="NavBtn_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE73E;" Style="{StaticResource NavIcon}"/>
+                                <TextBlock Text="Tópicos de consentimento"/>
+                            </StackPanel>
+                        </Button>
+
+                        <TextBlock Text="DADOS" Style="{StaticResource NavGroup}"/>
+                        <Button Tag="Tool:Duplicates" Style="{StaticResource SidebarBtn}" Click="NavBtn_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE8C8;" Style="{StaticResource NavIcon}"/>
+                                <TextBlock Text="Duplicados"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Tag="Tool:CompareFiles" Style="{StaticResource SidebarBtn}" Click="NavBtn_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE8A5;" Style="{StaticResource NavIcon}"/>
+                                <TextBlock Text="Comparar arquivos"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Tag="Tool:Converter" Style="{StaticResource SidebarBtn}" Click="NavBtn_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE8AB;" Style="{StaticResource NavIcon}"/>
+                                <TextBlock Text="Conversor"/>
+                            </StackPanel>
+                        </Button>
 
                         <TextBlock Text="FERRAMENTAS" Style="{StaticResource NavGroup}"/>
                         <Button Tag="Tool:WebResources" Style="{StaticResource SidebarBtn}" Click="NavBtn_Click">
