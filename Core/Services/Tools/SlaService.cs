@@ -23,7 +23,10 @@ public sealed record SlaItemInfo(
     int Sequence, string Name, string Warn, string Failure,
     string ApplicableWhen, string SuccessWhen,
     string Kpi, string BusinessHours, string Pause, string Action,
-    string ApplicableWhenXml, string SuccessXml);
+    string ApplicableWhenXml, string SuccessXml)
+{
+    public string Deadlines => $"aviso {Warn} · falha {Failure}";
+}
 
 public sealed class SlaService(HttpClient http, IExternalAuthService auth)
 {

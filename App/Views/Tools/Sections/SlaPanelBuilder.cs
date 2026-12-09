@@ -1,14 +1,16 @@
 // =============================================================================
-//  SlaPanelBuilder.cs — UI da ferramenta "SLA"
+//  SlaPanelBuilder.cs — Tela "SLA".
+//  Ambiente na barra de comando, SLA escolhido numa lista, itens em cartões e
+//  as condições completas (FetchXML) no painel ao lado.
 // =============================================================================
 
 using D365Assistant.Core.Services.Tools;
 using D365Assistant.ViewModels;
 using D365Assistant.Views.Tools.Components;
-using D365Assistant.Views.Theme;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using static D365Assistant.Views.Tools.Components.ModernUi;
 
 namespace D365Assistant.Views.Tools.Sections;
 
@@ -16,108 +18,61 @@ public sealed class SlaPanelBuilder(SlaViewModel vm)
 {
     public UIElement Build()
     {
-        var dock = new DockPanel { DataContext = vm };
+        void Load() { if (vm.LoadSlasCommand.CanExecute(null)) vm.LoadSlasCommand.Execute(null); }
 
-        var config = ToolsUiFactory.Card(margin: new Thickness(0, 0, 0, 12));
-        config.Child = BuildConfig();
-        DockPanel.SetDock(config, Dock.Top);
-        dock.Children.Add(config);
-
-        var status = ToolsUiFactory.StatusLine(nameof(vm.StatusText));
-        DockPanel.SetDock(status, Dock.Top);
-        dock.Children.Add(status);
-
-        var details = DetailsBox();
-        DockPanel.SetDock(details, Dock.Bottom);
-        dock.Children.Add(details);
-
-        var list = ToolsUiFactory.DarkList(nameof(vm.Items),
-            ToolsUiFactory.GridCol("Seq", nameof(SlaItemInfo.Sequence), 45),
-            ToolsUiFactory.GridCol("Item", nameof(SlaItemInfo.Name), 220),
-            ToolsUiFactory.GridCol("Aviso", nameof(SlaItemInfo.Warn), 75),
-            ToolsUiFactory.GridCol("Falha", nameof(SlaItemInfo.Failure), 75),
-            ToolsUiFactory.GridCol("Aplicável quando", nameof(SlaItemInfo.ApplicableWhen), 260),
-            ToolsUiFactory.GridCol("Sucesso quando", nameof(SlaItemInfo.SuccessWhen), 220),
-            ToolsUiFactory.GridCol("KPI", nameof(SlaItemInfo.Kpi), 140),
-            ToolsUiFactory.GridCol("Pausa", nameof(SlaItemInfo.Pause), 90),
-            ToolsUiFactory.GridCol("Ação", nameof(SlaItemInfo.Action), 160));
-        list.SelectionChanged += (_, _) => details.Text = list.SelectedItem is SlaItemInfo i
-            ? $"{i.Name}  ·  aviso {i.Warn}  ·  falha {i.Failure}  ·  horário comercial: {Or(i.BusinessHours)}\n\n" +
-              $"APLICÁVEL QUANDO\n{Or(i.ApplicableWhenXml)}\n\nSUCESSO QUANDO\n{Or(i.SuccessXml)}"
-            : "";
-        dock.Children.Add(list);
-        return dock;
-    }
-
-    private static string Or(string s) => string.IsNullOrWhiteSpace(s) ? "(não configurado)" : s;
-
-    private UIElement BuildConfig()
-    {
-        var panel = new StackPanel();
-        panel.Children.Add(new TextBlock
-        {
-            Text = "Itens de um SLA: prazos, condições, KPI, pausa e ação",
-            FontSize = 13,
-            FontWeight = FontWeights.SemiBold,
-            Foreground = AppTheme.Brush(AppTheme.Text),
-            Margin = new Thickness(0, 0, 0, 12),
-        });
-        panel.Children.Add(ToolsUiFactory.LabeledInput("URL do ambiente *", nameof(vm.EnvironmentUrl),
-            "Ex: https://org.crm2.dynamics.com", () => vm.LoadSlasCommand.Execute(null)));
-
-        var row = new Grid { Margin = new Thickness(0, 0, 0, 0) };
-        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(110) });
-        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        row.Children.Add(ToolsUiFactory.Label("SLA"));
-
-        var combo = new ComboBox
-        {
-            DisplayMemberPath = nameof(SlaSummary.Display),
-            FontSize = 13,
-            Padding = new Thickness(8, 6, 8, 6),
-            ToolTip = "Ao escolher um SLA, os itens são carregados.",
-        };
+        var combo = new ComboBox { DisplayMemberPath = nameof(SlaSummary.Display), FontSize = 14, ToolTip = "Ao escolher um SLA, os itens são carregados." };
         combo.SetBinding(ItemsControl.ItemsSourceProperty, ToolsUiFactory.Bind(nameof(vm.Slas)));
         combo.SetBinding(Selector.SelectedItemProperty, ToolsUiFactory.Bind(nameof(vm.SelectedSla), twoWay: true));
-        Grid.SetColumn(combo, 1);
-        row.Children.Add(combo);
 
-        var buttons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(8, 0, 0, 0) };
-        var load = ToolsUiFactory.ActionButton("Carregar SLAs", AppTheme.Primary);
-        load.Command = vm.LoadSlasCommand;
-        load.SetBinding(UIElement.IsEnabledProperty, ToolsUiFactory.Bind(nameof(vm.IsBusy), converter: new InverseBoolConverter()));
-        buttons.Children.Add(load);
+        var fields = new StackPanel
+        {
+            Children =
+            {
+                Borderless(nameof(vm.EnvironmentUrl), "URL do ambiente, ex.: https://org.crm2.dynamics.com", 16, Load),
+                combo,
+            },
+        };
+        combo.Margin = new Thickness(0, 10, 0, 0);
 
-        var export = ToolsUiFactory.ActionButton("⬇  Exportar Excel", AppTheme.Surface2);
-        export.Margin = new Thickness(8, 0, 0, 0);
+        var go = RoundButton("", "Carregar SLAs (Enter)");
+        go.Command = vm.LoadSlasCommand;
+        go.SetBinding(UIElement.IsEnabledProperty, ToolsUiFactory.Bind(nameof(vm.IsBusy), converter: new InverseBoolConverter()));
+
+        return Page(vm, Results(), CommandBar("", fields, go));
+    }
+
+    private UIElement Results()
+    {
+        var export = Secondary("Exportar Excel", "");
         export.Click += (_, _) =>
         {
             if (vm.Items.Count == 0) { vm.StatusText = "Nada para exportar: escolha um SLA primeiro."; return; }
             var err = ToolsUiFactory.SaveExcel($"sla_{DateTime.Now:yyyyMMdd_HHmm}.xlsx", vm.ExportTo);
             if (err is not null) vm.StatusText = err;
         };
-        buttons.Children.Add(export);
-        Grid.SetColumn(buttons, 2);
-        row.Children.Add(buttons);
 
-        panel.Children.Add(row);
-        return panel;
+        var dock = new DockPanel();
+        var header = Header(Status(nameof(vm.StatusText)), export);
+        DockPanel.SetDock(header, Dock.Top); dock.Children.Add(header);
+        var busy = BusyBar(nameof(vm.IsBusy));
+        DockPanel.SetDock(busy, Dock.Top); dock.Children.Add(busy);
+
+        var list = CardList(CardTemplate(nameof(SlaItemInfo.Name), nameof(SlaItemInfo.Sequence), nameof(SlaItemInfo.Deadlines),
+            nameof(SlaItemInfo.ApplicableWhen), badgeWidth: 32), vm.Items);
+        var detail = new DetailPane("Selecione um item para ver as condições completas.");
+        list.SelectionChanged += (_, _) =>
+        {
+            if (list.SelectedItem is SlaItemInfo i)
+                detail.Show(i.Name,
+                    $"{i.Deadlines} · horário comercial: {Or(i.BusinessHours)}\nKPI: {Or(i.Kpi)} · pausa: {Or(i.Pause)} · ação: {Or(i.Action)}",
+                    $"APLICÁVEL QUANDO\n{Or(i.ApplicableWhen)}\n{Or(i.ApplicableWhenXml)}\n\nSUCESSO QUANDO\n{Or(i.SuccessWhen)}\n{Or(i.SuccessXml)}");
+            else detail.Clear();
+        };
+
+        var body = WithEmpty(list, EmptyState("", "Carregue os SLAs do ambiente e escolha um para ver os itens."), () => vm.Items.Count == 0, vm.Items);
+        dock.Children.Add(Split(body, detail.Root, ratio: 0.6));
+        return dock;
     }
 
-    private static TextBox DetailsBox() => new()
-    {
-        IsReadOnly = true,
-        TextWrapping = TextWrapping.Wrap,
-        Height = 140,
-        Background = AppTheme.Brush(AppTheme.Bg),
-        Foreground = AppTheme.Brush(AppTheme.Text),
-        BorderBrush = AppTheme.Brush(AppTheme.Border),
-        FontFamily = new System.Windows.Media.FontFamily("Consolas"),
-        FontSize = 12,
-        Padding = new Thickness(8),
-        Margin = new Thickness(0, 10, 0, 0),
-        VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-        ToolTip = "Condições completas (FetchXML) do item selecionado",
-    };
+    private static string Or(string s) => string.IsNullOrWhiteSpace(s) ? "(não configurado)" : s;
 }

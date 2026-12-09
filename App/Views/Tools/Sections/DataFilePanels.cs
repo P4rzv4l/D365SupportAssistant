@@ -1,6 +1,8 @@
 // =============================================================================
 //  DataFilePanels.cs — Ferramentas de arquivo: Duplicados, Comparar arquivos e
 //  Conversor (JSON / Excel / CSV). Tudo local, nada vai para a rede.
+//  Visual: arquivo na barra de comando, opções como campos, dados numa grade
+//  arredondada com estado vazio.
 // =============================================================================
 
 using D365Assistant.Core.Services.Tools;
@@ -10,26 +12,45 @@ using System.Data;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using static D365Assistant.Views.Tools.Components.ModernUi;
 
 namespace D365Assistant.Views.Tools.Sections;
 
-/// <summary>Peças comuns: abrir arquivo em segundo plano, linha de status, grade.</summary>
+/// <summary>Peças comuns: abrir arquivo em segundo plano, status, grade e ações.</summary>
 internal sealed class DataPanel
 {
     public readonly DockPanel Root = new();
-    public readonly TextBlock Status = new() { FontSize = 12, Foreground = AppTheme.Brush(AppTheme.TextSub), Margin = new Thickness(2, 0, 0, 10), TextWrapping = TextWrapping.Wrap };
+    public readonly TextBlock Status = ModernUi.Status();
     public readonly DataGrid Grid = ToolsUiFactory.DataGrid();
-    public readonly StackPanel Form = new();
+    public readonly WrapPanel Options = new() { Margin = new Thickness(6, 14, 0, 0) };
+    public readonly StackPanel Actions = new() { Orientation = Orientation.Horizontal };
+    private readonly Grid _body;
 
-    public DataPanel(string title, string hint)
+    public DataPanel(UIElement top, string hint, string emptyGlyph, string emptyText)
     {
         Status.Text = hint;
-        var card = ToolsUiFactory.Card(new Thickness(0, 0, 0, 12));
-        Form.Children.Add(ToolsUiFactory.CardTitle(title));
-        card.Child = Form;
-        DockPanel.SetDock(card, Dock.Top); Root.Children.Add(card);
-        DockPanel.SetDock(Status, Dock.Top); Root.Children.Add(Status);
-        Root.Children.Add(Grid);
+        var head = new StackPanel { Margin = new Thickness(0, 0, 0, 18), Children = { top, Options } };
+        DockPanel.SetDock(head, Dock.Top); Root.Children.Add(head);
+        var header = Header(Status, Actions);
+        DockPanel.SetDock(header, Dock.Top); Root.Children.Add(header);
+        _body = WithEmpty(TablePanel(Grid), EmptyState(emptyGlyph, emptyText), () => Grid.ItemsSource is null);
+        Root.Children.Add(_body);
+    }
+
+    /// <summary>Barra de arquivo: nome em destaque, detalhe embaixo e botão de abrir.</summary>
+    public static Border FileBar(string placeholder, out TextBlock name, out TextBlock detail, Button open)
+    {
+        name = new TextBlock { Text = placeholder, FontSize = 16, Foreground = AppTheme.Brush(AppTheme.Text), TextTrimming = TextTrimming.CharacterEllipsis };
+        detail = Hint("JSON, Excel (.xlsx) ou CSV", 12);
+        detail.Margin = new Thickness(0, 6, 0, 0);
+        return CommandBar("", new StackPanel { Children = { name, detail } }, open);
+    }
+
+    public static void ShowFile(TextBlock name, TextBlock detail, string path, DataTable t)
+    {
+        name.Text = Path.GetFileName(path);
+        name.ToolTip = path;
+        detail.Text = $"{t.Rows.Count} linha(s) · {t.Columns.Count} coluna(s)";
     }
 
     /// <summary>Pede o arquivo e carrega fora da UI. Devolve null se cancelou ou falhou.</summary>
@@ -50,7 +71,11 @@ internal sealed class DataPanel
         }
     }
 
-    public void Show(DataTable t) => Grid.ItemsSource = t.DefaultView;
+    public void Show(DataTable t)
+    {
+        Grid.ItemsSource = t.DefaultView;
+        Refresh(_body);
+    }
 
     /// <summary>
     /// Roda o cálculo fora da UI (arquivos grandes travariam a janela) com o painel
@@ -84,42 +109,34 @@ internal sealed class DataPanel
         if (saved is not null) Status.Text = saved;
     }
 
-    public static Button Btn(string text, bool primary = false, double left = 8)
+    public void Action(Button b)
     {
-        var b = ToolsUiFactory.ActionButton(text, primary ? AppTheme.Primary : AppTheme.Surface3);
-        b.Margin = new Thickness(left, 0, 0, 0);
-        return b;
+        if (Actions.Children.Count > 0) b.Margin = new Thickness(8, 0, 0, 0);
+        Actions.Children.Add(b);
     }
 
-    public static ComboBox Combo(double width = 220) => new() { Width = width, Margin = new Thickness(0, 0, 12, 0) };
-
-    /// <summary>Linha horizontal "rótulo controle rótulo controle ...".</summary>
-    public static WrapPanel Row(params UIElement[] items)
+    public void Option(string label, UIElement control)
     {
-        var p = new WrapPanel { Margin = new Thickness(0, 0, 0, 10) };
-        foreach (var i in items)
-        {
-            if (i is FrameworkElement fe && fe.Margin == default) fe.Margin = new Thickness(0, 0, 8, 0);
-            p.Children.Add(i);
-        }
-        return p;
+        var f = Field(label, control, 0);
+        f.Margin = new Thickness(0, 0, 16, 0);
+        Options.Children.Add(f);
     }
 
-    public static TextBlock Label(string text) => ToolsUiFactory.Label(text);
+    public static ComboBox Combo(double width = 240) => new() { Width = width };
 }
 
 public static class DuplicatesPanel
 {
     public static UIElement Build()
     {
-        var p = new DataPanel("Duplicados em JSON, Excel ou CSV",
-            "Abra um arquivo, escolha o campo-chave (ex.: e-mail) e veja as linhas repetidas.");
+        var open = Primary("Abrir arquivo");
+        var bar = DataPanel.FileBar("Abra um arquivo com os registros", out var name, out var detail, open);
+        var p = new DataPanel(bar, "Abra um arquivo, escolha o campo-chave (ex.: e-mail) e veja as linhas repetidas.",
+            "", "As linhas do arquivo e os duplicados aparecem aqui.");
         DataTable? data = null, dups = null;
         var key = DataPanel.Combo();
         var date = DataPanel.Combo();
-        var file = new TextBlock { Foreground = AppTheme.Brush(AppTheme.TextSub), VerticalAlignment = VerticalAlignment.Center, Text = "Nenhum arquivo" };
 
-        var open = DataPanel.Btn("Abrir arquivo", left: 0);
         open.Click += async (_, _) =>
         {
             if (await p.OpenAsync() is not var (t, path)) return;
@@ -129,14 +146,14 @@ public static class DuplicatesPanel
             key.SelectedItem = cols.FirstOrDefault(c => c.Contains("mail", StringComparison.OrdinalIgnoreCase)) ?? cols.FirstOrDefault();
             date.ItemsSource = new[] { "(manter a primeira)" }.Concat(cols).ToList();
             date.SelectedIndex = 0;
-            file.Text = $"{Path.GetFileName(path)} · {t.Rows.Count} linha(s)";
+            DataPanel.ShowFile(name, detail, path, t);
             p.Show(t);
             p.Status.Text = "Escolha o campo-chave e clique em Ver duplicados.";
         };
 
         string? DateColumn() => date.SelectedIndex > 0 ? date.SelectedItem as string : null;
 
-        var find = DataPanel.Btn("Ver duplicados", primary: true);
+        var find = Primary("Ver duplicados");
         find.Click += async (_, _) =>
         {
             if (data is null || key.SelectedItem is not string k) { p.Status.Text = "Abra um arquivo primeiro."; return; }
@@ -149,11 +166,12 @@ public static class DuplicatesPanel
                 ? $"Nenhum valor repetido em \"{k}\"."
                 : $"{groups} valor(es) de \"{k}\" repetido(s), em {dups.Rows.Count} linha(s).";
         };
+        find.VerticalAlignment = VerticalAlignment.Bottom;
 
-        var exportDups = DataPanel.Btn("⬇  Exportar duplicados");
+        var exportDups = Secondary("Exportar duplicados", "");
         exportDups.Click += async (_, _) => await p.ExportAsync("duplicados", () => dups);
 
-        var exportClean = DataPanel.Btn("⬇  Exportar sem duplicados");
+        var exportClean = Secondary("Exportar sem duplicados", "");
         exportClean.Click += async (_, _) =>
         {
             if (data is null || key.SelectedItem is not string k) { p.Status.Text = "Abra um arquivo primeiro."; return; }
@@ -161,10 +179,11 @@ public static class DuplicatesPanel
             await p.ExportAsync("sem_duplicados", () => DataTools.RemoveDuplicates(d, k, dc));
         };
 
-        p.Form.Children.Add(DataPanel.Row(open, file));
-        p.Form.Children.Add(DataPanel.Row(DataPanel.Label("Campo-chave"), key, DataPanel.Label("Manter a mais recente por"), date));
-        p.Form.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Children = { find, exportDups, exportClean } });
-        find.Margin = new Thickness(0);
+        p.Option("Campo-chave", key);
+        p.Option("Manter a mais recente por", date);
+        p.Options.Children.Add(find);
+        p.Action(exportDups);
+        p.Action(exportClean);
         return p.Root;
     }
 }
@@ -173,12 +192,22 @@ public static class CompareFilesPanel
 {
     public static UIElement Build()
     {
-        var p = new DataPanel("Comparar dois arquivos pelo campo-chave",
-            "Abra o arquivo A e o B (JSON, Excel ou CSV). Linhas iguais não aparecem no resultado.");
+        var openA = Primary("Abrir A");
+        var openB = Primary("Abrir B");
+        var barA = DataPanel.FileBar("Arquivo A", out var nameA, out var detailA, openA);
+        var barB = DataPanel.FileBar("Arquivo B", out var nameB, out var detailB, openB);
+        var bars = new Grid();
+        bars.ColumnDefinitions.Add(new ColumnDefinition());
+        bars.ColumnDefinitions.Add(new ColumnDefinition());
+        barB.Margin = new Thickness(12, 0, 0, 0);
+        Grid.SetColumn(barB, 1);
+        bars.Children.Add(barA);
+        bars.Children.Add(barB);
+
+        var p = new DataPanel(bars, "Abra o arquivo A e o B (JSON, Excel ou CSV). Linhas iguais não aparecem no resultado.",
+            "", "Abra os dois arquivos e compare pelo campo-chave.");
         DataTable? a = null, b = null, result = null;
         var key = DataPanel.Combo();
-        var fileA = new TextBlock { Foreground = AppTheme.Brush(AppTheme.TextSub), VerticalAlignment = VerticalAlignment.Center, Text = "—", Width = 260, TextTrimming = TextTrimming.CharacterEllipsis };
-        var fileB = new TextBlock { Foreground = AppTheme.Brush(AppTheme.TextSub), VerticalAlignment = VerticalAlignment.Center, Text = "—", Width = 260, TextTrimming = TextTrimming.CharacterEllipsis };
 
         void RefreshKeys()
         {
@@ -189,22 +218,21 @@ public static class CompareFilesPanel
             p.Status.Text = common.Count == 0 ? "✗ Os arquivos não têm nenhuma coluna em comum." : "Escolha a chave e clique em Comparar.";
         }
 
-        var openA = DataPanel.Btn("Arquivo A", left: 0);
         openA.Click += async (_, _) =>
         {
             if (await p.OpenAsync() is not var (t, path)) return;
-            a = t; fileA.Text = $"{Path.GetFileName(path)} · {t.Rows.Count} linha(s)"; fileA.ToolTip = path;
+            a = t; DataPanel.ShowFile(nameA, detailA, path, t);
             p.Show(t); RefreshKeys();
         };
-        var openB = DataPanel.Btn("Arquivo B", left: 0);
         openB.Click += async (_, _) =>
         {
             if (await p.OpenAsync() is not var (t, path)) return;
-            b = t; fileB.Text = $"{Path.GetFileName(path)} · {t.Rows.Count} linha(s)"; fileB.ToolTip = path;
+            b = t; DataPanel.ShowFile(nameB, detailB, path, t);
             p.Show(t); RefreshKeys();
         };
 
-        var compare = DataPanel.Btn("Comparar", primary: true, left: 0);
+        var compare = Primary("Comparar");
+        compare.VerticalAlignment = VerticalAlignment.Bottom;
         compare.Click += async (_, _) =>
         {
             if (a is null || b is null || key.SelectedItem is not string k) { p.Status.Text = "Abra os dois arquivos primeiro."; return; }
@@ -215,11 +243,12 @@ public static class CompareFilesPanel
             int Count(string s) => cmp.Rows.Cast<DataRow>().Count(r => (string)r["Situação"] == s);
             p.Status.Text = $"Só em A: {Count("Só em A")} · Só em B: {Count("Só em B")} · Diferentes: {Count("Diferente")} · Sem chave: {Count("Sem chave em A") + Count("Sem chave em B")}";
         };
-        var export = DataPanel.Btn("⬇  Exportar");
+        var export = Secondary("Exportar", "");
         export.Click += async (_, _) => await p.ExportAsync("comparacao", () => result);
 
-        p.Form.Children.Add(DataPanel.Row(openA, fileA, openB, fileB));
-        p.Form.Children.Add(DataPanel.Row(DataPanel.Label("Campo-chave"), key, compare, export));
+        p.Option("Campo-chave", key);
+        p.Options.Children.Add(compare);
+        p.Action(export);
         return p.Root;
     }
 }
@@ -228,38 +257,40 @@ public static class ConverterPanel
 {
     public static UIElement Build()
     {
-        var p = new DataPanel("Conversor JSON / Excel / CSV",
-            "Abra um arquivo para ver os dados e o resumo das colunas; depois salve no formato que quiser.");
-        DataTable? data = null;
-        var file = new TextBlock { Foreground = AppTheme.Brush(AppTheme.TextSub), VerticalAlignment = VerticalAlignment.Center, Text = "Nenhum arquivo" };
+        var open = Primary("Abrir arquivo");
+        var bar = DataPanel.FileBar("Abra um arquivo para converter", out var name, out var detail, open);
+        var p = new DataPanel(bar, "Abra um arquivo para ver os dados e o resumo das colunas; depois salve no formato que quiser.",
+            "", "Os dados do arquivo aparecem aqui.");
+        DataTable? data = null, summary = null;
 
-        var open = DataPanel.Btn("Abrir arquivo", left: 0);
-        var showData = DataPanel.Btn("Dados");
-        var showSummary = DataPanel.Btn("Resumo das colunas");
-        var save = DataPanel.Btn("Salvar como...", primary: true);
+        var view = ChipGroup(["Dados", "Resumo das colunas"], 0, async i =>
+        {
+            if (data is null) { p.Status.Text = "Abra um arquivo primeiro."; return; }
+            if (i == 0) { p.Show(data); p.Status.Text = "Mostrando os dados."; return; }
+            var d = data;
+            summary ??= await p.RunAsync("Calculando...", () => DataTools.Summary(d));
+            if (summary is null) return;
+            p.Show(summary);
+            p.Status.Text = "Preenchidos, vazios e valores distintos por coluna.";
+        });
+        view.VerticalAlignment = VerticalAlignment.Center;
 
         open.Click += async (_, _) =>
         {
             if (await p.OpenAsync() is not var (t, path)) return;
             data = t;
-            file.Text = $"{Path.GetFileName(path)} · {t.Rows.Count} linha(s) · {t.Columns.Count} coluna(s)";
+            summary = null;
+            foreach (System.Windows.Controls.Primitives.ToggleButton c in view.Children) c.IsChecked = c == view.Children[0];
+            DataPanel.ShowFile(name, detail, path, t);
             p.Show(t);
             p.Status.Text = "Mostrando os dados.";
         };
-        showData.Click += (_, _) => { if (data is not null) { p.Show(data); p.Status.Text = "Mostrando os dados."; } };
-        showSummary.Click += async (_, _) =>
-        {
-            if (data is null) { p.Status.Text = "Abra um arquivo primeiro."; return; }
-            var d = data;
-            if (await p.RunAsync("Calculando...", () => DataTools.Summary(d)) is not { } summary) return;
-            p.Show(summary);
-            p.Status.Text = "Preenchidos, vazios e valores distintos por coluna.";
-        };
+
+        var save = Primary("Salvar como...");
         save.Click += async (_, _) => await p.ExportAsync(data?.TableName ?? "dados", () => data);
 
-        p.Form.Children.Add(DataPanel.Row(open, file));
-        p.Form.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Children = { save, showData, showSummary } });
-        save.Margin = new Thickness(0);
+        p.Options.Children.Add(view);
+        p.Action(save);
         return p.Root;
     }
 }

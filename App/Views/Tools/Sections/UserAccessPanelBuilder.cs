@@ -1,90 +1,103 @@
 // =============================================================================
-//  UserAccessPanelBuilder.cs — UI da ferramenta "Comparar roles e teams"
+//  UserAccessPanelBuilder.cs — Tela "Comparar roles e teams".
+//  Usuários na barra de comando, roles e equipes em cartões, filtro por
+//  situação (quem tem o quê) quando há dois usuários.
 // =============================================================================
 
 using D365Assistant.Core.Services.Tools;
 using D365Assistant.ViewModels;
-using D365Assistant.Views.Tools.Components;
 using D365Assistant.Views.Theme;
+using D365Assistant.Views.Tools.Components;
+using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
+using static D365Assistant.Views.Tools.Components.ModernUi;
 
 namespace D365Assistant.Views.Tools.Sections;
 
 public sealed class UserAccessPanelBuilder(UserAccessViewModel vm)
 {
+    private static readonly (string, System.Windows.Media.Color)[] KindColors = [("Role", AppTheme.Blue), ("Equipe", AppTheme.Purple)];
+    private Func<AccessRow, bool> _filter = _ => true;
+
     public UIElement Build()
     {
-        var dock = new DockPanel { DataContext = vm };
-
-        var config = ToolsUiFactory.Card(margin: new Thickness(0, 0, 0, 12));
-        config.Child = BuildConfig();
-        DockPanel.SetDock(config, Dock.Top);
-        dock.Children.Add(config);
-
-        var status = ToolsUiFactory.StatusLine(nameof(vm.StatusText));
-        DockPanel.SetDock(status, Dock.Top);
-        dock.Children.Add(status);
-
-        var colA = ToolsUiFactory.GridCol("A", nameof(AccessRow.A), 170);
-        var colB = ToolsUiFactory.GridCol("B", nameof(AccessRow.B), 170);
-        // Cabeçalhos das colunas A/B mostram o nome de cada usuário.
-        vm.PropertyChanged += (_, e) =>
+        void Run() { if (vm.CompareCommand.CanExecute(null)) vm.CompareCommand.Execute(null); }
+        var fields = new StackPanel
         {
-            if (e.PropertyName == nameof(vm.HeaderA)) colA.Header = vm.HeaderA;
-            if (e.PropertyName == nameof(vm.HeaderB)) colB.Header = vm.HeaderB;
+            Children =
+            {
+                Borderless(nameof(vm.UserA), "Usuário: GUID do systemuser ou e-mail", 16, Run),
+                SubField("", Borderless(nameof(vm.UserB), "Outro usuário para comparar (opcional)", onEnter: Run)),
+                SubField("", Borderless(nameof(vm.EnvironmentUrl), "URL do ambiente, ex.: https://org.crm2.dynamics.com", onEnter: Run)),
+            },
         };
+        var go = RoundButton("", "Buscar / comparar (Enter)");
+        go.Command = vm.CompareCommand;
+        go.SetBinding(UIElement.IsEnabledProperty, ToolsUiFactory.Bind(nameof(vm.IsBusy), converter: new InverseBoolConverter()));
 
-        dock.Children.Add(ToolsUiFactory.DarkList(nameof(vm.Rows),
-            ToolsUiFactory.GridCol("Tipo", nameof(AccessRow.Kind), 80),
-            ToolsUiFactory.GridCol("Nome", nameof(AccessRow.Name), 340),
-            colA,
-            colB,
-            ToolsUiFactory.GridCol("Situação", nameof(AccessRow.Status), 90)));
-        return dock;
+        var note = Hint("Roles atribuídas direto ao usuário; as herdadas pelas equipes não entram. As equipes aparecem na lista.", 11);
+        note.Margin = new Thickness(8, 12, 0, 0);
+        return Page(vm, Results(), CommandBar("", fields, go), note);
     }
 
-    private UIElement BuildConfig()
+    private UIElement Results()
     {
-        var panel = new StackPanel();
-        panel.Children.Add(new TextBlock
-        {
-            Text = "Roles e equipes de um usuário, ou a diferença entre dois",
-            FontSize = 13,
-            FontWeight = FontWeights.SemiBold,
-            Foreground = AppTheme.Brush(AppTheme.Text),
-            Margin = new Thickness(0, 0, 0, 12),
-        });
+        var view = CollectionViewSource.GetDefaultView(vm.Rows);
+        view.Filter = o => _filter((AccessRow)o);
 
-        void Run() { if (vm.CompareCommand.CanExecute(null)) vm.CompareCommand.Execute(null); }
-        panel.Children.Add(ToolsUiFactory.LabeledInput("URL do ambiente *", nameof(vm.EnvironmentUrl), "Ex: https://org.crm2.dynamics.com", Run));
-        panel.Children.Add(ToolsUiFactory.LabeledInput("Usuário A *", nameof(vm.UserA), "GUID do systemuser ou e-mail (UPN)", Run));
-        panel.Children.Add(ToolsUiFactory.LabeledInput("Usuário B", nameof(vm.UserB), "Opcional: preencha para comparar", Run));
-
-        var buttons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(110, 0, 0, 0) };
-        var compare = ToolsUiFactory.ActionButton("Buscar / comparar", AppTheme.Primary);
-        compare.Command = vm.CompareCommand;
-        compare.SetBinding(UIElement.IsEnabledProperty, ToolsUiFactory.Bind(nameof(vm.IsBusy), converter: new InverseBoolConverter()));
-        buttons.Children.Add(compare);
-
-        var export = ToolsUiFactory.ActionButton("⬇  Exportar Excel", AppTheme.Surface2);
-        export.Margin = new Thickness(8, 0, 0, 0);
+        var export = Secondary("Exportar Excel", "");
         export.Click += (_, _) =>
         {
             if (vm.Rows.Count == 0) { vm.StatusText = "Nada para exportar: faça uma busca primeiro."; return; }
             var err = ToolsUiFactory.SaveExcel($"acessos_{DateTime.Now:yyyyMMdd_HHmm}.xlsx", vm.ExportTo);
             if (err is not null) vm.StatusText = err;
         };
-        buttons.Children.Add(export);
-        panel.Children.Add(buttons);
-        panel.Children.Add(new TextBlock
+
+        var dock = new DockPanel();
+        var header = Header(Status(nameof(vm.StatusText)), export);
+        DockPanel.SetDock(header, Dock.Top); dock.Children.Add(header);
+        var busy = BusyBar(nameof(vm.IsBusy));
+        DockPanel.SetDock(busy, Dock.Top); dock.Children.Add(busy);
+        var filters = new WrapPanel { Margin = new Thickness(0, 0, 0, 12) };
+        DockPanel.SetDock(filters, Dock.Top); dock.Children.Add(filters);
+
+        var single = CardTemplate(nameof(AccessRow.Name), nameof(AccessRow.Kind), badgeColors: KindColors, badgeWidth: 64);
+        var compare = CardTemplate(nameof(AccessRow.Name), nameof(AccessRow.Kind), nameof(AccessRow.Status), badgeColors: KindColors, badgeWidth: 64);
+        var list = CardList(single, view);
+        dock.Children.Add(WithEmpty(list, EmptyState("", "As roles e equipes do usuário aparecem aqui."), () => vm.Rows.Count == 0, vm.Rows));
+
+        vm.Rows.CollectionChanged += (_, _) =>
         {
-            Text = "ℹ  Roles atribuídas diretamente ao usuário; as herdadas pelas equipes não entram. Veja as equipes na lista.",
-            FontSize = 10,
-            TextWrapping = TextWrapping.Wrap,
-            Foreground = AppTheme.Brush(AppTheme.TextMuted),
-            Margin = new Thickness(0, 10, 0, 0),
-        });
-        return panel;
+            var two = vm.HeaderB != "—" && vm.HeaderB != "B";
+            list.ItemTemplate = two ? compare : single;
+            Filters(filters, view, two);
+        };
+        return dock;
+    }
+
+    /// <summary>Com dois usuários: Todos / Só em A / Só em B / Em ambos. Com um: Todos / Roles / Equipes.</summary>
+    private void Filters(WrapPanel panel, ICollectionView view, bool two)
+    {
+        if (vm.Rows.Count == 0) { panel.Children.Clear(); _filter = _ => true; return; }
+        int N(Func<AccessRow, bool> f) => vm.Rows.Count(f);
+        (string Label, Func<AccessRow, bool> F)[] opts = two
+            ?
+            [
+                ($"Todos  {vm.Rows.Count}", _ => true),
+                ($"Só {vm.HeaderA}  {N(r => r.InA && !r.InB)}", r => r.InA && !r.InB),
+                ($"Só {vm.HeaderB}  {N(r => !r.InA && r.InB)}", r => !r.InA && r.InB),
+                ($"Em ambos  {N(r => r.InA && r.InB)}", r => r.InA && r.InB),
+            ]
+            :
+            [
+                ($"Todos  {vm.Rows.Count}", _ => true),
+                ($"Roles  {N(r => r.Kind == "Role")}", r => r.Kind == "Role"),
+                ($"Equipes  {N(r => r.Kind == "Equipe")}", r => r.Kind == "Equipe"),
+            ];
+        _filter = _ => true;
+        view.Refresh();
+        ChipGroup(opts.Select(o => o.Label).ToList(), 0, i => { _filter = opts[i].F; view.Refresh(); }, panel);
     }
 }

@@ -38,6 +38,7 @@ public sealed class BulkUpdatePanelBuilder(BulkUpdateService service, AppSetting
     private readonly TextBlock _status = new() { FontSize = 12, Foreground = AppTheme.Brush(AppTheme.TextSub), TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
     private readonly ProgressBar _progress = new() { Height = 4, Margin = new Thickness(0, 6, 0, 0), Visibility = Visibility.Collapsed, Foreground = AppTheme.Brush(AppTheme.Accent), Background = AppTheme.Brush(AppTheme.Surface3), BorderThickness = new Thickness(0) };
     private readonly DataGrid _grid = ToolsUiFactory.DataGrid();
+    private Grid _gridHost = null!;
     private readonly StackPanel _left = new();
     private readonly StackPanel _conditions = new();
     private readonly StackPanel _changes = new();
@@ -71,14 +72,24 @@ public sealed class BulkUpdatePanelBuilder(BulkUpdateService service, AppSetting
         root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         root.Children.Add(new ScrollViewer { Content = _left, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Padding = new Thickness(0, 0, 12, 0) });
 
-        var statusRow = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
+        _status.FontSize = 13;
+        _progress.Height = 2;
+        _progress.Background = Brushes.Transparent;
+        _cancel.FontWeight = FontWeights.Normal;
+        _cancel.Padding = new Thickness(14, 7, 14, 7);
+        var statusRow = new DockPanel { Margin = new Thickness(2, 0, 0, 10) };
         DockPanel.SetDock(_cancel, Dock.Right);
         statusRow.Children.Add(_cancel);
-        statusRow.Children.Add(new StackPanel { Children = { _status, _progress } });
-        var right = new DockPanel { Margin = new Thickness(12, 0, 0, 0) };
+        statusRow.Children.Add(new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { _status, _progress } });
+        var right = new DockPanel { Margin = new Thickness(14, 0, 0, 0) };
         DockPanel.SetDock(statusRow, Dock.Top);
         right.Children.Add(statusRow);
-        right.Children.Add(_grid);
+        _gridHost = ModernUi.WithEmpty(ModernUi.TablePanel(_grid),
+            ModernUi.EmptyState("", "Monte o filtro e clique em Ver prévia: os registros que serão alterados aparecem aqui."),
+            () => _grid.ItemsSource is null);
+        System.ComponentModel.DependencyPropertyDescriptor.FromProperty(ItemsControl.ItemsSourceProperty, typeof(DataGrid))
+            .AddValueChanged(_grid, (_, _) => ModernUi.Refresh(_gridHost));
+        right.Children.Add(_gridHost);
         Grid.SetColumn(right, 1);
         root.Children.Add(right);
         return root;
@@ -530,8 +541,17 @@ public sealed class BulkUpdatePanelBuilder(BulkUpdateService service, AppSetting
 
     private static Border Card(string title)
     {
-        var card = ToolsUiFactory.Card(new Thickness(0, 0, 0, 12));
-        card.Child = new StackPanel { Children = { ToolsUiFactory.CardTitle(title) } };
+        // "1. Ambiente e tabela" → círculo com o número + título.
+        var (n, text) = (title[..title.IndexOf('.')], title[(title.IndexOf('.') + 1)..].Trim());
+        var step = new Border
+        {
+            Width = 26, Height = 26, CornerRadius = new CornerRadius(13), Margin = new Thickness(0, 0, 10, 0),
+            Background = AppTheme.AlphaBrush(AppTheme.Accent, 0x33),
+            Child = new TextBlock { Text = n, FontSize = 12, FontWeight = FontWeights.SemiBold, Foreground = AppTheme.Brush(AppTheme.Accent), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
+        };
+        var head = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 14), Children = { step, new TextBlock { Text = text, FontSize = 15, FontWeight = FontWeights.SemiBold, Foreground = AppTheme.Brush(AppTheme.Text), VerticalAlignment = VerticalAlignment.Center } } };
+        var card = ModernUi.Panel(new StackPanel { Children = { head } }, 22);
+        card.Margin = new Thickness(0, 0, 0, 12);
         return card;
     }
 
