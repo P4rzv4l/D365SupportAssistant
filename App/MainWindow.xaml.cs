@@ -89,12 +89,19 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         _vaultVm = App.Services.GetRequiredService<VaultViewModel>();
         _vaultVm.RequestUnlockDialog += isSetup => OnVaultUnlockRequested(isSetup);
 
-        NavigateTo("Dashboard", BtnDashboard);
+        // Modo toolbox (sem CRM): abre direto nas Ferramentas, sem login nem polling.
+        if (_vm.IsMonitoringEnabled)
+            NavigateTo("Dashboard", BtnDashboard);
+        else
+            NavigateTo("Tools", BtnTools);
 
         Loaded += async (_, _) =>
         {
             await _vm.StartMonitoringAsync();
-            await LoadUserAsync();
+            if (_vm.IsMonitoringEnabled)
+                await LoadUserAsync();
+            else
+                UserName = Environment.UserName;
         };
 
         var uiTimer = new System.Windows.Threading.DispatcherTimer

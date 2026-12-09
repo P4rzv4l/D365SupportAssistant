@@ -20,7 +20,10 @@ public class RulesEngine
     {
         Log.Information("Avaliando {Count} chamados...", incidents.Count);
 
-        var newIds = _storage.FindNewIncidentIds(incidents);
+        // Detecta os novos ANTES do upsert. Na primeira sincronização (banco vazio)
+        // nenhum chamado conta como novo, para não disparar uma rajada de alertas.
+        var firstSync = !_storage.HasAnyIncident();
+        var newIds = firstSync ? new HashSet<string>() : _storage.FindNewIncidentIds(incidents);
         _storage.UpsertIncidents(incidents);
 
         var alerts = new List<Alert>();
@@ -33,7 +36,7 @@ public class RulesEngine
 
             var rules = new (Func<Incident, IncidentSnapshot?, Alert?> Eval, AlertType Type, int Cooldown)[]
             {
-                (RuleNewIncident,              AlertType.NewIncident,      0),
+                ((i, _) => newIds.Contains(i.IncidentId) ? RuleNewIncident(i) : null, AlertType.NewIncident, 0),
                 (RuleStaleTicket,              AlertType.StaleTicket,     120),
                 (RuleSlaRisk,                  AlertType.SlaRisk,          30),
                 (RuleSlaBreached,              AlertType.SlaBreached,      60),
@@ -73,9 +76,8 @@ public class RulesEngine
 
     // ── Regra 1: Novo chamado ─────────────────────────────────────────────────
 
-    private Alert? RuleNewIncident(Incident inc, IncidentSnapshot? snap)
+    private static Alert RuleNewIncident(Incident inc)
     {
-        if (snap != null) return null;
         return new Alert(inc.IncidentId, inc.TicketNumber, inc.Title, inc.CustomerDisplayName,
             AlertType.NewIncident, AlertSeverity.Info,
             $"Novo chamado atribuído: {inc.TicketNumber}",

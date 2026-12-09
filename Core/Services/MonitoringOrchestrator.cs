@@ -62,9 +62,11 @@ public class MonitoringOrchestrator
             var incidents = await _dataverse.GetMyIncidentsAsync(false, ct);
             fetched = incidents.Count;
 
-            // 2. Persiste/atualiza os chamados retornados no banco
-            if (fetched > 0)
-                _storage.UpsertIncidents(incidents);
+            // 2. Avalia regras. O engine detecta os chamados novos ANTES de gravá-los
+            //    no banco (senão o alerta de "Novo chamado" nunca dispararia) e faz o upsert.
+            var result = fetched > 0
+                ? _engine.Run(incidents)
+                : new EngineResult([], 0, new HashSet<string>(), 0, []);
 
             // 3. Reconcilia: chamados que estavam ativos no banco e não voltaram → encerrados
             var activeIds = incidents.Select(i => i.IncidentId).ToHashSet();
@@ -78,11 +80,6 @@ public class MonitoringOrchestrator
                 RaiseCycleCompleted(_storage.GetAllSnapshots(activeOnly: false), [], 0, 0);
                 return;
             }
-
-            // 4. Avalia regras (somente nos ativos)
-            var result = fetched > 0
-                ? _engine.Run(incidents)
-                : new EngineResult([], 0, new HashSet<string>(), 0, []);
 
             // 5. Enriquece os alertas mais críticos com IA (em paralelo, máx 3)
             if (_cfg.AI.Enabled && result.HasAlerts)

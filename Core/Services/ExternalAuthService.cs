@@ -70,28 +70,28 @@ public sealed class ExternalAuthService : IExternalAuthService
                 return cached;
             }
 
-            // 2. Cria cliente MSAL para este ambiente específico
-            //    Authority "common" permite autenticar em qualquer tenant
-            var pca = BuildPublicClient(environmentUrl);
+            // 2. Cliente MSAL
+            //    Um único cliente MSAL com cache persistente (DPAPI): a renovação
+            //    silenciosa funciona entre ambientes e entre execuções do app.
+            var pca = await GetPublicClientAsync();
 
-            // 3. Tenta silent (conta em cache do MSAL)
-            var accounts = await pca.GetAccountsAsync();
-            if (accounts.Any())
+            // 3. Tenta silent com cada conta em cache (ambientes podem ser de tenants diferentes)
+            var scopes = BuildScopes(environmentUrl);
+            foreach (var account in await pca.GetAccountsAsync())
             {
                 try
                 {
-                    var scopes = BuildScopes(environmentUrl);
-                    var silent = await pca.AcquireTokenSilent(scopes, accounts.First())
-                                           .ExecuteAsync(ct);
+                    var silent = await pca.AcquireTokenSilent(scopes, account).ExecuteAsync(ct);
                     _cache[key] = silent;
                     Log.Debug("[ExternalAuth] Token silent para {Url}", key);
                     return silent;
                 }
-                catch (MsalUiRequiredException)
+                catch (MsalServiceException)
                 {
-                    Log.Debug("[ExternalAuth] Silent falhou, tentando Device Code para {Url}", key);
+                    // conta sem acesso/sem token para este ambiente — tenta a próxima
                 }
             }
+            Log.Debug("[ExternalAuth] Silent falhou, tentando Device Code para {Url}", key);
 
             // 4. Device Code Flow
             var result = await AcquireViaDeviceCodeAsync(pca, environmentUrl, ct);
@@ -142,14 +142,22 @@ public sealed class ExternalAuthService : IExternalAuthService
     //  HELPERS
     // ══════════════════════════════════════════════════════════════════════════
 
-    private static IPublicClientApplication BuildPublicClient(string environmentUrl)
+    private IPublicClientApplication? _pca;
+
+    private async Task<IPublicClientApplication> GetPublicClientAsync()
     {
+        if (_pca is not null) return _pca;
+
         // "common" aceita qualquer tenant (pessoal ou corporativo)
-        return PublicClientApplicationBuilder
+        var pca = PublicClientApplicationBuilder
             .Create(PublicClientId)
             .WithAuthority("https://login.microsoftonline.com/common")
             .WithDefaultRedirectUri()
             .Build();
+
+        await D365Assistant.Core.Services.Settings.MsalTokenCache.RegisterAsync(
+            pca.UserTokenCache, D365Assistant.Core.Services.Settings.AppPaths.ExternalTokenCacheFile);
+        return _pca = pca;
     }
 
     /// <summary>

@@ -58,24 +58,31 @@ public class DataverseService : IDataverseService
         _auth = auth;
         _cfg = cfg;
 
-        _http.BaseAddress = new Uri(cfg.Dataverse.ApiBase.TrimEnd('/') + "/");
+        // Sem BaseAddress: a URL do CRM é opcional (modo toolbox) e só é exigida ao buscar chamados.
         _http.Timeout = TimeSpan.FromSeconds(60);
     }
+
+    /// <summary>Tamanho de página pedido ao Dataverse; a paginação segue @odata.nextLink.</summary>
+    internal const int PageSize = 250;
 
     // ── API pública ────────────────────────────────────────────────────────────
 
     public async Task<List<Incident>> GetMyIncidentsAsync(
         bool includeResolved = false, CancellationToken ct = default)
     {
-        await RefreshHeadersAsync(ct);
+        EnsureConfigured();
+        if (!Guid.TryParse(_cfg.Dataverse.UserId, out var userId))
+            throw new InvalidOperationException("UserId do Dataverse inválido. Preencha em Configurações.");
 
         var select = string.Join(",", SelectFields);
         var expand = string.Join(",", ExpandFields);
-        var filter = $"_ownerid_value eq {_cfg.Dataverse.UserId}";
+        var filter = $"_ownerid_value eq {userId}";
         if (!includeResolved) filter += " and statecode eq 0";
 
+        // Sem $top: com $top o Dataverse não devolve @odata.nextLink e o excedente seria
+        // tratado como "encerrado" pela reconciliação. O tamanho da página vai no Prefer.
         var query = $"incidents?$select={select}&$expand={expand}" +
-                    $"&$filter={filter}&$orderby=createdon desc&$top=250";
+                    $"&$filter={filter}&$orderby=createdon desc";
 
         Log.Information("Buscando chamados | userId={UserId}", _cfg.Dataverse.UserId);
 
@@ -88,8 +95,9 @@ public class DataverseService : IDataverseService
 
     public async Task<WhoAmIResult> WhoAmIAsync(CancellationToken ct = default)
     {
-        await RefreshHeadersAsync(ct);
-        var result = await _http.GetFromJsonAsync<WhoAmIResult>("WhoAmI", JsonOpts, ct)
+        EnsureConfigured();
+        using var response = await ExecuteWithRetryAsync("WhoAmI", ct);
+        var result = await response.Content.ReadFromJsonAsync<WhoAmIResult>(JsonOpts, ct)
             ?? throw new InvalidOperationException("WhoAmI retornou null");
         Log.Information("WhoAmI | UserId={UserId}", result.UserId);
         return result;
@@ -104,7 +112,7 @@ public class DataverseService : IDataverseService
 
         while (nextUrl is not null)
         {
-            var response = await ExecuteWithRetryAsync(nextUrl, ct);
+            using var response = await ExecuteWithRetryAsync(nextUrl, ct);
             var content = await response.Content.ReadAsStringAsync(ct);
             var envelope = JsonSerializer.Deserialize<ODataResponse<T>>(content, JsonOpts);
 
@@ -118,40 +126,52 @@ public class DataverseService : IDataverseService
     }
 
     /// <summary>
-    /// Faz GET com retry: em 401 renova o token; em falha de rede aguarda e tenta de novo.
+    /// Faz GET com headers por requisição (sem mexer no HttpClient compartilhado).
+    /// Em 401 renova o token; em 429/5xx aguarda e tenta de novo; outros erros falham na hora.
     /// </summary>
     private async Task<HttpResponseMessage> ExecuteWithRetryAsync(string url, CancellationToken ct)
     {
         for (int attempt = 1; attempt <= MaxRetries + 1; attempt++)
         {
-            var response = await _http.GetAsync(url, ct);
+            var headers = await _auth.GetHeadersAsync(ct);
+            using var request = new HttpRequestMessage(HttpMethod.Get, ToAbsolute(url));
+            foreach (var (k, v) in headers)
+            {
+                var value = k == "Prefer" ? $"{v},odata.maxpagesize={PageSize}" : v;
+                request.Headers.TryAddWithoutValidation(k, value);
+            }
 
-            // Token expirado — renova e tenta mais uma vez
+            var response = await _http.SendAsync(request, ct);
+
+            if (response.IsSuccessStatusCode) return response;
+
+            // Token expirado — renova e tenta de novo
             if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
             {
+                response.Dispose();
                 if (attempt > MaxRetries)
                     throw new HttpRequestException("Unauthorized após renovação de token.");
 
                 Log.Warning("401 recebido — renovando token (tentativa {Attempt})...", attempt);
                 _auth.InvalidateCache();
-                await RefreshHeadersAsync(ct);
                 continue;
             }
 
-            if (response.IsSuccessStatusCode) return response;
-
-            // Outro erro HTTP — lança com corpo para facilitar debug
-            if (attempt > MaxRetries)
+            var transient = response.StatusCode == System.Net.HttpStatusCode.TooManyRequests
+                            || (int)response.StatusCode >= 500;
+            if (!transient || attempt > MaxRetries)
             {
                 var body = await response.Content.ReadAsStringAsync(ct);
+                var status = (int)response.StatusCode;
+                response.Dispose();
                 throw new HttpRequestException(
-                    $"Dataverse {(int)response.StatusCode}: {body[..Math.Min(300, body.Length)]}");
+                    $"Dataverse {status}: {body[..Math.Min(300, body.Length)]}");
             }
 
-            // Backoff simples antes de tentar novamente
-            var delay = TimeSpan.FromSeconds(Math.Pow(2, attempt));
+            var delay = response.Headers.RetryAfter?.Delta ?? TimeSpan.FromSeconds(Math.Pow(2, attempt));
             Log.Warning("Dataverse {Status} — aguardando {Delay}s antes de tentar novamente...",
                 response.StatusCode, delay.TotalSeconds);
+            response.Dispose();
             await Task.Delay(delay, ct);
         }
 
@@ -161,18 +181,10 @@ public class DataverseService : IDataverseService
 
     public async Task<string?> GetUserFullNameAsync(string userId, CancellationToken ct = default)
     {
-        await RefreshHeadersAsync(ct);
+        EnsureConfigured();
+        if (!Guid.TryParse(userId, out var id)) return null;
 
-        var url = $"systemusers({userId})?$select=firstname";
-
-        var response = await _http.GetAsync(url, ct);
-
-        if (!response.IsSuccessStatusCode)
-        {
-            var body = await response.Content.ReadAsStringAsync(ct);
-            throw new HttpRequestException($"Erro ao buscar usuário: {body}");
-        }
-
+        using var response = await ExecuteWithRetryAsync($"systemusers({id})?$select=firstname", ct);
         var json = await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken: ct);
 
         if (json.TryGetProperty("firstname", out var name))
@@ -180,6 +192,18 @@ public class DataverseService : IDataverseService
 
         return null;
     }
+
+    private void EnsureConfigured()
+    {
+        if (!_cfg.Dataverse.IsConfigured)
+            throw new InvalidOperationException(
+                "CRM de chamados não configurado. Preencha a URL do Dataverse em Configurações.");
+    }
+
+    private string ToAbsolute(string url) =>
+        url.StartsWith("http", StringComparison.OrdinalIgnoreCase)
+            ? url
+            : $"{_cfg.Dataverse.ApiBase.TrimEnd('/')}/{url}";
 
     // ── Mapeamento JSON → Incident ─────────────────────────────────────────────
 
@@ -190,7 +214,6 @@ public class DataverseService : IDataverseService
         r.Extra.TryGetValue(
             "_customerid_value@OData.Community.Display.V1.FormattedValue", out var customerFallbackEl);
 
-        Log.Information("KPI FIRST: {r}", r.BzStatusKpiFirst);
 
         return new Incident
         {
@@ -231,14 +254,6 @@ public class DataverseService : IDataverseService
     private static DateTime ParseDate(string? s) =>
         s is null ? DateTime.UtcNow
                   : DateTime.Parse(s, null, System.Globalization.DateTimeStyles.RoundtripKind);
-
-    private async Task RefreshHeadersAsync(CancellationToken ct)
-    {
-        var headers = await _auth.GetHeadersAsync(ct);
-        _http.DefaultRequestHeaders.Clear();
-        foreach (var (k, v) in headers)
-            _http.DefaultRequestHeaders.TryAddWithoutValidation(k, v);
-    }
 }
 
 // ── DTOs OData ─────────────────────────────────────────────────────────────────

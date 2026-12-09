@@ -360,9 +360,10 @@ public class VaultUnlockDialog : Window
                     MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
-            if (_pwdBox.Password.Length < 4)
+            // Mínimo só na criação: senhas antigas mais curtas continuam desbloqueando.
+            if (isSetup && _pwdBox.Password.Length < 8)
             {
-                MessageBox.Show("Mínimo de 4 caracteres.", "Vault",
+                MessageBox.Show("Mínimo de 8 caracteres.", "Vault",
                     MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }

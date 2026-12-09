@@ -48,8 +48,8 @@ public class VaultService : IDisposable
     {
         if (HasMaster)
             throw new InvalidOperationException("Senha mestre já configurada.");
-        if (password.Length < 4)
-            throw new ArgumentException("Mínimo de 4 caracteres.");
+        if (password.Length < 8)
+            throw new ArgumentException("Mínimo de 8 caracteres.");
 
         var pwdSalt = RandomBytes(SaltLen);
         var kdfSalt = RandomBytes(SaltLen);
@@ -94,21 +94,6 @@ public class VaultService : IDisposable
             _key = null;
         }
         Log.Information("Vault bloqueado.");
-    }
-
-    public void ChangeMaster(string oldPassword, string newPassword)
-    {
-        Unlock(oldPassword);
-        var data = ExportPlain();
-
-        using var conn = OpenConn();
-        conn.Execute("DELETE FROM vault_master");
-        conn.Execute("DELETE FROM vault_clients");
-
-        Lock();
-        SetupMaster(newPassword);
-        ReimportPlain(data);
-        Log.Information("Vault: senha mestre alterada.");
     }
 
     // ── Clientes ──────────────────────────────────────────────────────────────
@@ -357,7 +342,12 @@ public class VaultService : IDisposable
             CREATE INDEX IF NOT EXISTS idx_vc_client ON vault_credentials(client_id);
             CREATE INDEX IF NOT EXISTS idx_vl_client ON vault_links(client_id);
             PRAGMA journal_mode=WAL;
-            PRAGMA foreign_keys=ON;
+            """);
+
+        // Limpa credenciais/links órfãos deixados por versões em que o CASCADE não rodava.
+        conn.Execute("""
+            DELETE FROM vault_credentials WHERE client_id NOT IN (SELECT id FROM vault_clients);
+            DELETE FROM vault_links       WHERE client_id NOT IN (SELECT id FROM vault_clients);
             """);
     }
 
@@ -365,30 +355,6 @@ public class VaultService : IDisposable
     {
         using var conn = OpenConn();
         return conn.QueryOne("SELECT 1 FROM vault_master LIMIT 1") is not null;
-    }
-
-    // ── Export/Import para re-criptografia ────────────────────────────────────
-
-    private record PlainExport(VaultClient Client, List<VaultCredential> Creds, List<VaultLink> Links);
-
-    private List<PlainExport> ExportPlain()
-    {
-        return ListClients().Select(c => new PlainExport(
-            c,
-            GetCredentials(c.Id),
-            GetLinks(c.Id))).ToList();
-    }
-
-    private void ReimportPlain(List<PlainExport> data)
-    {
-        foreach (var (client, creds, links) in data)
-        {
-            var newId = AddClient(client.Name, client.CrmUrl, client.Notes, client.Color);
-            foreach (var c in creds)
-                AddCredential(newId, c.Label, c.Username, c.Password, c.Extra, c.Notes);
-            foreach (var l in links)
-                AddLink(newId, l.EnvName, l.Url, l.Username, l.Password, l.Notes);
-        }
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────
@@ -420,7 +386,8 @@ public class VaultService : IDisposable
 
     private class SimpleConn(string path) : IDisposable
     {
-        private readonly SqliteConnection _conn = new($"Data Source={path}");
+        // Foreign Keys=True liga o PRAGMA em toda conexão (senão o ON DELETE CASCADE não roda)
+        private readonly SqliteConnection _conn = new($"Data Source={path};Foreign Keys=True");
 
         private SqliteConnection Open() { if (_conn.State != System.Data.ConnectionState.Open) _conn.Open(); return _conn; }
 

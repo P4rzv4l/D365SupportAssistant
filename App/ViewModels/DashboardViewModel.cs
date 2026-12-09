@@ -143,7 +143,7 @@ public partial class DashboardViewModel : ObservableObject
             filtered = filtered.Where(s => s.StatusCode == stCode);
 
         Incidents.Clear();
-        foreach (var snap in filtered.OrderByDescending(s => s.PriorityCode ?? 99))
+        foreach (var snap in filtered.OrderBy(s => PriorityOrder.Rank(s.PriorityCode)))
             Incidents.Add(snap);
     }
 }

@@ -1,6 +1,7 @@
 ﻿using D365Assistant.Core.Models;
 using D365Assistant.Core.Models.Config;
 using D365Assistant.Core.Services;
+using D365Assistant.Core.Services.Settings;
 using D365Assistant.ViewModels;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -17,9 +18,7 @@ public partial class App : Application
     public static IServiceProvider Services { get; private set; } = null!;
 
     // Caminho base de dados — MSIX-safe (LocalAppData)
-    public static string DataDir { get; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "D365SupportAssistant");
+    public static string DataDir => AppPaths.DataDir;
 
     protected override async void OnStartup(StartupEventArgs e)
     {
@@ -68,15 +67,18 @@ public partial class App : Application
         };
 
         // ── 2. Configuração ───────────────────────────────────────────────────
+        //  appsettings.json (instalação) = padrões; appsettings.user.json (LocalAppData) = usuário
+        var loadedSettings = SettingsStore.Load(AppContext.BaseDirectory, AppPaths.UserSettingsFile);
+        if (SettingsStore.MigrateIfNeeded(loadedSettings, AppPaths.UserSettingsFile))
+            Log.Information("Configurações migradas para {Path}", AppPaths.UserSettingsFile);
+        MsalTokenCache.DeleteLegacyPlaintextCache();
+
         _host = Host.CreateDefaultBuilder()
             .UseSerilog()
-            .ConfigureAppConfiguration(cfg =>
-                cfg.SetBasePath(AppContext.BaseDirectory)
-                   .AddJsonFile("appsettings.json", optional: true, reloadOnChange: true))
             .ConfigureServices((ctx, services) =>
             {
                 // Settings
-                var settings = ctx.Configuration.Get<AppSettings>() ?? new AppSettings();
+                var settings = loadedSettings;
                 services.AddSingleton(settings);
                 services.AddSingleton(settings.AzureAd);
                 services.AddSingleton(settings.Dataverse);
@@ -90,12 +92,6 @@ public partial class App : Application
                 services.AddHttpClient<NotifierService>();
                 services.AddHttpClient<GeminiService>();
                 services.AddSingleton<IExternalAuthService, ExternalAuthService>();
-                services.AddHttpClient<WebResourcesViewModel>((sp, client) =>
-                {
-                    var cfg = sp.GetRequiredService<AppSettings>();
-                    client.BaseAddress = new Uri(cfg.Dataverse.ApiBase.TrimEnd('/') + "/");
-                    client.Timeout = TimeSpan.FromSeconds(60);
-                });
 
                 // Core services
                 services.AddSingleton<IAuthService, AuthService>();
@@ -132,9 +128,10 @@ public partial class App : Application
         Services = _host.Services;
 
         var settings = Services.GetRequiredService<AppSettings>();
-        if (string.IsNullOrWhiteSpace(settings.AzureAd?.TenantId))
+        if (settings.Monitoring.Enabled && !settings.Dataverse.IsConfigured)
             MessageBox.Show(
-                "appsettings.json não encontrado ou vazio!\n\nVá em Configurações para preencher.",
+                "O monitoramento de chamados está ligado, mas a URL do Dataverse não foi preenchida.\n\n" +
+                "Vá em Configurações para preencher ou desligar o monitoramento.",
                 "Configuração", MessageBoxButton.OK, MessageBoxImage.Warning);
 
         // ── 3. Inicializa banco principal ─────────────────────────────────────

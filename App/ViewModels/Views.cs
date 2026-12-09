@@ -1655,6 +1655,36 @@ public partial class SettingsView : Page
 
         stack.Children.Add(TitleText("Configurações"));
 
+        // ── Modo de uso: toolbox x monitor de chamados ────────────────────────
+        stack.Children.Add(SectionTitle("🧰  Modo de uso"));
+        var modeCard = MakeCard();
+        var modeStack = new StackPanel { Margin = new Thickness(16, 12, 16, 12) };
+        var monitorCb = new CheckBox
+        {
+            Content = "Monitorar chamados do CRM (Dashboard, Alertas e notificações)",
+            FontSize = 12,
+            Foreground = new SolidColorBrush(Color.FromRgb(0xE6, 0xED, 0xF3)),
+            Cursor = Cursors.Hand,
+        };
+        monitorCb.SetBinding(CheckBox.IsCheckedProperty, new System.Windows.Data.Binding(nameof(_vm.MonitoringEnabled))
+        {
+            Source = _vm,
+            Mode = System.Windows.Data.BindingMode.TwoWay,
+        });
+        modeStack.Children.Add(monitorCb);
+        modeStack.Children.Add(new TextBlock
+        {
+            Text = "Desligado: o app abre como toolbox, sem login no CRM nem busca de chamados. " +
+                   "Ferramentas, Cofre, Todo, Notas e Tracker funcionam normalmente.\n" +
+                   "Ligado: preencha Azure AD e Dataverse abaixo.",
+            FontSize = 11,
+            TextWrapping = TextWrapping.Wrap,
+            Foreground = new SolidColorBrush(Color.FromRgb(0x8B, 0x94, 0x9E)),
+            Margin = new Thickness(22, 6, 0, 0),
+        });
+        modeCard.Child = modeStack;
+        stack.Children.Add(modeCard);
+
         // Seções
         var sections = new[]
         {

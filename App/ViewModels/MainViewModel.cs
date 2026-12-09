@@ -61,11 +61,19 @@ public partial class MainViewModel : ObservableObject
 
     // ── Comandos ──────────────────────────────────────────────────────────────
 
+    /// <summary>Monitoramento de chamados ligado? Desligado = modo toolbox.</summary>
+    public bool IsMonitoringEnabled => _cfg.Monitoring.Enabled;
+
+    private bool _cycleRunning;
+
     [RelayCommand]
     public async Task RefreshAsync()
     {
-        StatusText = "Buscando chamados...";
-        StatusDotColor = "#D29922";
+        if (!IsMonitoringEnabled)
+        {
+            ShowToolboxStatus();
+            return;
+        }
         await RunCycleAsync();
     }
 
@@ -73,6 +81,13 @@ public partial class MainViewModel : ObservableObject
 
     public async Task StartMonitoringAsync()
     {
+        if (!IsMonitoringEnabled)
+        {
+            Log.Information("Modo toolbox: monitoramento de chamados desligado.");
+            ShowToolboxStatus();
+            return;
+        }
+
         Log.Information("Monitoramento iniciado | intervalo={Min}min",
             _cfg.Monitoring.PollIntervalMinutes);
 
@@ -83,10 +98,19 @@ public partial class MainViewModel : ObservableObject
         _pollTimer.Start();
     }
 
+    private void ShowToolboxStatus()
+    {
+        StatusText = "Modo toolbox";
+        StatusDotColor = "#484F58";
+        StatusBarText = "Monitoramento de chamados desligado — ative em Configurações se precisar.";
+        NextCycleText = "";
+    }
+
     private async Task RunCycleAsync()
     {
-        _cts.Cancel();
-        _cts = new CancellationTokenSource();
+        // Não cancela um ciclo em andamento: ele pode estar esperando o login (device code).
+        if (_cycleRunning) return;
+        _cycleRunning = true;
 
         StatusText = "Buscando chamados...";
         StatusDotColor = "#D29922";
@@ -96,6 +120,10 @@ public partial class MainViewModel : ObservableObject
             await _orchestrator.RunCycleAsync(_cts.Token);
         }
         catch (OperationCanceledException) { }
+        finally
+        {
+            _cycleRunning = false;
+        }
     }
 
     private void OnCycleCompleted(object? sender, CycleCompletedEventArgs e)

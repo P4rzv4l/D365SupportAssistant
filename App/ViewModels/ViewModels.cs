@@ -10,6 +10,7 @@ using D365Assistant.Core.Models.Config;
 using D365Assistant.Core.Models.Incident;
 using D365Assistant.Core.Models.Time;
 using D365Assistant.Core.Services;
+using D365Assistant.Core.Services.Settings;
 using System.Collections.ObjectModel;
 
 namespace D365Assistant.ViewModels;
@@ -582,6 +583,7 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private string _apiVersion = "9.2";
     [ObservableProperty] private string _userId = "";
     // Monitoring
+    [ObservableProperty] private bool _monitoringEnabled = false;
     [ObservableProperty] private int _pollInterval = 10;
     [ObservableProperty] private int _slaWarning = 2;
     [ObservableProperty] private int _staleHours = 48;
@@ -606,7 +608,7 @@ public partial class SettingsViewModel : ObservableObject
     // Status
     [ObservableProperty] private string _saveStatus = "";
 
-    public string[] AuthModeOptions { get; } = ["DeviceFlow", "ClientCredentials"];
+    public string[] AuthModeOptions { get; } = ["DeviceFlow"];
 
     public SettingsViewModel(AppSettings settings)
     {
@@ -622,6 +624,7 @@ public partial class SettingsViewModel : ObservableObject
         DataverseUrl = _settings.Dataverse.Url;
         ApiVersion = _settings.Dataverse.ApiVersion;
         UserId = _settings.Dataverse.UserId;
+        MonitoringEnabled = _settings.Monitoring.Enabled;
         PollInterval = _settings.Monitoring.PollIntervalMinutes;
         SlaWarning = _settings.Monitoring.SlaWarningHours;
         StaleHours = _settings.Monitoring.StaleTicketHours;
@@ -650,28 +653,23 @@ public partial class SettingsViewModel : ObservableObject
     {
         try
         {
-            // Lê o JSON atual e atualiza os valores
-            var path = "appsettings.json";
-            var json = System.IO.File.ReadAllText(path);
-            using var doc = System.Text.Json.JsonDocument.Parse(json);
-
-            // Reconstrói o objeto com os novos valores
-            var newSettings = new
+            var updated = new AppSettings
             {
-                AzureAd = new { TenantId, ClientId, AuthMode },
-                Dataverse = new { Url = DataverseUrl, ApiVersion, UserId },
-                Monitoring = new
+                AzureAd = new AzureAdConfig { TenantId = TenantId, ClientId = ClientId, AuthMode = "DeviceFlow" },
+                Dataverse = new DataverseConfig { Url = DataverseUrl.Trim(), ApiVersion = ApiVersion, UserId = UserId.Trim() },
+                Monitoring = new MonitoringConfig
                 {
-                    PollIntervalMinutes = PollInterval,
+                    Enabled = MonitoringEnabled,
+                    PollIntervalMinutes = Math.Max(1, PollInterval),
                     SlaWarningHours = SlaWarning,
-                    StaleTicketHours = StaleHours
+                    StaleTicketHours = StaleHours,
                 },
-                Notifications = new
+                Notifications = new NotifyConfig
                 {
-                    TeamsWebhookUrl = TeamsWebhook,
-                    TeamsEnabled,
-                    DesktopEnabled,
-                    Schedule = new
+                    TeamsWebhookUrl = TeamsWebhook.Trim(),
+                    TeamsEnabled = TeamsEnabled,
+                    DesktopEnabled = DesktopEnabled,
+                    Schedule = new AlertSchedule
                     {
                         AllowedDays = string.Join(",", new[]
                         {
@@ -685,17 +683,14 @@ public partial class SettingsViewModel : ObservableObject
                         }.OfType<string>()),
                         StartTime = ScheduleStartTime,
                         EndTime = ScheduleEndTime,
-                    }
+                    },
                 },
-                AI = new { Enabled = AiEnabled, GeminiApiKey, GeminiModel },
-                Database = new { _settings.Database.Path },
-                Logging = new { Level = "Information" }
+                AI = new AiConfig { Enabled = AiEnabled, GeminiApiKey = GeminiApiKey.Trim(), GeminiModel = GeminiModel },
+                Database = new DatabaseConfig { Path = _settings.Database.Path },
             };
 
-            var options = new System.Text.Json.JsonSerializerOptions { WriteIndented = true };
-            var newJson = System.Text.Json.JsonSerializer.Serialize(newSettings, options);
-            System.IO.File.WriteAllText(path, newJson);
-
+            // Grava em %LOCALAPPDATA% (segredos cifrados com DPAPI); nunca no appsettings.json da instalação.
+            SettingsStore.Save(updated, AppPaths.UserSettingsFile);
             OnSaveSuccess?.Invoke();
         }
         catch (Exception ex)
@@ -712,15 +707,8 @@ public partial class SettingsViewModel : ObservableObject
     {
         try
         {
-            if (System.IO.File.Exists(".token_cache.json"))
-            {
-                System.IO.File.Delete(".token_cache.json");
-                SaveStatus = "✓ Cache de token removido. Próximo ciclo solicitará novo login.";
-            }
-            else
-            {
-                SaveStatus = "Nenhum cache de token encontrado.";
-            }
+            MsalTokenCache.DeleteAll();
+            SaveStatus = "✓ Cache de token removido. Reinicie o app; o próximo acesso pedirá novo login.";
         }
         catch (Exception ex)
         {

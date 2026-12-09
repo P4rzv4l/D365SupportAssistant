@@ -1,5 +1,5 @@
-﻿using D365Assistant.Core.Models;
 using D365Assistant.Core.Models.Config;
+using D365Assistant.Core.Services.Settings;
 using Microsoft.Identity.Client;
 using Serilog;
 using System.IO;
@@ -21,30 +21,23 @@ public class DeviceCodeEventArgs(string userCode, string verificationUrl, string
     public string Message { get; } = message;
 }
 
+/// <summary>
+/// Autenticação do monitor de chamados (tenant/CRM configurados em Configurações).
+/// Usa Device Code Flow; o cache de tokens fica em disco cifrado com DPAPI.
+/// </summary>
 public class AuthService : IAuthService
 {
     private readonly AppSettings _settings;
     private AuthenticationResult? _cached;
     private readonly SemaphoreSlim _lock = new(1, 1);
-
-    // ✅ MSIX-safe: usa LocalAppData em vez de diretório relativo
-    private static readonly string DataDir = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "D365SupportAssistant");
-
-    private static string TokenCacheFile => Path.Combine(DataDir, ".token_cache.json");
-
     private IPublicClientApplication? _publicApp;
-    private IConfidentialClientApplication? _confApp;
 
     public event EventHandler<DeviceCodeEventArgs>? DeviceCodeRequired;
 
     public AuthService(AppSettings settings)
     {
         _settings = settings;
-        Directory.CreateDirectory(DataDir); // garante que a pasta existe
-        Log.Information("AuthService inicializado | mode={Mode} | clientId={ClientId}",
-            settings.AzureAd.AuthMode, settings.AzureAd.ClientId);
+        Directory.CreateDirectory(AppPaths.DataDir);
     }
 
     // ── Token ──────────────────────────────────────────────────────────────────
@@ -60,12 +53,11 @@ public class AuthService : IAuthService
                 return _cached!.AccessToken;
             }
 
-            var scopes = new[] { _settings.Dataverse.Scope };
+            if (!_settings.Dataverse.IsConfigured)
+                throw new InvalidOperationException(
+                    "CRM de chamados não configurado. Preencha a URL do Dataverse em Configurações.");
 
-            var result = _settings.AzureAd.AuthMode == "ClientCredentials"
-                ? await AcquireClientCredentialsAsync(scopes, ct)
-                : await AcquireDeviceFlowAsync(scopes, ct);
-
+            var result = await AcquireDeviceFlowAsync([_settings.Dataverse.Scope], ct);
             _cached = result;
             Log.Information("Token obtido | expira {ExpiresOn:HH:mm:ss}", result.ExpiresOn);
             return result.AccessToken;
@@ -95,8 +87,6 @@ public class AuthService : IAuthService
         Log.Information("Cache de token invalidado.");
     }
 
-    // ── Helpers ────────────────────────────────────────────────────────────────
-
     private bool IsTokenValid() =>
         _cached is not null &&
         _cached.ExpiresOn > DateTimeOffset.UtcNow.AddMinutes(5);
@@ -106,11 +96,9 @@ public class AuthService : IAuthService
     private async Task<AuthenticationResult> AcquireDeviceFlowAsync(
         string[] scopes, CancellationToken ct)
     {
-        var app = GetPublicApp();
-        var accounts = await app.GetAccountsAsync();
-        var account = accounts.FirstOrDefault();
+        var app = await GetPublicAppAsync();
+        var account = (await app.GetAccountsAsync()).FirstOrDefault();
 
-        // Tenta cache silencioso primeiro
         if (account is not null)
         {
             try
@@ -125,87 +113,28 @@ public class AuthService : IAuthService
             }
         }
 
-        // Fluxo interativo
         return await app
             .AcquireTokenWithDeviceCode(scopes, dcResult =>
             {
+                // A UI (MainWindow) abre o navegador e mostra o código.
                 DeviceCodeRequired?.Invoke(this, new DeviceCodeEventArgs(
                     dcResult.UserCode, dcResult.VerificationUrl, dcResult.Message));
-
-                TryOpenBrowser(dcResult.VerificationUrl);
-
-                Log.Information("Device Flow | URL={Url} | Código={Code}",
-                    dcResult.VerificationUrl, dcResult.UserCode);
-
+                Log.Information("Device Flow iniciado | URL={Url}", dcResult.VerificationUrl);
                 return Task.CompletedTask;
             })
             .ExecuteAsync(ct);
     }
 
-    private IPublicClientApplication GetPublicApp()
+    private async Task<IPublicClientApplication> GetPublicAppAsync()
     {
         if (_publicApp is not null) return _publicApp;
 
-        _publicApp = PublicClientApplicationBuilder
+        var app = PublicClientApplicationBuilder
             .Create(_settings.AzureAd.ClientId)
             .WithAuthority("https://login.microsoftonline.com/organizations")
             .Build();
 
-        TokenCacheHelper.EnableSerialization(_publicApp.UserTokenCache, TokenCacheFile);
-        return _publicApp;
-    }
-
-    // ── Client Credentials ─────────────────────────────────────────────────────
-
-    private async Task<AuthenticationResult> AcquireClientCredentialsAsync(
-        string[] scopes, CancellationToken ct)
-    {
-        _confApp ??= ConfidentialClientApplicationBuilder
-            .Create(_settings.AzureAd.ClientId)
-            .WithAuthority($"https://login.microsoftonline.com/{_settings.AzureAd.TenantId}")
-            .Build();
-
-        return await _confApp.AcquireTokenForClient(scopes).ExecuteAsync(ct);
-    }
-
-    private static void TryOpenBrowser(string url)
-    {
-        try
-        {
-            System.Diagnostics.Process.Start(
-                new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true });
-        }
-        catch (Exception ex)
-        {
-            Log.Warning("Não foi possível abrir o browser: {Error}", ex.Message);
-        }
-    }
-}
-
-// ── Cache em disco ─────────────────────────────────────────────────────────────
-
-internal static class TokenCacheHelper
-{
-    private static readonly object _lock = new();
-
-    public static void EnableSerialization(ITokenCache cache, string path)
-    {
-        cache.SetBeforeAccess(args =>
-        {
-            lock (_lock)
-            {
-                if (File.Exists(path))
-                    args.TokenCache.DeserializeMsalV3(
-                        File.ReadAllBytes(path),
-                        shouldClearExistingCache: true);
-            }
-        });
-
-        cache.SetAfterAccess(args =>
-        {
-            if (!args.HasStateChanged) return;
-            lock (_lock)
-                File.WriteAllBytes(path, args.TokenCache.SerializeMsalV3());
-        });
+        await MsalTokenCache.RegisterAsync(app.UserTokenCache, AppPaths.TokenCacheFile);
+        return _publicApp = app;
     }
 }

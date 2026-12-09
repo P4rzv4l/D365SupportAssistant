@@ -143,6 +143,17 @@ public class StorageService : IDisposable
 
     // ── Incidents ─────────────────────────────────────────────────────────────
 
+    public bool HasAnyIncident()
+    {
+        lock (_lock)
+        {
+            using var conn = Open();
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText = "SELECT EXISTS(SELECT 1 FROM incidents)";
+            return (long)(cmd.ExecuteScalar() ?? 0L) == 1;
+        }
+    }
+
     public HashSet<string> FindNewIncidentIds(IEnumerable<Incident> incidents)
     {
         var incoming = incidents.Select(i => i.IncidentId).ToHashSet();
@@ -323,13 +334,10 @@ public class StorageService : IDisposable
                 ("@id", incidentId), ("@type", type.ToString().ToLower()),
                 ("@at", UtcNow()), ("@msg", message), ("@ch", channel));
 
-            conn.Execute(@"
-                DELETE FROM alert_history
-                WHERE id IN (
-                    SELECT id FROM alert_history
-                    ORDER BY fired_at DESC
-                    LIMIT -1 OFFSET 100
-                )");
+            // Limpa por idade, não por quantidade: o cooldown das regras (até 4h) precisa
+            // enxergar o histórico recente mesmo com muitos chamados alertando.
+            conn.Execute("DELETE FROM alert_history WHERE fired_at < @old",
+                ("@old", DateTime.UtcNow.AddDays(-7).ToString("o")));
         }
     }
 
@@ -381,6 +389,9 @@ public class StorageService : IDisposable
 
     // ── Time Tracker ──────────────────────────────────────────────────────────
 
+    // start_time é gravado em hora local com offset ("o"). Filtra pelos 10 primeiros
+    // caracteres (data local); date() do SQLite converteria para UTC e jogaria
+    // lançamentos após as 21h (UTC-3) para o dia seguinte.
     public List<TimeEntry> GetTodayEntries()
     {
         var today = DateTime.Now.ToString("yyyy-MM-dd");
@@ -390,7 +401,7 @@ public class StorageService : IDisposable
             using var cmd = conn.CreateCommand();
             cmd.CommandText = @"
                 SELECT id,ticket_id,title,start_time,end_time,duration,is_active,COALESCE(description,'')
-                FROM time_entries WHERE date(start_time)=@d ORDER BY start_time";
+                FROM time_entries WHERE substr(start_time,1,10)=@d ORDER BY start_time";
             cmd.Parameters.AddWithValue("@d", today);
             return ReadEntries(cmd);
         }
@@ -405,7 +416,7 @@ public class StorageService : IDisposable
             using var cmd = conn.CreateCommand();
             cmd.CommandText = @"
                 SELECT COALESCE(SUM(duration),0) FROM time_entries
-                WHERE ticket_id=@t AND date(start_time)=@d";
+                WHERE ticket_id=@t AND substr(start_time,1,10)=@d";
             cmd.Parameters.AddWithValue("@t", ticketId);
             cmd.Parameters.AddWithValue("@d", today);
             return (int)(long)(cmd.ExecuteScalar() ?? 0L);
@@ -486,7 +497,7 @@ public class StorageService : IDisposable
             cmd.CommandText = @"
                 SELECT id,ticket_id,title,start_time,end_time,duration,is_active,COALESCE(description,'')
                 FROM time_entries
-                WHERE date(start_time) >= @from AND date(start_time) <= @to
+                WHERE substr(start_time,1,10) >= @from AND substr(start_time,1,10) <= @to
                 ORDER BY start_time";
             cmd.Parameters.AddWithValue("@from", fromStr);
             cmd.Parameters.AddWithValue("@to", toStr);
