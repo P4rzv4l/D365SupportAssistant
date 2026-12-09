@@ -76,7 +76,7 @@ public partial class AlertsView : Page
             Background = AppTheme.Brush(AppTheme.Surface),
             BorderBrush = new SolidColorBrush(borderColor),
             BorderThickness = new Thickness(2, 1, 1, 1),
-            CornerRadius = new CornerRadius(8),
+            CornerRadius = new CornerRadius(14),
             Padding = new Thickness(14, 10, 14, 10),
             Margin = new Thickness(0, 0, 0, 8),
         };

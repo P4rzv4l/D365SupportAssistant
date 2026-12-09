@@ -380,7 +380,7 @@ public partial class TrackerHistoryView : Page
             Background = new SolidColorBrush(Color.FromArgb(0x22, 0x3B, 0x82, 0xF6)),
             BorderBrush = new SolidColorBrush(Color.FromArgb(0x44, 0x3B, 0x82, 0xF6)),
             BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(4),
+            CornerRadius = new CornerRadius(8),
             Padding = new Thickness(7, 2, 7, 2),
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(0, 0, 12, 0),

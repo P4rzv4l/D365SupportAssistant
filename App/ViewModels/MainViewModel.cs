@@ -23,7 +23,7 @@ public partial class MainViewModel : ObservableObject
     // ── Propriedades observáveis (CommunityToolkit gera INotifyPropertyChanged) ──
 
     [ObservableProperty] private string _statusText = "Iniciando...";
-    [ObservableProperty] private string _statusDotColor = "#484F58";
+    [ObservableProperty] private string _statusDotColor = "#5F5D57";
     [ObservableProperty] private string _clockText = DateTime.Now.ToString("HH:mm:ss");
     [ObservableProperty] private string _nextCycleText = "";
     [ObservableProperty] private int _alertBadgeCount = 0;
@@ -101,7 +101,7 @@ public partial class MainViewModel : ObservableObject
     private void ShowToolboxStatus()
     {
         StatusText = "Modo toolbox";
-        StatusDotColor = "#484F58";
+        StatusDotColor = "#5F5D57";
         StatusBarText = "Monitoramento de chamados desligado — ative em Configurações se precisar.";
         NextCycleText = "";
     }

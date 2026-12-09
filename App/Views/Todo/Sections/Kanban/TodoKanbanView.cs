@@ -183,7 +183,7 @@ public sealed class TodoKanbanView
         {
             Width = 8,
             Height = 8,
-            CornerRadius = new CornerRadius(4),
+            CornerRadius = new CornerRadius(8),
             Background = new SolidColorBrush(
                                     (Color)ColorConverter.ConvertFromString(meta.FgHex)),
             Margin = new Thickness(0, 0, 8, 0),
@@ -562,7 +562,7 @@ public sealed class TodoKanbanView
             Background = AppTheme.AlphaBrush(AppTheme.Green, 0x15),
             BorderBrush = AppTheme.AlphaBrush(AppTheme.Green, 0x30),
             BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(6),
+            CornerRadius = new CornerRadius(10),
             Padding = new Thickness(10, 7, 10, 7),
             Margin = new Thickness(0, 0, 0, 20),
             Child = new TextBlock

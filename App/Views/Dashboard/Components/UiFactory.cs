@@ -33,7 +33,7 @@ public static class UiFactory
         //    Background = AppTheme.Brush(ParseColor(bgHex)),
         //    BorderBrush = AppTheme.AlphaBrush(fg, 0x44),
         //    BorderThickness = new Thickness(1),
-        //    CornerRadius = new CornerRadius(4),
+        //    CornerRadius = new CornerRadius(8),
         //    Padding = new Thickness(8, 3, 8, 3),
         //    Margin = margin ?? new Thickness(0),
         //    Child = new TextBlock
@@ -95,7 +95,7 @@ public static class UiFactory
             Background = AppTheme.Brush(ParseColor(bgHex)),
             BorderBrush = AppTheme.AlphaBrush(fg, 0x44),
             BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(4),
+            CornerRadius = new CornerRadius(8),
             Padding = new Thickness(8, 3, 8, 3),
             Margin = margin ?? new Thickness(0),
             Child = grid
@@ -258,7 +258,7 @@ public static class UiFactory
             Background = AppTheme.Brush(AppTheme.Surface2),
             BorderBrush = AppTheme.Brush(AppTheme.Border),
             BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(6),
+            CornerRadius = new CornerRadius(10),
             Height = 32,
             Cursor = Cursors.Hand,
             Child = innerGrid,
@@ -325,7 +325,7 @@ public static class UiFactory
                     Background = AppTheme.Brush(AppTheme.Surface),
                     BorderBrush = AppTheme.Brush(AppTheme.Border2),
                     BorderThickness = new Thickness(1),
-                    CornerRadius = new CornerRadius(8),
+                    CornerRadius = new CornerRadius(14),
                     Effect = new DropShadowEffect
                     {
                         Color = Colors.Black,

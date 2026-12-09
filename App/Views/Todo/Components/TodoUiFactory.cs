@@ -61,7 +61,7 @@ public static class TodoUiFactory
     public static Border Badge(string text, string fgHex, string bgHex) => new()
     {
         Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString(bgHex)),
-        CornerRadius = new CornerRadius(4),
+        CornerRadius = new CornerRadius(8),
         Padding = new Thickness(8, 3, 8, 3),
         VerticalAlignment = VerticalAlignment.Center,
         HorizontalAlignment = HorizontalAlignment.Left,
@@ -167,7 +167,7 @@ public static class TodoUiFactory
             Background = AppTheme.Brush(AppTheme.Surface2),
             BorderBrush = AppTheme.Brush(AppTheme.Border),
             BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(6),
+            CornerRadius = new CornerRadius(10),
             Height = 34,
             Cursor = Cursors.Hand,
             Child = innerGrid,
@@ -240,7 +240,7 @@ public static class TodoUiFactory
                     Background = AppTheme.Brush(AppTheme.Surface),
                     BorderBrush = AppTheme.Brush(AppTheme.Border2),
                     BorderThickness = new Thickness(1),
-                    CornerRadius = new CornerRadius(8),
+                    CornerRadius = new CornerRadius(14),
                     Effect = new DropShadowEffect
                     {
                         Color = Colors.Black,

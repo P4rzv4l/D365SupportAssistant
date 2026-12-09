@@ -24,12 +24,12 @@ file static class DH
 
     private static ResourceDictionary BuildRes()
     {
-        var bg = B("#0D1117");
-        var bgDeep = B("#0D1117");
-        var border = B("#161B22");
-        var textPri = B("#E6EDF3");
-        var textSec = B("#3D444D");
-        var blue = B("#2F81F7");
+        var bg = B("#262624");
+        var bgDeep = B("#262624");
+        var border = B("#2C2C2A");
+        var textPri = B("#ECEBE6");
+        var textSec = B("#4A4A46");
+        var blue = B("#7AA2F7");
         var amber = B("#D4830A");
 
         Style Window() => new Style(typeof(Window))
@@ -110,7 +110,7 @@ file static class DH
         {
             Setters =
             {
-                new Setter(Button.BackgroundProperty,      B("#1C2D41")),
+                new Setter(Button.BackgroundProperty,      B("#363B47")),
                 new Setter(Button.ForegroundProperty,      B("#58A6FF")),
                 new Setter(Button.BorderThicknessProperty, new Thickness(0)),
                 new Setter(Button.FontSizeProperty,        12.0),
@@ -124,8 +124,8 @@ file static class DH
         {
             Setters =
             {
-                new Setter(Button.BackgroundProperty, B("#161B22")),
-                new Setter(Button.ForegroundProperty, B("#3D444D")),
+                new Setter(Button.BackgroundProperty, B("#2C2C2A")),
+                new Setter(Button.ForegroundProperty, B("#4A4A46")),
             }
         };
 
@@ -188,7 +188,7 @@ file static class DH
         => Styled(new TextBlock { Text = text }, "DlgWarning");
 
     public static TextBox Field(string value = "")
-        => Styled(new TextBox { Text = value, CaretBrush = B("#2F81F7") }, "DlgField");
+        => Styled(new TextBox { Text = value, CaretBrush = B("#7AA2F7") }, "DlgField");
 
     public static PasswordBox PwdBox()
         => Styled(new PasswordBox(), "DlgPassword");
@@ -253,7 +253,7 @@ file static class DH
         {
             Content = "📋",
             Background = Brushes.Transparent,
-            Foreground = B("#3D444D"),
+            Foreground = B("#4A4A46"),
             BorderThickness = new Thickness(0),
             FontSize = 13,
             Padding = new Thickness(4, 0, 4, 0),
@@ -415,7 +415,7 @@ public class VaultClientDialog : Window
         Width = 480;
         Height = 340;
 
-        _selectedColor = existing?.Color ?? "#2F81F7";
+        _selectedColor = existing?.Color ?? "#7AA2F7";
 
         var stack = new StackPanel { Margin = new Thickness(32, 28, 32, 28) };
         stack.Children.Add(DH.Title(existing is null ? "➕  Novo cliente" : "✏  Editar cliente"));
@@ -442,7 +442,7 @@ public class VaultClientDialog : Window
         {
             Text = "Cor do cliente:",
             FontSize = 11,
-            Foreground = DH.B("#3D444D"),
+            Foreground = DH.B("#4A4A46"),
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(0, 0, 10, 0),
         });

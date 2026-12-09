@@ -37,7 +37,7 @@ public partial class WebResourcesViewModel : ObservableObject
     [ObservableProperty] private WebResourceTypeOption? _selectedType;
     [ObservableProperty] private string _filterText = "";
     [ObservableProperty] private string _statusText = "Configure o ambiente e clique em Buscar.";
-    [ObservableProperty] private string _statusColor = "#8B949E";
+    [ObservableProperty] private string _statusColor = "#A6A49C";
     [ObservableProperty] private bool _isBusy = false;
     [ObservableProperty] private int _totalCount = 0;
     [ObservableProperty] private bool _hasResults = false;
@@ -155,7 +155,7 @@ public partial class WebResourcesViewModel : ObservableObject
         TotalCount = 0;
         HasResults = false;
         StatusText = "Configure o ambiente e clique em Buscar.";
-        StatusColor = "#8B949E";
+        StatusColor = "#A6A49C";
         ResetStats();
     }
 

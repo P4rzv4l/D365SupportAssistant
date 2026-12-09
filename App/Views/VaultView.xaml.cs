@@ -23,12 +23,12 @@ public partial class VaultView : Page
     private string _activeTab = "Credentials";
 
     // ── Paleta de cores ───────────────────────────────────────────────────────
-    private static readonly SolidColorBrush BrushSurface = B("#0D1117");
-    private static readonly SolidColorBrush BrushBorder = B("#161B22");
-    private static readonly SolidColorBrush BrushTextPri = B("#E6EDF3");
-    private static readonly SolidColorBrush BrushTextSec = B("#3D444D");
-    private static readonly SolidColorBrush BrushTextMuted = B("#1C2128");
-    private static readonly SolidColorBrush BrushBlue = B("#2F81F7");
+    private static readonly SolidColorBrush BrushSurface = B("#262624");
+    private static readonly SolidColorBrush BrushBorder = B("#2C2C2A");
+    private static readonly SolidColorBrush BrushTextPri = B("#ECEBE6");
+    private static readonly SolidColorBrush BrushTextSec = B("#4A4A46");
+    private static readonly SolidColorBrush BrushTextMuted = B("#32322F");
+    private static readonly SolidColorBrush BrushBlue = B("#7AA2F7");
     private static readonly SolidColorBrush BrushGreen = B("#22C55E");
     private static readonly SolidColorBrush BrushRed = B("#C0392B");
     private static readonly SolidColorBrush BrushAmber = B("#D4830A");
@@ -206,7 +206,7 @@ public partial class VaultView : Page
         var initial = new Border
         {
             Background = new SolidColorBrush(Color.FromArgb(0x30, clientColor.R, clientColor.G, clientColor.B)),
-            CornerRadius = new CornerRadius(4),
+            CornerRadius = new CornerRadius(8),
             Width = 26,
             Height = 26,
             Margin = new Thickness(8, 0, 8, 0),
@@ -347,7 +347,7 @@ public partial class VaultView : Page
             Background = BrushSurface,
             BorderBrush = BrushBorder,
             BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(8),
+            CornerRadius = new CornerRadius(14),
             Margin = new Thickness(0, 0, 0, 10),
             ClipToBounds = true,
         };
@@ -571,7 +571,7 @@ public partial class VaultView : Page
     private static Border MakeBadge(string text, SolidColorBrush fg) => new()
     {
         Background = new SolidColorBrush(Color.FromArgb(0x25, fg.Color.R, fg.Color.G, fg.Color.B)),
-        CornerRadius = new CornerRadius(4),
+        CornerRadius = new CornerRadius(8),
         Padding = new Thickness(6, 2, 6, 2),
         Margin = new Thickness(0, 0, 4, 0),
         VerticalAlignment = VerticalAlignment.Center,

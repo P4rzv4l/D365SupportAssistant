@@ -99,7 +99,7 @@ public sealed class WebResourceDetailPanel
             Background = new SolidColorBrush(typeBg),
             BorderBrush = new SolidColorBrush(Color.FromArgb(0x44, typeFg.R, typeFg.G, typeFg.B)),
             BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(4),
+            CornerRadius = new CornerRadius(8),
             Padding = new Thickness(8, 3, 8, 3),
             Margin = new Thickness(0, 0, 0, 8),
             HorizontalAlignment = HorizontalAlignment.Left,

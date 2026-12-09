@@ -7,13 +7,13 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <!-- ══ Cores base ══════════════════════════════════════════════════════════ -->
-    <Color x:Key="ClrBg">#0D1117</Color>
-    <Color x:Key="ClrBgDeep">#0D1117</Color>
-    <Color x:Key="ClrBorder">#161B22</Color>
-    <Color x:Key="ClrTextPri">#E6EDF3</Color>
-    <Color x:Key="ClrTextSec">#3D444D</Color>
-    <Color x:Key="ClrBlue">#2F81F7</Color>
-    <Color x:Key="ClrBtnBg">#1C2D41</Color>
+    <Color x:Key="ClrBg">#262624</Color>
+    <Color x:Key="ClrBgDeep">#262624</Color>
+    <Color x:Key="ClrBorder">#2C2C2A</Color>
+    <Color x:Key="ClrTextPri">#ECEBE6</Color>
+    <Color x:Key="ClrTextSec">#4A4A46</Color>
+    <Color x:Key="ClrBlue">#7AA2F7</Color>
+    <Color x:Key="ClrBtnBg">#363B47</Color>
     <Color x:Key="ClrBtnFg">#58A6FF</Color>
     <Color x:Key="ClrAmber">#D4830A</Color>
 
@@ -57,7 +57,7 @@
         <Setter Property="Padding"         Value="10,7,10,7"/>
         <Setter Property="Margin"          Value="0,0,0,12"/>
         <Setter Property="CaretBrush"      Value="{StaticResource BrushBlue}"/>
-        <Setter Property="SelectionBrush"  Value="#1C2D41"/>
+        <Setter Property="SelectionBrush"  Value="#363B47"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="TextBox">
@@ -123,7 +123,7 @@
 
     <!-- ══ Estilo: botão primário (azul) ══════════════════════════════════════ -->
     <Style x:Key="DlgBtn" TargetType="Button">
-        <Setter Property="Background"      Value="#1C2D41"/>
+        <Setter Property="Background"      Value="#363B47"/>
         <Setter Property="Foreground"      Value="#58A6FF"/>
         <Setter Property="BorderThickness" Value="0"/>
         <Setter Property="FontSize"        Value="12"/>
@@ -135,16 +135,16 @@
                 <ControlTemplate TargetType="Button">
                     <Border x:Name="Bd"
                             Background="{TemplateBinding Background}"
-                            CornerRadius="6"
+                            CornerRadius="10"
                             Padding="{TemplateBinding Padding}">
                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="#1F6FEB"/>
+                            <Setter TargetName="Bd" Property="Background" Value="#4F7FE5"/>
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="#1C2D41"/>
+                            <Setter TargetName="Bd" Property="Background" Value="#363B47"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -154,8 +154,8 @@
 
     <!-- ══ Estilo: botão cancelar (ghost) ════════════════════════════════════ -->
     <Style x:Key="DlgBtnCancel" TargetType="Button" BasedOn="{StaticResource DlgBtn}">
-        <Setter Property="Background" Value="#161B22"/>
-        <Setter Property="Foreground" Value="#3D444D"/>
+        <Setter Property="Background" Value="#2C2C2A"/>
+        <Setter Property="Foreground" Value="#4A4A46"/>
     </Style>
 
     <!-- ══ Separador horizontal ══════════════════════════════════════════════ -->

@@ -312,7 +312,7 @@ public partial class TrackerView : Page
             Background = new SolidColorBrush(Color.FromArgb(0x20, 0x58, 0xA6, 0xFF)),
             BorderBrush = new SolidColorBrush(Color.FromArgb(0x40, 0x58, 0xA6, 0xFF)),
             BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(4),
+            CornerRadius = new CornerRadius(8),
             Padding = new Thickness(8, 3, 8, 3),
             Margin = new Thickness(0, 0, 8, 0),
         };
@@ -1076,7 +1076,7 @@ public partial class TrackerView : Page
                     Background = new SolidColorBrush(Color.FromArgb(0x22, 0x58, 0xA6, 0xFF)),
                     BorderBrush = new SolidColorBrush(Color.FromArgb(0x44, 0x58, 0xA6, 0xFF)),
                     BorderThickness = new Thickness(1),
-                    CornerRadius = new CornerRadius(4),
+                    CornerRadius = new CornerRadius(8),
                     Padding = new Thickness(7, 2, 7, 2),
                     Margin = new Thickness(0, 0, 8, 0),
                     Child = new TextBlock

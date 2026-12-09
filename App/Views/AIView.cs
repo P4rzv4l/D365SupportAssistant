@@ -35,7 +35,7 @@ public partial class AIView : Page
             Background = AppTheme.Brush(AppTheme.Surface),
             BorderBrush = AppTheme.Brush(AppTheme.Border),
             BorderThickness = new Thickness(1, 1, 1, 1),
-            CornerRadius = new CornerRadius(8),
+            CornerRadius = new CornerRadius(14),
             Padding = new Thickness(16, 10, 0, 0),
             Margin = new Thickness(0, 0, 0, 12),
         };
@@ -58,7 +58,7 @@ public partial class AIView : Page
             Background = AppTheme.Brush(AppTheme.Surface),
             BorderBrush = AppTheme.Brush(AppTheme.Border),
             BorderThickness = new Thickness(1, 1, 1, 1),
-            CornerRadius = new CornerRadius(8),
+            CornerRadius = new CornerRadius(14),
             Padding = new Thickness(16, 12, 0, 0),
             Margin = new Thickness(0, 0, 0, 12),
         };
@@ -127,7 +127,7 @@ public partial class AIView : Page
             Background = AppTheme.Brush(AppTheme.Surface),
             BorderBrush = AppTheme.Brush(AppTheme.Border),
             BorderThickness = new Thickness(1, 1, 1, 1),
-            CornerRadius = new CornerRadius(8),
+            CornerRadius = new CornerRadius(14),
             Padding = new Thickness(16),
         };
         var analysisInner = new DockPanel();
@@ -164,7 +164,7 @@ public partial class AIView : Page
             Background = AppTheme.Brush(AppTheme.Surface),
             BorderBrush = AppTheme.Brush(AppTheme.Border),
             BorderThickness = new Thickness(1, 1, 1, 1),
-            CornerRadius = new CornerRadius(8),
+            CornerRadius = new CornerRadius(14),
             Padding = new Thickness(16),
         };
         var responseInner = new DockPanel();

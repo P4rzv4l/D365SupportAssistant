@@ -84,7 +84,7 @@ public sealed class FlowRowBuilder
         {
             Width = 7,
             Height = 7,
-            CornerRadius = new CornerRadius(4),
+            CornerRadius = new CornerRadius(8),
             Background = item.IsActive
                 ? AppTheme.Brush(AppTheme.Green)
                 : AppTheme.Brush(AppTheme.TextSub),
@@ -211,7 +211,7 @@ public sealed class FlowRowBuilder
             Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString(bgHex)),
             BorderBrush = new SolidColorBrush(Color.FromArgb(0x44, fg.R, fg.G, fg.B)),
             BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(4),
+            CornerRadius = new CornerRadius(8),
             Padding = new Thickness(8, 3, 8, 3),
             Margin = new Thickness(0, 0, 8, 0),
             Child = new TextBlock

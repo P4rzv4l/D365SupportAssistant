@@ -190,7 +190,7 @@ public partial class NotesView : Page
             Background = new SolidColorBrush(Color.FromArgb(0x20, CBlue.R, CBlue.G, CBlue.B)),
             BorderBrush = new SolidColorBrush(Color.FromArgb(0x44, CBlue.R, CBlue.G, CBlue.B)),
             BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(4),
+            CornerRadius = new CornerRadius(8),
             Padding = new Thickness(8, 3, 8, 3),
             Margin = new Thickness(0, 6, 0, 0),
             Cursor = Cursors.Hand,

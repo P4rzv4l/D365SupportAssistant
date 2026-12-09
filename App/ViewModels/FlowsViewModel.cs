@@ -38,7 +38,7 @@ public partial class FlowsViewModel : ObservableObject
     [ObservableProperty] private string _sortOrder = "A-Z";
     [ObservableProperty] private bool _isBusy = false;
     [ObservableProperty] private string _statusText = "";
-    [ObservableProperty] private string _statusColor = "#8B949E";
+    [ObservableProperty] private string _statusColor = "#A6A49C";
     [ObservableProperty] private int _totalCount = 0;
     [ObservableProperty] private bool _hasResults = false;
     [ObservableProperty] private bool _hasCloudFlows = false;

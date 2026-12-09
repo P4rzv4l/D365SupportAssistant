@@ -19,11 +19,11 @@ public static class ToolsUiFactory
     private static readonly ControlTemplate FlatButtonTemplate = (ControlTemplate)System.Windows.Markup.XamlReader.Parse("""
         <ControlTemplate TargetType="Button" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation">
             <Border x:Name="Bd" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    Background="{TemplateBinding Background}" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                    Background="{TemplateBinding Background}" CornerRadius="10" Padding="{TemplateBinding Padding}">
                 <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
             <ControlTemplate.Triggers>
-                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Opacity" Value="0.85"/></Trigger>
+                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Opacity" Value="0.88"/></Trigger>
                 <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Bd" Property="Opacity" Value="0.4"/></Trigger>
             </ControlTemplate.Triggers>
         </ControlTemplate>
@@ -39,7 +39,7 @@ public static class ToolsUiFactory
         FontSize = 13,
         FontWeight = FontWeights.SemiBold,
         Cursor = Cursors.Hand,
-        Padding = new Thickness(16, 9, 16, 9),
+        Padding = new Thickness(18, 9, 18, 9),
         Template = FlatButtonTemplate,
     };
 
@@ -47,14 +47,13 @@ public static class ToolsUiFactory
 
     public static TextBox InputBox() => new()
     {
-        Background = AppTheme.Brush(AppTheme.Bg),
+        Background = AppTheme.Brush(AppTheme.Surface2),
         Foreground = AppTheme.Brush(AppTheme.Text),
         CaretBrush = AppTheme.Brush(AppTheme.Text),
         BorderBrush = AppTheme.Brush(AppTheme.Border),
         BorderThickness = new Thickness(1),
         FontSize = 13,
-        FontFamily = new FontFamily("Consolas"),
-        Padding = new Thickness(10, 7, 10, 7),
+        Padding = new Thickness(12, 8, 12, 8),
         VerticalContentAlignment = VerticalAlignment.Center,
     };
 
@@ -74,8 +73,8 @@ public static class ToolsUiFactory
         Background = AppTheme.Brush(AppTheme.Surface),
         BorderBrush = AppTheme.Brush(AppTheme.Border),
         BorderThickness = new Thickness(1),
-        CornerRadius = new CornerRadius(8),
-        Padding = new Thickness(20, 16, 20, 16),
+        CornerRadius = new CornerRadius(16),
+        Padding = new Thickness(24, 20, 24, 20),
         Margin = margin ?? new Thickness(0),
     };
 

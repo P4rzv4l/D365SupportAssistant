@@ -8,7 +8,7 @@
         Icon="/App/Assets/grimorio.ico"
         Height="800" Width="1320"
         MinHeight="600" MinWidth="960"
-        Background="#0D1117"
+        Background="#262624"
         WindowStyle="SingleBorderWindow"
         Closing="Window_Closing"
 >
@@ -21,12 +21,12 @@
 
         <Style x:Key="SidebarBtn" TargetType="Button">
             <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="Foreground" Value="#8B949E"/>
+            <Setter Property="Foreground" Value="#A6A49C"/>
             <Setter Property="BorderBrush" Value="Transparent"/>
-            <Setter Property="BorderThickness" Value="3,0,0,0"/>
-            <Setter Property="FontSize" Value="13"/>
-            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="FontFamily" Value="Segoe UI Variable Text, Segoe UI"/>
             <Setter Property="Padding" Value="12,8,12,8"/>
+            <Setter Property="FontSize" Value="13.5"/>
             <Setter Property="Margin" Value="0,0,0,2"/>
             <Setter Property="HorizontalContentAlignment" Value="Left"/>
             <Setter Property="Cursor" Value="Hand"/>
@@ -36,13 +36,13 @@
                         <Border x:Name="Bd" Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="6" Padding="{TemplateBinding Padding}">
+                                CornerRadius="10" Padding="{TemplateBinding Padding}">
                             <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#161B22"/>
-                                <Setter Property="Foreground" Value="#E6EDF3"/>
+                                <Setter TargetName="Bd" Property="Background" Value="#2C2C2A"/>
+                                <Setter Property="Foreground" Value="#ECEBE6"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -50,9 +50,9 @@
             </Setter>
         </Style>
         <Style x:Key="SidebarBtnActive" TargetType="Button" BasedOn="{StaticResource SidebarBtn}">
-            <Setter Property="Background" Value="#1C2128"/>
-            <Setter Property="Foreground" Value="#E6EDF3"/>
-            <Setter Property="BorderBrush" Value="#2F81F7"/>
+            <Setter Property="Background" Value="#363633"/>
+            <Setter Property="Foreground" Value="#ECEBE6"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
         </Style>
 
@@ -69,7 +69,7 @@
         <Style x:Key="NavGroup" TargetType="TextBlock">
             <Setter Property="FontSize" Value="10.5"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Foreground" Value="#6E7681"/>
+            <Setter Property="Foreground" Value="#7F7D76"/>
             <Setter Property="Margin" Value="14,18,0,6"/>
         </Style>
 
@@ -77,27 +77,27 @@
 
     <Grid>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="236"/>
+            <ColumnDefinition Width="256"/>
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
 
         <!-- SIDEBAR -->
-        <Border Grid.Column="0" Background="#0D1117" BorderBrush="#21262D" BorderThickness="0,0,1,0">
+        <Border Grid.Column="0" Background="#1E1E1D" BorderBrush="#2C2C2A" BorderThickness="0,0,1,0">
             <DockPanel Margin="10,0,10,0">
                 <!-- Marca -->
                 <StackPanel DockPanel.Dock="Top" Margin="8,20,8,8">
                     <StackPanel Orientation="Horizontal">
                         <Image Source="/App/Assets/grimorio.png" Width="22" Height="22" VerticalAlignment="Center" Margin="0,0,8,0" RenderOptions.BitmapScalingMode="HighQuality"/>
-                        <TextBlock Text="Grimório" FontSize="16" FontWeight="Bold" Foreground="#E6EDF3"/>
+                        <TextBlock Text="Grimório" FontSize="16" FontWeight="Bold" Foreground="#ECEBE6"/>
                     </StackPanel>
-                    <TextBlock FontSize="11.5" Foreground="#8B949E" Margin="0,4,0,0" TextTrimming="CharacterEllipsis">
+                    <TextBlock FontSize="11.5" Foreground="#A6A49C" Margin="0,4,0,0" TextTrimming="CharacterEllipsis">
                         <Run Text="Olá,"/>
                         <Run Text="{Binding UserName}"/>
                     </TextBlock>
                 </StackPanel>
 
                 <!-- Rodapé: Configurações -->
-                <Border DockPanel.Dock="Bottom" BorderBrush="#21262D" BorderThickness="0,1,0,0" Padding="0,8,0,10">
+                <Border DockPanel.Dock="Bottom" BorderBrush="#383835" BorderThickness="0,1,0,0" Padding="0,8,0,10">
                     <Button x:Name="BtnSettings" Tag="Settings" Style="{StaticResource SidebarBtn}" Click="NavBtn_Click">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="&#xE713;" Style="{StaticResource NavIcon}"/>
@@ -198,8 +198,8 @@
                              Com ele desligado o grupo fica esmaecido, mas continua acessível. -->
                         <Grid Margin="0,18,4,6">
                             <TextBlock Text="SUPORTE" Style="{StaticResource NavGroup}" Margin="14,0,0,0" VerticalAlignment="Center"/>
-                            <Border x:Name="SupportOptionalBadge" HorizontalAlignment="Right" BorderBrush="#30363D" BorderThickness="1" CornerRadius="8" Padding="6,1,6,1">
-                                <TextBlock Text="OPCIONAL" FontSize="9" Foreground="#6E7681"/>
+                            <Border x:Name="SupportOptionalBadge" HorizontalAlignment="Right" BorderBrush="#3B3B38" BorderThickness="1" CornerRadius="8" Padding="6,1,6,1">
+                                <TextBlock Text="OPCIONAL" FontSize="9" Foreground="#7F7D76"/>
                             </Border>
                         </Grid>
                         <StackPanel x:Name="SupportGroup">
@@ -239,15 +239,15 @@
         <!-- ÁREA PRINCIPAL -->
         <DockPanel Grid.Column="1">
             <!-- Cabeçalho com trilha: "Grupo / Página" -->
-            <Border DockPanel.Dock="Top" BorderBrush="#21262D" BorderThickness="0,0,0,1" Padding="28,16,28,14">
+            <Border DockPanel.Dock="Top" Padding="32,22,32,10">
                 <StackPanel Orientation="Horizontal">
-                    <TextBlock x:Name="BreadcrumbGroup" Text="" FontSize="15" Foreground="#6E7681" VerticalAlignment="Center"/>
-                    <TextBlock x:Name="BreadcrumbPage" Text="" FontSize="17" FontWeight="Bold" Foreground="#E6EDF3" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="BreadcrumbGroup" Text="" FontSize="15" Foreground="#7F7D76" VerticalAlignment="Center" FontFamily="Segoe UI Variable Display, Segoe UI"/>
+                    <TextBlock x:Name="BreadcrumbPage" Text="" FontSize="19" FontWeight="SemiBold" FontFamily="Segoe UI Variable Display, Segoe UI" Foreground="#ECEBE6" VerticalAlignment="Center"/>
                 </StackPanel>
             </Border>
 
             <!-- Barra de status -->
-            <Border DockPanel.Dock="Bottom" Background="#0D1117" BorderBrush="#21262D" BorderThickness="0,1,0,0" Padding="20,6,20,6">
+            <Border DockPanel.Dock="Bottom" Background="#262624" BorderBrush="#2E2E2B" BorderThickness="0,1,0,0" Padding="28,7,28,7">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto"/>
@@ -256,22 +256,22 @@
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0" Orientation="Horizontal" Margin="0,0,16,0">
-                        <Ellipse x:Name="StatusDot" Width="7" Height="7" Fill="#484F58" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                        <TextBlock x:Name="StatusText" Text="Iniciando..." FontSize="11" Foreground="#8B949E" VerticalAlignment="Center"/>
-                        <TextBlock x:Name="NextCycleText" Text="" FontSize="11" Foreground="#484F58" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                        <Ellipse x:Name="StatusDot" Width="7" Height="7" Fill="#5F5D57" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                        <TextBlock x:Name="StatusText" Text="Iniciando..." FontSize="11" Foreground="#A6A49C" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="NextCycleText" Text="" FontSize="11" Foreground="#5F5D57" VerticalAlignment="Center" Margin="10,0,0,0"/>
                     </StackPanel>
-                    <TextBlock x:Name="StatusBarText" Grid.Column="1" Text="Pronto." FontSize="11" Foreground="#484F58" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock x:Name="StatusBarText" Grid.Column="1" Text="Pronto." FontSize="11" Foreground="#5F5D57" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                     <StackPanel x:Name="TimerStatusPanel" Grid.Column="2" Orientation="Horizontal" Visibility="Collapsed" Margin="16,0,0,0">
                         <TextBlock Text="⏱ " FontSize="11" Foreground="#3FB950" VerticalAlignment="Center"/>
                         <TextBlock x:Name="TimerTicketText" FontSize="11" FontWeight="SemiBold" Foreground="#3FB950" VerticalAlignment="Center"/>
                         <TextBlock Text="  " FontSize="11"/>
                         <TextBlock x:Name="TimerElapsedText" FontFamily="Consolas" FontSize="11" Foreground="#3FB950" VerticalAlignment="Center"/>
                     </StackPanel>
-                    <TextBlock x:Name="ClockText" Grid.Column="3" Text="00:00:00" FontSize="11" FontFamily="Consolas" Foreground="#6E7681" VerticalAlignment="Center" Margin="16,0,0,0"/>
+                    <TextBlock x:Name="ClockText" Grid.Column="3" Text="00:00:00" FontSize="11" FontFamily="Consolas" Foreground="#7F7D76" VerticalAlignment="Center" Margin="16,0,0,0"/>
                 </Grid>
             </Border>
 
-            <Frame x:Name="MainFrame" NavigationUIVisibility="Hidden" Background="#0D1117" Navigated="MainFrame_Navigated"/>
+            <Frame x:Name="MainFrame" NavigationUIVisibility="Hidden" Background="#262624" Navigated="MainFrame_Navigated"/>
         </DockPanel>
     </Grid>
 </Window>

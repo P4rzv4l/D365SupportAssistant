@@ -67,7 +67,7 @@ public sealed class BulkUpdatePanelBuilder(BulkUpdateService service, AppSetting
         _left.Children.Add(ChangeCard());
 
         var root = new Grid();
-        root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(440) });
+        root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(480) });
         root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         root.Children.Add(new ScrollViewer { Content = _left, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Padding = new Thickness(0, 0, 12, 0) });
 

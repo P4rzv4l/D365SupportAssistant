@@ -343,7 +343,7 @@ public partial class TodoView : Page
             Background = AppTheme.Brush(AppTheme.Bg),
             BorderBrush = AppTheme.Brush(AppTheme.Border),
             BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(6),
+            CornerRadius = new CornerRadius(10),
             Padding = new Thickness(10, 0, 10, 0),
             Height = 32,
             Width = 220,

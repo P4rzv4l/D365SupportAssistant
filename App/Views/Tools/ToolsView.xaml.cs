@@ -49,7 +49,7 @@ public partial class ToolsView : Page
         AddTool("CompareFiles", CompareFilesPanel.Build());
         AddTool("Converter", ConverterPanel.Build());
 
-        Content = new Border { Margin = new Thickness(28, 20, 28, 20), Child = _panels };
+        Content = new Border { Margin = new Thickness(32, 12, 32, 24), Child = _panels };
     }
 
     private void AddTool(string key, UIElement content)

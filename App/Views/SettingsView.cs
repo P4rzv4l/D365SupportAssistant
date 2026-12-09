@@ -426,7 +426,7 @@ public partial class SettingsView : Page
         Background = AppTheme.Brush(AppTheme.Surface),
         BorderBrush = AppTheme.Brush(AppTheme.Border),
         BorderThickness = new Thickness(1, 1, 1, 1),
-        CornerRadius = new CornerRadius(8),
+        CornerRadius = new CornerRadius(14),
     };
 }
 

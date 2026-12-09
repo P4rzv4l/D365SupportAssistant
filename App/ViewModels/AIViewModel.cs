@@ -25,7 +25,7 @@ public partial class AIViewModel : ObservableObject
     [ObservableProperty] private bool _isAnalyzing = false;
     [ObservableProperty] private string _analysisMarkdown = "";
     [ObservableProperty] private string _statusText = "";
-    [ObservableProperty] private string _statusColor = "#8B949E";
+    [ObservableProperty] private string _statusColor = "#A6A49C";
     [ObservableProperty] private bool _geminiEnabled;
     [ObservableProperty] private string? _suggestedResponse;
 

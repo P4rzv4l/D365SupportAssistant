@@ -29,7 +29,7 @@ public partial class TrackerViewModel : ObservableObject
     [ObservableProperty] private string _activeTicket = "";
     [ObservableProperty] private string _activeTitle = "";
     [ObservableProperty] private string _activeDescription = "";
-    [ObservableProperty] private string _timerColor = "#484F58";
+    [ObservableProperty] private string _timerColor = "#5F5D57";
     [ObservableProperty] private string _statusPill = "PARADO";
     [ObservableProperty] private string _statusPillColor = "#F85149";
     [ObservableProperty] private string _dayTotal = "0h 00m";
@@ -121,7 +121,7 @@ public partial class TrackerViewModel : ObservableObject
         TimerDisplay = "00:00:00";
         StatusPill = "PARADO";
         StatusPillColor = "#F85149";
-        TimerColor = "#484F58";
+        TimerColor = "#5F5D57";
         RefreshDayList();
     }
 

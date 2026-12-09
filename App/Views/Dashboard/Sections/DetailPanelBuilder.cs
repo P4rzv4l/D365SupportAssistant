@@ -265,7 +265,7 @@ public sealed class DetailPanelBuilder
             Background = AppTheme.Brush(AppTheme.Surface2),
             BorderBrush = AppTheme.Brush(AppTheme.Border),
             BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(8),
+            CornerRadius = new CornerRadius(14),
             Padding = new Thickness(10, 8, 10, 8),
             Margin = new Thickness(0, 0, 0, 12),
         };

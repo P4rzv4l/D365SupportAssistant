@@ -103,7 +103,7 @@ public sealed class ExternalAuthDialog : Window
             Background = AppTheme.Brush(AppTheme.Bg),
             BorderBrush = AppTheme.Brush(AppTheme.Border),
             BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(6),
+            CornerRadius = new CornerRadius(10),
             Padding = new Thickness(12, 8, 12, 8),
             Margin = new Thickness(0, 0, 0, 16),
             Cursor = Cursors.Hand,

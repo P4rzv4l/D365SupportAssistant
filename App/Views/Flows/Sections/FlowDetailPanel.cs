@@ -226,7 +226,7 @@ public sealed class FlowDetailPanel
             Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString(bgHex)),
             BorderBrush = new SolidColorBrush(Color.FromArgb(0x44, fg.R, fg.G, fg.B)),
             BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(4),
+            CornerRadius = new CornerRadius(8),
             Padding = new Thickness(8, 3, 8, 3),
             HorizontalAlignment = HorizontalAlignment.Left,
             Child = new TextBlock
