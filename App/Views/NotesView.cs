@@ -7,6 +7,7 @@ using D365Assistant.Core.Models;
 using D365Assistant.Core.Models.Alerts;
 using D365Assistant.Core.Models.Incident;
 using D365Assistant.ViewModels;
+using D365Assistant.Views.Tools.Components;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -55,40 +56,35 @@ public partial class NotesView : Page
         Title = "Notas";
         Background = new SolidColorBrush(CBg);
 
-        // ── root layout ───────────────────────────────────────────────────────
-        var root = new Grid();
-        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });   // 0: header
-        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });   // 1: tab strip
-        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) }); // 2: editor
+        // ── layout: notas abertas em chips no topo; editor num painel arredondado ──
+        var root = new DockPanel { Margin = new Thickness(32, 12, 32, 24) };
 
-        root.Children.Add(BuildHeader());
-
-        // ── tab strip ─────────────────────────────────────────────────────────
-        var tabStripBorder = new Border
-        {
-            Background = AppTheme.Brush(AppTheme.Surface),
-            BorderBrush = new SolidColorBrush(CBorder),
-            BorderThickness = new Thickness(0, 0, 0, 1),
-        };
-        Grid.SetRow(tabStripBorder, 1);
-        root.Children.Add(tabStripBorder);
+        var top = new DockPanel { Margin = new Thickness(0, 0, 0, 14) };
+        var btnNew = ModernUi.Primary("+  Nova nota");
+        btnNew.VerticalAlignment = VerticalAlignment.Top;
+        btnNew.Margin = new Thickness(12, 0, 0, 0);
+        btnNew.Click += (_, _) => NewNote();
+        DockPanel.SetDock(btnNew, Dock.Right);
+        top.Children.Add(btnNew);
 
         var tabStripScroll = new ScrollViewer
         {
             HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
             VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
         };
-        _tabStrip = new StackPanel { Orientation = Orientation.Horizontal };
+        _tabStrip = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
         tabStripScroll.Content = _tabStrip;
-        tabStripBorder.Child = tabStripScroll;
+        top.Children.Add(tabStripScroll);
+        DockPanel.SetDock(top, Dock.Top);
+        root.Children.Add(top);
 
-        // ── editor area ───────────────────────────────────────────────────────
-        _editorArea = new Grid { Margin = new Thickness(0) };
+        _editorArea = new Grid();
         _editorArea.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // toolbar
         _editorArea.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) }); // textarea
         _editorArea.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // statusbar
-        Grid.SetRow(_editorArea, 2);
-        root.Children.Add(_editorArea);
+        var panel = ModernUi.Panel(_editorArea, 0);
+        panel.ClipToBounds = true;
+        root.Children.Add(panel);
 
         BuildEditorArea();
 
@@ -105,43 +101,6 @@ public partial class NotesView : Page
             ShowEmptyState();
     }
 
-    // ── Header ────────────────────────────────────────────────────────────────
-
-    private UIElement BuildHeader()
-    {
-        var hdr = new Grid
-        {
-            Background = new SolidColorBrush(CSurface),
-            Margin = new Thickness(0),
-        };
-        hdr.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        hdr.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-
-
-        var btnNew = new Button
-        {
-            Content = "+ Nova nota",
-            FontSize = 12,
-            FontWeight = FontWeights.SemiBold,
-            Background = new SolidColorBrush(Color.FromArgb(0x25, CAccent.R, CAccent.G, CAccent.B)),
-            Foreground = new SolidColorBrush(CAccent),
-            BorderBrush = new SolidColorBrush(Color.FromArgb(0x55, CAccent.R, CAccent.G, CAccent.B)),
-            BorderThickness = new Thickness(1),
-            Cursor = Cursors.Hand,
-            Padding = new Thickness(18, 8, 18, 8),
-            VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(0, 0, 24, 0),
-        };
-        btnNew.MouseEnter += (_, _) => btnNew.Background = new SolidColorBrush(Color.FromArgb(0x40, CAccent.R, CAccent.G, CAccent.B));
-        btnNew.MouseLeave += (_, _) => btnNew.Background = new SolidColorBrush(Color.FromArgb(0x25, CAccent.R, CAccent.G, CAccent.B));
-        btnNew.Click += (_, _) => NewNote();
-        Grid.SetColumn(btnNew, 1);
-        hdr.Children.Add(btnNew);
-
-        Grid.SetRow(hdr, 0);
-        return hdr;
-    }
-
     // ── Editor Area ───────────────────────────────────────────────────────────
 
     // _pickerContainer is a Border whose .Child is replaced on each open — no reuse of visual nodes
@@ -154,10 +113,7 @@ public partial class NotesView : Page
         // ── Row 0: Toolbar ────────────────────────────────────────────────────
         var toolbar = new Border
         {
-            Background = new SolidColorBrush(CSurface),
-            BorderBrush = new SolidColorBrush(CBorder),
-            BorderThickness = new Thickness(0, 0, 0, 1),
-            Padding = new Thickness(20, 10, 20, 10),
+            Padding = new Thickness(24, 18, 18, 10),
         };
         Grid.SetRow(toolbar, 0);
         _editorArea.Children.Add(toolbar);
@@ -218,16 +174,17 @@ public partial class NotesView : Page
         Grid.SetColumn(rightBar, 1);
         toolbarContent.Children.Add(rightBar);
 
-        var btnLink = ToolbarBtn("🔗 Vincular chamado", CBlue);
+        var btnLink = ModernUi.Secondary("Vincular chamado", "");
         btnLink.Click += (_, _) => ToggleIncidentPicker();
         rightBar.Children.Add(btnLink);
 
-        var btnUnlink = ToolbarBtn("✕ Desvincular", CMuted);
+        var btnUnlink = ModernUi.Secondary("Desvincular", "");
         btnUnlink.Margin = new Thickness(6, 0, 0, 0);
         btnUnlink.Click += (_, _) => UnlinkIncident();
         rightBar.Children.Add(btnUnlink);
 
-        var btnDelete = ToolbarBtn("🗑 Excluir", CRed);
+        var btnDelete = ModernUi.Secondary("Excluir", "");
+        btnDelete.Foreground = new SolidColorBrush(CRed);
         btnDelete.Margin = new Thickness(6, 0, 0, 0);
         btnDelete.Click += (_, _) => DeleteActive();
         rightBar.Children.Add(btnDelete);
@@ -242,9 +199,9 @@ public partial class NotesView : Page
         // Picker container — child is rebuilt fresh each open; never reused across parents
         _pickerContainer = new Border
         {
-            Background = new SolidColorBrush(Color.FromRgb(0x16, 0x1C, 0x25)),
+            Background = new SolidColorBrush(CSurface2),
             BorderBrush = new SolidColorBrush(CBorder),
-            BorderThickness = new Thickness(0, 0, 0, 1),
+            BorderThickness = new Thickness(0, 1, 0, 1),
             MaxHeight = 240,
             Visibility = Visibility.Collapsed,
         };
@@ -254,12 +211,12 @@ public partial class NotesView : Page
         // Textarea
         _contentBox = new TextBox
         {
-            Background = new SolidColorBrush(CBg),
+            Background = Brushes.Transparent,
             Foreground = new SolidColorBrush(CText),
             BorderThickness = new Thickness(0),
             FontSize = 14,
             FontFamily = new FontFamily("Consolas"),
-            Padding = new Thickness(24, 18, 24, 18),
+            Padding = new Thickness(24, 8, 24, 18),
             AcceptsReturn = true,
             AcceptsTab = true,
             TextWrapping = TextWrapping.Wrap,
@@ -274,10 +231,7 @@ public partial class NotesView : Page
         // ── Row 2: Status bar ─────────────────────────────────────────────────
         var statusBar = new Border
         {
-            Background = AppTheme.Brush(AppTheme.Surface),
-            BorderBrush = new SolidColorBrush(CBorder),
-            BorderThickness = new Thickness(0, 1, 0, 0),
-            Padding = new Thickness(20, 5, 20, 5),
+            Padding = new Thickness(24, 6, 24, 14),
         };
         Grid.SetRow(statusBar, 2);
         _editorArea.Children.Add(statusBar);
@@ -353,12 +307,12 @@ public partial class NotesView : Page
 
         var tab = new Border
         {
-            Background = new SolidColorBrush(CSurface2),
-            BorderBrush = new SolidColorBrush(CBorder),
-            BorderThickness = new Thickness(1, 1, 1, 0),
-            CornerRadius = new CornerRadius(6, 6, 0, 0),
-            Padding = new Thickness(12, 7, 10, 7),
-            Margin = new Thickness(0, 4, 3, 0),
+            Background = Brushes.Transparent,
+            BorderBrush = AppTheme.Brush(AppTheme.Border2),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(16),
+            Padding = new Thickness(14, 7, 10, 7),
+            Margin = new Thickness(0, 0, 6, 0),
             Cursor = Cursors.Hand,
             Child = tabInner,
         };
@@ -375,7 +329,7 @@ public partial class NotesView : Page
         closeBtn.MouseEnter += (_, _) => closeBtn.Foreground = new SolidColorBrush(CRed);
         closeBtn.MouseLeave += (_, _) => closeBtn.Foreground = new SolidColorBrush(CMuted);
         tab.MouseEnter += (_, _) => { if (_activeNote?.Id != note.Id) tab.Background = AppTheme.Brush(AppTheme.Surface2); };
-        tab.MouseLeave += (_, _) => { if (_activeNote?.Id != note.Id) tab.Background = new SolidColorBrush(CSurface2); };
+        tab.MouseLeave += (_, _) => { if (_activeNote?.Id != note.Id) tab.Background = Brushes.Transparent; };
 
         // Insert before any "+" button placeholder
         _tabStrip.Children.Add(tab);
@@ -389,15 +343,15 @@ public partial class NotesView : Page
         // Deactivate all
         foreach (var e in _tabs.Values)
         {
-            e.Tab.Background = new SolidColorBrush(CSurface2);
-            e.Tab.BorderBrush = new SolidColorBrush(CBorder);
+            e.Tab.Background = Brushes.Transparent;
+            e.Tab.BorderBrush = AppTheme.Brush(AppTheme.Border2);
             e.Label.Foreground = new SolidColorBrush(CMuted);
         }
 
         if (!_tabs.TryGetValue(note.Id, out var entry)) return;
 
         // Activate
-        entry.Tab.Background = new SolidColorBrush(CSurface);
+        entry.Tab.Background = AppTheme.Brush(AppTheme.RowSelected);
         entry.Tab.BorderBrush = new SolidColorBrush(CAccent);
         entry.Label.Foreground = new SolidColorBrush(CText);
 
@@ -698,41 +652,9 @@ public partial class NotesView : Page
 
         if (_emptyState != null || _editorArea == null) return;
 
-        _emptyState = new Border
-        {
-            Background = new SolidColorBrush(CBg),
-        };
-        var center = new StackPanel
-        {
-            HorizontalAlignment = HorizontalAlignment.Center,
-            VerticalAlignment = VerticalAlignment.Center,
-        };
-        center.Children.Add(new TextBlock
-        {
-            Text = "📝",
-            FontSize = 48,
-            HorizontalAlignment = HorizontalAlignment.Center,
-            Margin = new Thickness(0, 0, 0, 16),
-        });
-        center.Children.Add(new TextBlock
-        {
-            Text = "Nenhuma nota aberta",
-            FontSize = 16,
-            FontWeight = FontWeights.SemiBold,
-            Foreground = new SolidColorBrush(CMuted),
-            HorizontalAlignment = HorizontalAlignment.Center,
-            Margin = new Thickness(0, 0, 0, 8),
-        });
-        center.Children.Add(new TextBlock
-        {
-            Text = "Clique em \"+ Nova nota\" para começar",
-            FontSize = 13,
-            Foreground = AppTheme.Brush(AppTheme.Border2),
-            HorizontalAlignment = HorizontalAlignment.Center,
-        });
-        _emptyState.Child = center;
-        Grid.SetRow(_emptyState, 1);
-        Grid.SetRowSpan(_emptyState, 2);
+        _emptyState = new Border { Background = AppTheme.Brush(AppTheme.Surface) };
+        _emptyState.Child = ModernUi.EmptyState("", "Nenhuma nota aberta. Clique em + Nova nota para começar.");
+        Grid.SetRowSpan(_emptyState, 3);
         _editorArea.Children.Add(_emptyState);
     }
 
@@ -748,17 +670,4 @@ public partial class NotesView : Page
     private static string TruncateTitle(string t)
         => string.IsNullOrWhiteSpace(t) ? "Nova nota"
          : t.Length > 22 ? t[..22] + "…"
-         : t;
-
-    private static Button ToolbarBtn(string label, Color fg) => new()
-    {
-        Content = label,
-        FontSize = 11,
-        Background = new SolidColorBrush(Color.FromArgb(0x18, fg.R, fg.G, fg.B)),
-        Foreground = new SolidColorBrush(fg),
-        BorderBrush = new SolidColorBrush(Color.FromArgb(0x44, fg.R, fg.G, fg.B)),
-        BorderThickness = new Thickness(1),
-        Cursor = Cursors.Hand,
-        Padding = new Thickness(10, 5, 10, 5),
-    };
-}
+         : t;}

@@ -55,8 +55,10 @@ public sealed class TodoRowBuilder
         {
             Background = AppTheme.Brush(AppTheme.Surface),
             BorderBrush = AppTheme.Brush(AppTheme.Border),
-            BorderThickness = new Thickness(0, 0, 0, 1),
-            Padding = new Thickness(0, 2, 0, 2),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(14),
+            Margin = new Thickness(0, 0, 0, 8),
+            Padding = new Thickness(0, 4, 0, 4),
             Cursor = Cursors.Hand,
         };
 

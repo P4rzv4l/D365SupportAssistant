@@ -25,6 +25,7 @@ using D365Assistant.Views.Todo.Components;
 using D365Assistant.Views.Todo.Helpers;
 using D365Assistant.Views.Todo.Sections;
 using D365Assistant.Views.Todo.Sections.Kanban;
+using D365Assistant.Views.Tools.Components;
 using Microsoft.Toolkit.Uwp.Notifications;
 using System.Collections.Specialized;
 using System.ComponentModel;
@@ -66,11 +67,11 @@ public partial class TodoView : Page
     private UIElement? _kanbanRoot;
     private UIElement? _listRoot;
     private Grid? _contentGrid;   // grid col0=table col1=detail
-    private Button? _btnToggleView;
     private Func<string?>? _getPeriod;
     private Func<string?>? _getSort;
 
-    private readonly Dictionary<string, Button> _tabBtns = [];
+    private WrapPanel? _tabChips;
+    private WrapPanel? _viewChips;
     private readonly Dictionary<string, WpfBorder> _rowMap = [];
 
     // ── Tab labels ────────────────────────────────────────────────────────────
@@ -157,291 +158,92 @@ public partial class TodoView : Page
 
     private UIElement BuildRoot()
     {
-        var root = new Grid { Background = AppTheme.Brush(AppTheme.Bg) };
-        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-
-        AddRow(root, BuildTopBar(), 0);
-        AddRow(root, BuildTabs(), 1);
-        AddRow(root, BuildToolbar(), 2);
-        AddRow(root, BuildContent(), 3);
-
+        // Topo: busca + ações; chips de aba, situação e período; corpo em cartões.
+        var top = new StackPanel { Margin = new Thickness(0, 0, 0, 14) };
+        top.Children.Add(BuildCommandBar());
+        top.Children.Add(BuildChips());
+        var root = new DockPanel { Margin = new Thickness(32, 12, 32, 24) };
+        DockPanel.SetDock(top, Dock.Top);
+        root.Children.Add(top);
+        root.Children.Add(BuildContent());
         return root;
     }
 
-    // ── Top bar ───────────────────────────────────────────────────────────────
-
-    private UIElement BuildTopBar()
+    private UIElement BuildCommandBar()
     {
-        var bar = SurfaceBar(bottomBorder: true, padding: new Thickness(24, 14, 24, 14));
-        var g = TwoColumnGrid();
-        bar.Child = g;
+        var search = ModernUi.Borderless(null, "Buscar tarefa pelo título, chamado ou descrição", 16);
+        search.TextChanged += (_, _) => { _vm.SearchText = search.Text; _page = 1; Refresh(); };
 
-        var left = BuildTopBarLeft();
-        var right = BuildTopBarRight();
-
-        Grid.SetColumn(left, 0); g.Children.Add(left);
-        Grid.SetColumn(right, 1); g.Children.Add(right);
-
-        return bar;
+        var refresh = ModernUi.RoundButton("", "Atualizar", AppTheme.Surface3);
+        refresh.Margin = new Thickness(0, 0, 8, 0);
+        refresh.Click += (_, _) => { _vm.Load(); Refresh(); };
+        var add = ModernUi.Primary("+  Nova tarefa");
+        add.Click += (_, _) => { _vm.OpenNewCommand.Execute(null); ShowForm(null); };
+        return ModernUi.CommandBar("", search, ModernUi.Row(0, refresh, add));
     }
 
-    private static UIElement BuildTopBarLeft()
+    private UIElement BuildChips()
     {
-        // O título da página fica na trilha da janela principal.
-        return new StackPanel();
-    }
+        var row = new DockPanel { Margin = new Thickness(6, 12, 0, 0) };
 
-    private UIElement BuildTopBarRight()
-    {
-        var right = new StackPanel
+        // Lista | Kanban
+        _viewChips = ModernUi.ChipGroup(["Lista", "Kanban"], 0, i =>
         {
-            Orientation = Orientation.Horizontal,
-            VerticalAlignment = VerticalAlignment.Center,
-        };
-
-        right.Children.Add(new TextBlock
-        {
-            Text = "Período:",
-            FontSize = 12,
-            Foreground = AppTheme.Brush(AppTheme.TextSub),
-            VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(0, 0, 8, 0),
+            var mode = i == 0 ? ViewMode.List : ViewMode.Kanban;
+            if (mode != _viewMode) ToggleViewMode();
         });
+        var right = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Top };
+        DockPanel.SetDock(right, Dock.Right);
+        row.Children.Add(right);
 
-        var (periodHost, getPeriod, _, setPeriodItems) = TodoUiFactory.Dropdown(_ =>
+        var left = new WrapPanel();
+        _tabChips = new WrapPanel { Margin = new Thickness(0, 0, 14, 0) };
+        left.Children.Add(_tabChips);
+        RefreshTabChips();
+
+        string[] status = ["Todos", "Pendentes", "Atrasadas", "Hoje"];
+        var statusChips = ModernUi.ChipGroup(["Todas", "Pendentes", "Atrasadas", "Vencem hoje"], 0, i =>
         {
+            _statusFilter = status[i];
             _page = 1;
-            RequestRefresh();
+            Refresh();
         });
-        setPeriodItems(["Todas as tarefas", "Esta semana", "Este mês", "Hoje"]);
-        _getPeriod = getPeriod;
-        periodHost.Width = 160;
-        periodHost.Margin = new Thickness(0, 0, 10, 0);
-        right.Children.Add(periodHost);
+        statusChips.Margin = new Thickness(0, 0, 14, 0);
+        left.Children.Add(statusChips);
 
-        var btnRefresh = TodoUiFactory.OutlineButton("↻  Atualizar");
-        btnRefresh.Click += (_, _) => { _vm.Load(); Refresh(); };
-        right.Children.Add(btnRefresh);
+        var period = Combo(["Todas as datas", "Hoje", "Esta semana", "Este mês"], 150);
+        _getPeriod = () => period.SelectedIndex == 0 ? "Todas as tarefas" : period.SelectedItem as string;
+        var sort = Combo(["Data de Vencimento", "Prioridade", "Título", "Criação"], 170);
+        _getSort = () => sort.SelectedItem as string;
+        right.Children.Add(period);
+        right.Children.Add(sort);
+        right.Children.Add(_viewChips);
 
-        var btnNew = TodoUiFactory.PrimaryButton("+ Nova Tarefa");
-        btnNew.Margin = new Thickness(8, 0, 0, 0);
-        btnNew.Click += (_, _) => { _vm.OpenNewCommand.Execute(null); ShowForm(null); };
-        right.Children.Add(btnNew);
-
-        return right;
+        row.Children.Add(left);
+        return row;
     }
 
-    // ── Tabs ──────────────────────────────────────────────────────────────────
-
-    private UIElement BuildTabs()
+    private ComboBox Combo(string[] items, double width)
     {
-        var bar = SurfaceBar(bottomBorder: true, padding: new Thickness(20, 0, 20, 0));
-        var tabs = new StackPanel { Orientation = Orientation.Horizontal };
-        bar.Child = tabs;
-
-        foreach (var (label, count) in new[]
-        {
-            (TabLabels.Mine, _vm.CountPending),
-            (TabLabels.Done, _vm.CountDone),
-        })
-        {
-            var btn = BuildTabButton(label, count > 0 ? count.ToString() : null);
-            var l = label;
-            btn.Click += (_, _) => ActivateTab(l);
-            _tabBtns[label] = btn;
-            tabs.Children.Add(btn);
-        }
-
-        HighlightTab(TabLabels.Mine);
-        return bar;
+        var c = new ComboBox { ItemsSource = items, SelectedIndex = 0, Width = width, Margin = new Thickness(0, 0, 8, 6), FontSize = 12.5 };
+        c.SelectionChanged += (_, _) => { _page = 1; RequestRefresh(); };
+        return c;
     }
 
-    private static Button BuildTabButton(string label, string? badge)
+    /// <summary>Pendentes N / Concluídas N — as abas viram chips com a contagem.</summary>
+    private void RefreshTabChips()
     {
-        var stack = new StackPanel { Orientation = Orientation.Horizontal };
-        stack.Children.Add(new TextBlock
-        {
-            Text = label,
-            FontSize = 13,
-            VerticalAlignment = VerticalAlignment.Center,
-        });
-
-        if (badge != null)
-            stack.Children.Add(new Border
-            {
-                Background = AppTheme.AlphaBrush(AppTheme.Purple, 0x33),
-                CornerRadius = new CornerRadius(10),
-                Padding = new Thickness(7, 1, 7, 1),
-                Margin = new Thickness(6, 0, 0, 0),
-                Child = new TextBlock
-                {
-                    Text = badge,
-                    FontSize = 10,
-                    FontWeight = FontWeights.SemiBold,
-                    Foreground = AppTheme.Brush(AppTheme.Purple),
-                },
-            });
-
-        return new Button
-        {
-            Content = stack,
-            Background = Brushes.Transparent,
-            Foreground = AppTheme.Brush(AppTheme.TextSub),
-            BorderThickness = new Thickness(0, 0, 0, 2),
-            BorderBrush = Brushes.Transparent,
-            Cursor = Cursors.Hand,
-            Padding = new Thickness(4, 12, 4, 12),
-            Margin = new Thickness(0, 0, 20, 0),
-        };
+        if (_tabChips == null) return;
+        string[] tabs = [TabLabels.Mine, TabLabels.Done];
+        ModernUi.ChipGroup([$"Pendentes  {_vm.CountPending}", $"Concluídas  {_vm.CountDone}"], Array.IndexOf(tabs, _activeTab),
+            i => ActivateTab(tabs[i]), _tabChips);
     }
 
     private void ActivateTab(string label)
     {
         _activeTab = label;
         _page = 1;
-        HighlightTab(label);
         Refresh();
-    }
-
-    private void HighlightTab(string active)
-    {
-        foreach (var (name, btn) in _tabBtns)
-        {
-            var isActive = name == active;
-            btn.Foreground = isActive
-                ? AppTheme.Brush(AppTheme.Accent)
-                : AppTheme.Brush(AppTheme.TextSub);
-            btn.BorderBrush = isActive
-                ? AppTheme.Brush(AppTheme.Accent)
-                : Brushes.Transparent;
-        }
-    }
-
-    // ── Toolbar ───────────────────────────────────────────────────────────────
-
-    private UIElement BuildToolbar()
-    {
-        var bar = SurfaceBar(bottomBorder: true, padding: new Thickness(16, 8, 16, 8));
-        var g = TwoColumnGrid();
-        bar.Child = g;
-
-        Grid.SetColumn(BuildSearchBox(), 0); g.Children.Add(BuildSearchBox());
-
-        var right = BuildToolbarRight();
-        Grid.SetColumn(right, 1); g.Children.Add(right);
-
-        return bar;
-    }
-
-    private UIElement BuildSearchBox()
-    {
-        var wrap = new Border
-        {
-            Background = AppTheme.Brush(AppTheme.Bg),
-            BorderBrush = AppTheme.Brush(AppTheme.Border),
-            BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(10),
-            Padding = new Thickness(10, 0, 10, 0),
-            Height = 32,
-            Width = 220,
-            HorizontalAlignment = HorizontalAlignment.Left,
-        };
-
-        var row = new StackPanel
-        {
-            Orientation = Orientation.Horizontal,
-            VerticalAlignment = VerticalAlignment.Center,
-        };
-        row.Children.Add(new TextBlock
-        {
-            Text = "⌕",
-            FontSize = 13,
-            Foreground = AppTheme.Brush(AppTheme.TextSub),
-            Margin = new Thickness(0, 0, 6, 0),
-        });
-
-        var box = new TextBox
-        {
-            Background = Brushes.Transparent,
-            BorderThickness = new Thickness(0),
-            Foreground = AppTheme.Brush(AppTheme.Text),
-            FontSize = 12,
-            Width = 160,
-        };
-        box.TextChanged += (_, _) => { _vm.SearchText = box.Text; _page = 1; Refresh(); };
-        row.Children.Add(box);
-
-        wrap.Child = row;
-        return wrap;
-    }
-
-    private UIElement BuildToolbarRight()
-    {
-        var right = new StackPanel
-        {
-            Orientation = Orientation.Horizontal,
-            VerticalAlignment = VerticalAlignment.Center,
-        };
-
-        right.Children.Add(new TextBlock
-        {
-            Text = "Status:",
-            FontSize = 11,
-            Foreground = AppTheme.Brush(AppTheme.TextSub),
-            VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(0, 0, 6, 0),
-        });
-
-        var (statusHost, getStatus, _, setStatusItems) = TodoUiFactory.Dropdown(val =>
-        {
-            _statusFilter = val;
-            _page = 1;
-            Refresh();
-        });
-        setStatusItems(["Todos", "Pendentes", "Atrasadas", "Hoje", "Concluídas"]);
-        statusHost.Width = 120;
-        statusHost.Margin = new Thickness(0, 0, 16, 0);
-        right.Children.Add(statusHost);
-
-        right.Children.Add(new TextBlock
-        {
-            Text = "Ordenar por:",
-            FontSize = 11,
-            Foreground = AppTheme.Brush(AppTheme.TextSub),
-            VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(0, 0, 6, 0),
-        });
-
-        var (sortHost, getSort, _, setSortItems) = TodoUiFactory.Dropdown(_ =>
-        {
-            _page = 1;
-            RequestRefresh();
-        });
-        setSortItems(["Data de Vencimento", "Prioridade", "Título", "Criação"]);
-        _getSort = getSort;
-        sortHost.Width = 150;
-        sortHost.Margin = new Thickness(0, 0, 12, 0);
-        right.Children.Add(sortHost);
-
-        _btnToggleView = new Button
-        {
-            Content = "⊞",
-            FontSize = 14,
-            Background = AppTheme.Brush(AppTheme.Bg),
-            Foreground = AppTheme.Brush(AppTheme.TextSub),
-            BorderBrush = AppTheme.Brush(AppTheme.Border),
-            BorderThickness = new Thickness(1),
-            Cursor = Cursors.Hand,
-            Padding = new Thickness(8, 4, 8, 4),
-            ToolTip = "Alternar entre lista e Kanban",
-        };
-        _btnToggleView.Click += (_, _) => ToggleViewMode();
-        right.Children.Add(_btnToggleView);
-
-        return right;
     }
 
     // ── View mode toggle ──────────────────────────────────────────────────────
@@ -449,15 +251,6 @@ public partial class TodoView : Page
     private void ToggleViewMode()
     {
         _viewMode = _viewMode == ViewMode.List ? ViewMode.Kanban : ViewMode.List;
-
-        if (_btnToggleView != null)
-        {
-            _btnToggleView.Content = _viewMode == ViewMode.Kanban ? "☰" : "⊞";
-            _btnToggleView.Foreground = _viewMode == ViewMode.Kanban
-                ? AppTheme.Brush(AppTheme.Accent)
-                : AppTheme.Brush(AppTheme.TextSub);
-        }
-
         if (_viewMode == ViewMode.Kanban) ShowKanban();
         else ShowList();
     }
@@ -523,89 +316,33 @@ public partial class TodoView : Page
 
     private UIElement BuildTableArea()
     {
-        var area = new Grid();
-        area.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-        area.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-
-        var tableWrap = new Border
-        {
-            Background = AppTheme.Brush(AppTheme.Surface),
-        };
-        var tableStack = new DockPanel();
-        tableWrap.Child = tableStack;
-
-        var header = BuildTableHeader();
-        DockPanel.SetDock(header, Dock.Top);
-        tableStack.Children.Add(header);
+        var area = new DockPanel();
+        var footer = BuildPaginationFooter();
+        DockPanel.SetDock(footer, Dock.Bottom);
+        area.Children.Add(footer);
 
         var sv = new ScrollViewer
         {
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
         };
-        sv.PreviewMouseWheel += (_, e) =>
-        {
-            sv.ScrollToVerticalOffset(sv.VerticalOffset - e.Delta / 3.0);
-            e.Handled = true;
-        };
         _tableBody = new StackPanel();
         sv.Content = _tableBody;
-        tableStack.Children.Add(sv);
-
-        Grid.SetRow(tableWrap, 0);
-        area.Children.Add(tableWrap);
-
-        var footer = BuildPaginationFooter();
-        Grid.SetRow(footer, 1);
-        area.Children.Add(footer);
-
+        area.Children.Add(sv);
         return area;
-    }
-
-    private UIElement BuildTableHeader()
-    {
-        var hdr = new Border
-        {
-            Background = AppTheme.Brush(AppTheme.Surface2),
-            BorderBrush = AppTheme.Brush(AppTheme.Border),
-            BorderThickness = new Thickness(0, 0, 0, 1),
-        };
-        var g = TodoColumnFactory.Create();
-        hdr.Child = g;
-
-        AddHeaderCell(g, TodoColumnFactory.ColTask, "Tarefa", leftMargin: true);
-        AddHeaderCell(g, TodoColumnFactory.ColRelated, "Relacionado a");
-        AddHeaderCell(g, TodoColumnFactory.ColCategory, "Tipo");
-        AddHeaderCell(g, TodoColumnFactory.ColPriority, "Prioridade");
-        AddHeaderCell(g, TodoColumnFactory.ColDueDate, "Vencimento");
-        AddHeaderCell(g, TodoColumnFactory.ColStatus, "Status");
-
-        return hdr;
-    }
-
-    private static void AddHeaderCell(Grid g, int col, string text, bool leftMargin = false)
-    {
-        var tb = new TextBlock
-        {
-            Text = text,
-            FontSize = 11,
-            FontWeight = FontWeights.SemiBold,
-            Foreground = AppTheme.Brush(AppTheme.TextSub),
-            VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(leftMargin ? 16 : 0, 10, 8, 10),
-        };
-        Grid.SetColumn(tb, col);
-        g.Children.Add(tb);
     }
 
     private WpfBorder BuildDetailPanel()
     {
         var panel = new Border
         {
-            Width = 320,
+            Width = 340,
             Background = AppTheme.Brush(AppTheme.Surface),
             BorderBrush = AppTheme.Brush(AppTheme.Border),
-            BorderThickness = new Thickness(1, 0, 0, 0),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(16),
+            Padding = new Thickness(4),
+            Margin = new Thickness(14, 0, 0, 0),
             Visibility = Visibility.Collapsed,
         };
 
@@ -621,75 +358,28 @@ public partial class TodoView : Page
 
     private UIElement BuildPaginationFooter()
     {
-        var bar = new Border
-        {
-            Background = AppTheme.Brush(AppTheme.Surface),
-            BorderBrush = AppTheme.Brush(AppTheme.Border),
-            BorderThickness = new Thickness(0, 1, 0, 0),
-            Padding = new Thickness(16, 8, 16, 8),
-        };
-
-        var g = TwoColumnGrid();
-        bar.Child = g;
-
-        _totalTb = new TextBlock
-        {
-            FontSize = 11,
-            Foreground = AppTheme.Brush(AppTheme.TextSub),
-            VerticalAlignment = VerticalAlignment.Center,
-        };
-        Grid.SetColumn(_totalTb, 0);
-        g.Children.Add(_totalTb);
-
-        var pagRow = BuildPageButtons();
-        Grid.SetColumn(pagRow, 1);
-        g.Children.Add(pagRow);
-
+        var bar = new DockPanel { Margin = new Thickness(2, 10, 0, 0) };
+        _totalTb = ModernUi.Status();
+        var pag = BuildPageButtons();
+        DockPanel.SetDock(pag, Dock.Right);
+        bar.Children.Add(pag);
+        bar.Children.Add(_totalTb);
         return bar;
     }
 
     private UIElement BuildPageButtons()
     {
-        var row = new StackPanel
+        Button PB(string glyph, string tip)
         {
-            Orientation = Orientation.Horizontal,
-            VerticalAlignment = VerticalAlignment.Center,
-        };
+            var b = ModernUi.RoundButton(glyph, tip, AppTheme.Surface3);
+            b.Width = b.Height = 30;
+            return b;
+        }
 
-        Button PB(string label) => new()
-        {
-            Content = label,
-            FontSize = 12,
-            Background = AppTheme.Brush(AppTheme.Surface),
-            Foreground = AppTheme.Brush(AppTheme.Text),
-            BorderBrush = AppTheme.Brush(AppTheme.Border),
-            BorderThickness = new Thickness(1),
-            Cursor = Cursors.Hand,
-            Padding = new Thickness(8, 4, 8, 4),
-            Margin = new Thickness(2, 0, 2, 0),
-            MinWidth = 30,
-        };
-
-        var btnFirst = PB("«"); btnFirst.Click += (_, _) => { _page = 1; Refresh(); };
-        var btnPrev = PB("‹"); btnPrev.Click += (_, _) => { if (_page > 1) { _page--; Refresh(); } };
-        var btnNext = PB("›"); btnNext.Click += (_, _) => { _page++; Refresh(); };
-        var btnLast = PB("»"); btnLast.Click += (_, _) => { _page = 999; Refresh(); };
-
-        _pageTb = new TextBlock
-        {
-            FontSize = 12,
-            Foreground = AppTheme.Brush(AppTheme.Text),
-            VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(6, 0, 6, 0),
-        };
-
-        row.Children.Add(btnFirst);
-        row.Children.Add(btnPrev);
-        row.Children.Add(_pageTb);
-        row.Children.Add(btnNext);
-        row.Children.Add(btnLast);
-
-        return row;
+        var btnPrev = PB("", "Página anterior"); btnPrev.Click += (_, _) => { if (_page > 1) { _page--; Refresh(); } };
+        var btnNext = PB("", "Próxima página"); btnNext.Click += (_, _) => { _page++; Refresh(); };
+        _pageTb = new TextBlock { FontSize = 12.5, Foreground = AppTheme.Brush(AppTheme.TextSub), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 10, 0) };
+        return new StackPanel { Orientation = Orientation.Horizontal, Children = { btnPrev, _pageTb, btnNext } };
     }
 
     // ── Refresh guard ─────────────────────────────────────────────────────────
@@ -713,6 +403,7 @@ public partial class TodoView : Page
         _tableBody.Children.Clear();
         _rowMap.Clear();
 
+        RefreshTabChips();
         _vm.FilterGroup = _activeTab == TabLabels.Done ? "Concluídas" : "Todas";
 
         var items = GetFilteredItems();
@@ -727,14 +418,9 @@ public partial class TodoView : Page
 
         if (total == 0)
         {
-            _tableBody.Children.Add(new TextBlock
-            {
-                Text = "Nenhuma tarefa encontrada.",
-                FontSize = 13,
-                Foreground = AppTheme.Brush(AppTheme.TextSub),
-                HorizontalAlignment = HorizontalAlignment.Center,
-                Margin = new Thickness(0, 40, 0, 0),
-            });
+            var empty = ModernUi.EmptyState("", _activeTab == TabLabels.Done ? "Nenhuma tarefa concluída por aqui." : "Nada pendente. Crie uma tarefa em + Nova tarefa.");
+            empty.Margin = new Thickness(0, 80, 0, 0);
+            _tableBody.Children.Add(empty);
             return;
         }
 
@@ -896,32 +582,6 @@ public partial class TodoView : Page
             }
         }
         catch { }
-    }
-
-    // ══════════════════════════════════════════════════════════════════════════
-    //  LAYOUT UTILITIES
-    // ══════════════════════════════════════════════════════════════════════════
-
-    private static Border SurfaceBar(bool bottomBorder, Thickness? padding = null) => new()
-    {
-        Background = AppTheme.Brush(AppTheme.Surface),
-        BorderBrush = AppTheme.Brush(AppTheme.Border),
-        BorderThickness = bottomBorder ? new Thickness(0, 0, 0, 1) : new Thickness(0),
-        Padding = padding ?? new Thickness(0),
-    };
-
-    private static Grid TwoColumnGrid()
-    {
-        var g = new Grid();
-        g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        return g;
-    }
-
-    private static void AddRow(Grid g, UIElement el, int row)
-    {
-        Grid.SetRow(el, row);
-        g.Children.Add(el);
     }
 }
 
