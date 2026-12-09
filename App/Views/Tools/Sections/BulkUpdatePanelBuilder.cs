@@ -218,7 +218,7 @@ public sealed class BulkUpdatePanelBuilder(BulkUpdateService service, AppSetting
         restore.Click += async (_, _) => await RestoreAsync();
 
         var card = Card("3. O que alterar");
-        Add(card, Hint("Deixe o valor vazio para limpar o campo. Antes de gravar, um Excel com os valores atuais é salvo; ele serve para desfazer."),
+        Add(card, Hint("Deixe o valor vazio para limpar o campo. Antes de gravar, um arquivo de backup (JSON) com os valores atuais é salvo; ele serve para desfazer."),
             _changes,
             new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 10), Children = { add, apply, restore } },
             new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 8), Children = { ToolsUiFactory.Label($"Limite por execução (máx. {BulkUpdateService.MaxRecords})"), _limit } },
