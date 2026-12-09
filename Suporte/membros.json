@@ -4,7 +4,7 @@
 // os atributos vão de 0 a 100. "cor" pinta a borda da carta.
 [
   {
-    "nome": "Ana Lima",
+    "nome": "Jerry",
     "foto": "",
     "cargo": "Analista de Suporte N2",
     "desde": "2019",
@@ -20,7 +20,7 @@
     "sla": 97
   },
   {
-    "nome": "Bruno Costa",
+    "nome": "Benicio",
     "foto": "",
     "cargo": "Especialista em Integrações",
     "desde": "2017",
@@ -36,23 +36,23 @@
     "sla": 91
   },
   {
-    "nome": "Carla Souza",
-    "foto": "",
-    "cargo": "Coordenadora de Suporte",
-    "desde": "2015",
-    "elemento": "Luz",
+    "nome": "Brino",
+    "foto": "fotos/Brino.jpg",
+    "cargo": "Analista de Suporte N2",
+    "desde": "2025",
+    "elemento": "Raiva",
     "cor": "#E3B341",
-    "nivel": 68,
+    "nivel": 24,
     "raridade": 5,
-    "habilidade": "Fecha 30 chamados antes do almoço",
-    "frase": "Abre um chamado que eu vejo.",
-    "combustivel": "Chá, sempre",
+    "habilidade": "Ficar sem VR e passar fome",
+    "frase": "É o Brino",
+    "combustivel": "Monster e Toddynho",
     "paciencia": 99,
     "conhecimento": 81,
     "sla": 99
   },
   {
-    "nome": "Diego Alves",
+    "nome": "Erico",
     "foto": "",
     "cargo": "Analista de Suporte N1",
     "desde": "2023",
@@ -68,7 +68,23 @@
     "sla": 85
   },
   {
-    "nome": "Eva Rocha",
+    "nome": "Matheus",
+    "foto": "",
+    "cargo": "Consultora Power Platform",
+    "desde": "2020",
+    "elemento": "Sombra",
+    "cor": "#A371F7",
+    "nivel": 49,
+    "raridade": 4,
+    "habilidade": "Monta fluxo sem abrir o designer",
+    "frase": "Isso dá pra automatizar.",
+    "combustivel": "2 xícaras de café por dia",
+    "paciencia": 81,
+    "conhecimento": 95,
+    "sla": 89
+  },
+  {
+    "nome": "Viganoia",
     "foto": "",
     "cargo": "Consultora Power Platform",
     "desde": "2020",
