@@ -100,6 +100,8 @@ public sealed class BulkUpdatePanelBuilder(BulkUpdateService service, AppSetting
             var solutions = await Busy("Carregando soluções...", () => service.ListSolutionsAsync(env));
             if (solutions is null) return;
             _env = env;
+            ResetTable();
+            table.ItemsSource = null;
             solution.ItemsSource = new[] { Item<SolutionInfo?>(null, "(todas as tabelas)") }
                 .Concat(solutions.Select(s => Item<SolutionInfo?>(s, s.Display))).ToList();
             solution.IsEnabled = true;
@@ -119,6 +121,8 @@ public sealed class BulkUpdatePanelBuilder(BulkUpdateService service, AppSetting
             if (solution.SelectedItem is not ComboBoxItem it) return;
             var sid = (it.Tag as SolutionInfo)?.Id;
             var env = _env;
+            ResetTable();
+            table.ItemsSource = null;
             var tables = await Busy("Carregando tabelas...", () => service.ListTablesAsync(env, sid));
             if (tables is null) return;
             _tables = tables;
@@ -129,14 +133,13 @@ public sealed class BulkUpdatePanelBuilder(BulkUpdateService service, AppSetting
 
         table.SelectionChanged += async (_, _) =>
         {
-            if ((table.SelectedItem as ComboBoxItem)?.Tag is not TableInfo t || t == _table) return;
+            if ((table.SelectedItem as ComboBoxItem)?.Tag is not TableInfo t) { ResetTable(); return; }
+            if (t == _table) return;
+            ResetTable();
             var env = _env;
             var fields = await Busy($"Carregando campos de {t.Display}...", () => service.ListFieldsAsync(env, t.LogicalName));
-            if (fields is null) return;
+            if (fields is null) { table.SelectedItem = null; return; }
             (_table, _fields) = (t, fields);
-            _conditions.Children.Clear();
-            _changes.Children.Clear();
-            _grid.ItemsSource = null;
             _status.Text = $"{t.Display}: {fields.Count} campo(s). Monte o filtro e veja a prévia.";
         };
 
@@ -177,10 +180,25 @@ public sealed class BulkUpdatePanelBuilder(BulkUpdateService service, AppSetting
         return EditorRow(_conditions, field, op, value);
     }
 
-    private IEnumerable<Condition> Conditions() =>
-        _conditions.Children.OfType<FrameworkElement>().Select(r => (Row)r.Tag)
-            .Where(r => Selected<FieldInfo>(r.Field) is not null)
-            .Select(r => new Condition(Selected<FieldInfo>(r.Field)!.LogicalName, Selected<string>(r.Op!) ?? "eq", ValueText(r.Value)));
+    /// <summary>Condições da tela; linha incompleta é erro (ignorá-la ampliaria o filtro).</summary>
+    private List<Condition>? Conditions()
+    {
+        if (_useFetch.IsChecked == true) return [];
+        var list = new List<Condition>();
+        foreach (var r in _conditions.Children.OfType<FrameworkElement>().Select(e => (Row)e.Tag))
+        {
+            var f = Selected<FieldInfo>(r.Field);
+            var op = Selected<string>(r.Op!) ?? "eq";
+            var value = ValueText(r.Value);
+            if (f is null || (op is not ("null" or "not-null") && value.Trim().Length == 0))
+            {
+                _status.Text = "✗ Há uma condição sem campo ou sem valor. Complete ou remova (✕) antes de continuar.";
+                return null;
+            }
+            list.Add(new Condition(f.LogicalName, op, value, f.Type == "DateTime"));
+        }
+        return list;
+    }
 
     // ── 3. Alteração ──────────────────────────────────────────────────────────
 
@@ -216,15 +234,15 @@ public sealed class BulkUpdatePanelBuilder(BulkUpdateService service, AppSetting
     private async Task PreviewAsync()
     {
         if (!NeedTable() || Limit() is not { } limit) return;
-        var cols = Conditions().Select(c => c.Field)
+        if (Conditions() is not { } conditions) return;
+        var cols = conditions.Select(c => c.Field)
             .Concat(_changes.Children.OfType<FrameworkElement>().Select(r => Selected<FieldInfo>(((Row)r.Tag).Field)?.LogicalName))
             .OfType<string>().Distinct().ToList();
-        var records = await Fetch(cols, limit);
-        if (records is null) return;
-        _grid.ItemsSource = PreviewTable(records, cols).DefaultView;
-        _status.Text = records.Count > limit
-            ? $"⚠ Mais de {limit} registros. Refine o filtro (mostrando os primeiros)."
-            : $"{records.Count} registro(s) seriam alterados.";
+        if (await Fetch(conditions, cols, limit) is not { } result) return;
+        _grid.ItemsSource = PreviewTable(result.Records, cols).DefaultView;
+        _status.Text = result.More
+            ? $"⚠ Mais de {limit} registros. Refine o filtro (mostrando os primeiros {limit})."
+            : $"{result.Records.Count} registro(s) seriam alterados{NoFilterNote(conditions)}.";
     }
 
     private async Task ApplyAsync()
@@ -251,9 +269,10 @@ public sealed class BulkUpdatePanelBuilder(BulkUpdateService service, AppSetting
         if (backupCols.Contains("statecode") || backupCols.Contains("statuscode"))
             backupCols = backupCols.Union(["statecode", "statuscode"]).ToList();
 
-        var records = await Fetch(backupCols, limit);
-        if (records is null) return;
-        if (records.Count > limit) { _status.Text = $"✗ O filtro pega mais de {limit} registros. Refine o filtro antes de alterar."; return; }
+        if (Conditions() is not { } conditions) return;
+        if (await Fetch(conditions, backupCols, limit) is not { } result) return;
+        if (result.More) { _status.Text = $"✗ O filtro pega mais de {limit} registros. Refine o filtro antes de alterar."; return; }
+        var records = result.Records;
         if (records.Count == 0) { _status.Text = "Nenhum registro atende ao filtro."; return; }
 
         var backup = new DataTable(table.LogicalName);
@@ -262,8 +281,10 @@ public sealed class BulkUpdatePanelBuilder(BulkUpdateService service, AppSetting
         foreach (var rec in records)
             backup.Rows.Add(new[] { table.PrimaryId }.Concat(backupCols).Select(c => (object)BulkUpdateService.RawText(rec, c)).ToArray());
 
-        var updates = records.Select(r => (Guid.Parse(BulkUpdateService.RawText(r, table.PrimaryId)), (JsonObject)body.DeepClone())).ToList();
-        await RunAsync(table, updates, backup, $"Alterar {updates.Count} registro(s) de {table.Display}?\n\n" +
+        // ETag da leitura: se o registro mudar até a confirmação, ele não é sobrescrito (412 no relatório).
+        var updates = records.Select(r => (Guid.Parse(BulkUpdateService.RawText(r, table.PrimaryId)), (JsonObject)body.DeepClone(),
+                                           BulkUpdateService.RawText(r, "@odata.etag") is { Length: > 0 } etag ? etag : "*")).ToList();
+        await RunAsync(table, updates, backup, $"Alterar {updates.Count} registro(s) de {table.Display}{NoFilterNote(conditions)}?\n\n" +
                                                string.Join("\n", body.Select(p => $"• {p.Key} = {p.Value?.ToJsonString() ?? "(vazio)"}")));
     }
 
@@ -287,14 +308,14 @@ public sealed class BulkUpdatePanelBuilder(BulkUpdateService service, AppSetting
             return;
         }
 
-        var updates = new List<(Guid, JsonObject)>();
+        var updates = new List<(Guid, JsonObject, string)>();
         try
         {
             foreach (DataRow row in data.Rows)
             {
                 var o = new JsonObject();
-                foreach (var (name, field) in cols) o[name] = BulkUpdateService.ToJson(field!, row[name]?.ToString());
-                updates.Add((Guid.Parse(row[0].ToString()!), o));
+                foreach (var (name, field) in cols) o[name] = BulkUpdateService.ToJson(field!, row[name]?.ToString(), fromBackup: true);
+                updates.Add((Guid.Parse(row[0].ToString()!), o, "*"));
             }
         }
         catch (Exception ex) when (ex is FormatException or ArgumentException) { _status.Text = $"✗ Backup inválido: {ex.Message}"; return; }
@@ -303,17 +324,18 @@ public sealed class BulkUpdatePanelBuilder(BulkUpdateService service, AppSetting
     }
 
     /// <summary>Backup (se houver) → confirmação → envio em lotes → relatório de falhas.</summary>
-    private async Task RunAsync(TableInfo table, List<(Guid Id, JsonObject Body)> updates, DataTable? backup, string question)
+    private async Task RunAsync(TableInfo table, List<(Guid Id, JsonObject Body, string ETag)> updates, DataTable? backup, string question)
     {
         string? backupPath = null;
         if (backup is not null)
         {
-            backupPath = ToolsUiFactory.PickSaveFile($"backup_{table.LogicalName}_{DateTime.Now:yyyyMMdd_HHmm}.xlsx", "Excel (*.xlsx)|*.xlsx");
+            // JSON: guarda o texto inteiro (Excel corta células acima de 32 mil caracteres).
+            backupPath = ToolsUiFactory.PickSaveFile($"backup_{table.LogicalName}_{DateTime.Now:yyyyMMdd_HHmm}.json", "JSON (*.json)|*.json");
             if (backupPath is null) { _status.Text = "Cancelado: o backup é obrigatório antes de alterar."; return; }
             var bp = backupPath;
             if (await Busy("Salvando backup...", () => Task.Run(() => { TabularFile.Save(backup, bp); return bp; })) is null) return;
         }
-        if (!Confirm(question, updates.Count)) { _status.Text = "Nada foi alterado."; return; }
+        if (!Confirm($"Ambiente: {_env}\n\n{question}", updates.Count)) { _status.Text = "Nada foi alterado."; return; }
 
         _cts = new CancellationTokenSource();
         _left.IsEnabled = false;
@@ -363,10 +385,13 @@ public sealed class BulkUpdatePanelBuilder(BulkUpdateService service, AppSetting
 
     // ── Apoio ─────────────────────────────────────────────────────────────────
 
-    private async Task<List<JsonElement>?> Fetch(List<string> columns, int limit)
+    private string NoFilterNote(List<Condition> conditions) =>
+        _useFetch.IsChecked != true && conditions.Count == 0 ? " (⚠ SEM FILTRO: todos os registros da tabela)" : "";
+
+    private async Task<FetchResult?> Fetch(List<Condition> conditions, List<string> columns, int limit)
     {
         string xml;
-        try { xml = BulkUpdateService.BuildFetch(_table!, Conditions(), _useFetch.IsChecked == true ? _fetch.Text : null, columns, limit); }
+        try { xml = BulkUpdateService.BuildFetch(_table!, conditions, _useFetch.IsChecked == true ? _fetch.Text : null, columns, limit); }
         catch (Exception ex) when (ex is ArgumentException or System.Xml.XmlException) { _status.Text = $"✗ {ex.Message}"; return null; }
         var (env, table) = (_env, _table!);
         return await Busy("Consultando registros...", () => service.FetchAsync(env, table, xml));
@@ -395,6 +420,15 @@ public sealed class BulkUpdatePanelBuilder(BulkUpdateService service, AppSetting
             return null;
         }
         finally { _left.IsEnabled = true; }
+    }
+
+    /// <summary>Esquece tabela, campos, condições e prévia: nada do alvo anterior sobra na tela.</summary>
+    private void ResetTable()
+    {
+        (_table, _fields) = (null, []);
+        _conditions.Children.Clear();
+        _changes.Children.Clear();
+        _grid.ItemsSource = null;
     }
 
     private bool NeedTable()

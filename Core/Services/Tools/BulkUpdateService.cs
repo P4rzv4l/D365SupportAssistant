@@ -32,15 +32,19 @@ public sealed record OptionInfo(int Value, string Label)
     public string Display => $"{Label} ({Value})";
 }
 
-public sealed record FieldInfo(string LogicalName, string Name, string Type, bool CanUpdate, List<OptionInfo>? Options)
+/// <param name="DateBehavior">Para DateTime: UserLocal, DateOnly ou TimeZoneIndependent.</param>
+public sealed record FieldInfo(string LogicalName, string Name, string Type, bool CanUpdate, List<OptionInfo>? Options, string? DateBehavior = null)
 {
     public string Display => string.IsNullOrEmpty(Name) ? LogicalName : $"{Name} ({LogicalName})";
 }
 
 /// <summary>Condição do filtro: operador é o de FetchXML (eq, ne, like, null, ...).</summary>
-public sealed record Condition(string Field, string Operator, string Value);
+public sealed record Condition(string Field, string Operator, string Value, bool IsDate = false);
 
 public sealed record BulkFailure(Guid Id, string Error);
+
+/// <summary>Registros do filtro; More = o filtro pega mais do que o limite.</summary>
+public sealed record FetchResult(List<JsonElement> Records, bool More);
 
 public sealed class BulkUpdateService(HttpClient http, IExternalAuthService auth)
 {
@@ -53,6 +57,9 @@ public sealed class BulkUpdateService(HttpClient http, IExternalAuthService auth
     private static readonly HashSet<string> Supported =
         ["String", "Memo", "Integer", "BigInt", "Decimal", "Double", "Money", "Boolean", "DateTime", "Picklist", "State", "Status", "Lookup", "Owner", "Customer"];
     private static readonly HashSet<string> LookupTypes = ["Lookup", "Owner", "Customer"];
+
+    private static readonly CultureInfo Br = CultureInfo.GetCultureInfo("pt-BR");
+    private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
     private readonly DataverseReader _reader = new(http, auth, "BulkUpdate");
 
@@ -106,6 +113,15 @@ public sealed class BulkUpdateService(HttpClient http, IExternalAuthService auth
                     options[Str(a, "LogicalName")] = opts.EnumerateArray()
                         .Select(o => new OptionInfo(Int(o, "Value") ?? 0, Label(o, "Label"))).ToList();
 
+        // Data só, fuso fixo ou hora local mudam o formato que a API aceita.
+        var behaviors = new Dictionary<string, string>();
+        foreach (var a in await _reader.GetAllAsync(env,
+                     $"{baseUrl}/Microsoft.Dynamics.CRM.DateTimeAttributeMetadata?$select=LogicalName,Format,DateTimeBehavior", ct))
+        {
+            var b = a.TryGetProperty("DateTimeBehavior", out var dtb) && dtb.ValueKind == JsonValueKind.Object ? Str(dtb, "Value") : "";
+            behaviors[Str(a, "LogicalName")] = b.Length > 0 ? b : Str(a, "Format") == "DateOnly" ? "DateOnly" : "UserLocal";
+        }
+
         return attrs
             .Where(a => Supported.Contains(Str(a, "AttributeType"))
                         && Bool(a, "IsValidForRead")
@@ -116,7 +132,7 @@ public sealed class BulkUpdateService(HttpClient http, IExternalAuthService auth
                 var type = Str(a, "AttributeType");
                 var opts = type == "Boolean" ? [new OptionInfo(1, "Sim"), new OptionInfo(0, "Não")] : options.GetValueOrDefault(name);
                 return new FieldInfo(name, Label(a, "DisplayName"), type,
-                                     Bool(a, "IsValidForUpdate") && !LookupTypes.Contains(type), opts);
+                                     Bool(a, "IsValidForUpdate") && !LookupTypes.Contains(type), opts, behaviors.GetValueOrDefault(name));
             })
             .OrderBy(f => f.Display, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
@@ -125,28 +141,32 @@ public sealed class BulkUpdateService(HttpClient http, IExternalAuthService auth
     // ── Filtro e prévia ───────────────────────────────────────────────────────
 
     /// <summary>
-    /// Monta o FetchXML da prévia. Com customFetch, usa o filtro e os joins dele,
-    /// mas troca as colunas da entidade raiz pelas que a ferramenta precisa.
-    /// count = limite + 1 para saber se o filtro passou do limite.
+    /// Monta o FetchXML. Com customFetch, usa o filtro e os joins dele, mas troca
+    /// as colunas da entidade raiz pelas que a ferramenta precisa.
     /// </summary>
     public static string BuildFetch(TableInfo table, IEnumerable<Condition> conditions, string? customFetch,
                                     IEnumerable<string> columns, int limit)
     {
         XElement entity;
         XDocument doc;
-        if (!string.IsNullOrWhiteSpace(customFetch))
+        if (customFetch is not null)
         {
+            if (string.IsNullOrWhiteSpace(customFetch))
+                throw new ArgumentException("Cole o FetchXML ou desmarque a opção para usar as condições.");
             doc = XDocument.Parse(customFetch);
             entity = doc.Root?.Element("entity") ?? throw new ArgumentException("FetchXML sem <entity>.");
             if (!string.Equals((string?)entity.Attribute("name"), table.LogicalName, StringComparison.OrdinalIgnoreCase))
                 throw new ArgumentException($"O FetchXML é de \"{entity.Attribute("name")?.Value}\", mas a tabela escolhida é \"{table.LogicalName}\".");
+            // Filtro dentro de join outer não restringe a tabela principal: pegaria registros demais.
+            if (entity.Descendants("link-entity").Any(l => (string?)l.Attribute("link-type") == "outer" && l.Element("filter") is not null))
+                throw new ArgumentException("O FetchXML tem filtro dentro de um link-entity \"outer\", que não limita os registros. Use link-type=\"inner\" ou filtre na tabela principal.");
             entity.Elements("attribute").Remove();
             entity.Elements("all-attributes").Remove();
             entity.Elements("order").Remove();
             // Agregação e paginação próprias mudariam quais linhas voltam.
-            doc.Root!.Attribute("aggregate")?.Remove();
-            doc.Root.Attribute("page")?.Remove();
-            doc.Root.Attribute("top")?.Remove();
+            foreach (var a in new[] { "aggregate", "page", "top", "paging-cookie" })
+                doc.Root!.Attribute(a)?.Remove();
+            doc.Root!.SetAttributeValue("distinct", "true"); // join 1:N repetiria o registro
         }
         else
         {
@@ -157,13 +177,19 @@ public sealed class BulkUpdateService(HttpClient http, IExternalAuthService auth
             {
                 var cond = new XElement("condition", new XAttribute("attribute", c.Field), new XAttribute("operator", c.Operator));
                 if (c.Operator is not ("null" or "not-null"))
-                    cond.Add(new XAttribute("value", c.Operator is "like" or "not-like" ? $"%{c.Value}%" : NormalizeFilterValue(c.Value)));
+                    cond.Add(new XAttribute("value", c.Operator switch
+                    {
+                        "like" or "not-like" => $"%{EscapeLike(c.Value.Trim())}%",
+                        "begins-with" => EscapeLike(c.Value.Trim()),
+                        _ when c.IsDate => NormalizeDate(c.Value),
+                        _ => c.Value.Trim(),
+                    }));
                 filter.Add(cond);
             }
             if (filter.HasElements) entity.AddFirst(filter);
         }
 
-        doc.Root!.SetAttributeValue("count", limit + 1);
+        doc.Root!.SetAttributeValue("count", limit);
         doc.Root.SetAttributeValue("no-lock", "true");
         foreach (var col in columns.Prepend(table.PrimaryId).Append(table.PrimaryName)
                                    .Where(c => !string.IsNullOrEmpty(c)).Distinct().Reverse())
@@ -171,45 +197,79 @@ public sealed class BulkUpdateService(HttpClient http, IExternalAuthService auth
         return doc.Root.ToString(SaveOptions.DisableFormatting);
     }
 
+    /// <summary>% _ [ são curingas no like; entre colchetes viram texto.</summary>
+    private static string EscapeLike(string v) => Regex.Replace(v, @"[%_\[]", "[$0]");
+
     /// <summary>Datas digitadas em pt-BR (dd/MM/aaaa) viram aaaa-MM-dd; o resto passa igual.</summary>
-    private static string NormalizeFilterValue(string v) =>
-        DateTime.TryParseExact(v.Trim(), ["dd/MM/yyyy", "dd/MM/yyyy HH:mm"], CultureInfo.GetCultureInfo("pt-BR"), DateTimeStyles.None, out var d)
-            ? d.ToString(d.TimeOfDay == TimeSpan.Zero ? "yyyy-MM-dd" : "yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture)
+    private static string NormalizeDate(string v) =>
+        DateTime.TryParseExact(v.Trim(), ["dd/MM/yyyy", "dd/MM/yyyy HH:mm"], Br, DateTimeStyles.None, out var d)
+            ? d.ToString(d.TimeOfDay == TimeSpan.Zero ? "yyyy-MM-dd" : "yyyy-MM-ddTHH:mm:ss", Inv)
             : v.Trim();
 
-    public async Task<List<JsonElement>> FetchAsync(string environmentUrl, TableInfo table, string fetchXml, CancellationToken ct = default)
+    public async Task<FetchResult> FetchAsync(string environmentUrl, TableInfo table, string fetchXml, CancellationToken ct = default)
     {
         var (env, api) = ParseEnvironment(environmentUrl);
-        using var doc = await _reader.GetJsonAsync(env, $"{api}/{table.EntitySet}?fetchXml={Uri.EscapeDataString(fetchXml)}", ct);
-        return doc.RootElement.GetProperty("value").EnumerateArray().Select(e => e.Clone()).ToList();
+        // Sem maxpagesize: ele cortaria a página do FetchXML antes do count.
+        using var doc = await _reader.GetJsonAsync(env, $"{api}/{table.EntitySet}?fetchXml={Uri.EscapeDataString(fetchXml)}", ct,
+            "odata.include-annotations=\"*\"");
+        var more = doc.RootElement.TryGetProperty("@Microsoft.Dynamics.CRM.morerecords", out var m) && m.ValueKind == JsonValueKind.True;
+        var records = doc.RootElement.GetProperty("value").EnumerateArray().Select(e => e.Clone()).ToList();
+        return new FetchResult(records, more);
     }
 
     // ── Valores ───────────────────────────────────────────────────────────────
 
-    /// <summary>Texto da tela/backup → valor JSON do tipo do campo. Vazio limpa o campo.</summary>
-    public static JsonNode? ToJson(FieldInfo f, string? text)
+    /// <summary>
+    /// Texto → valor JSON do tipo do campo. Vazio limpa o campo.
+    /// fromBackup: o texto veio do backup (formato invariante); senão, digitado em pt-BR.
+    /// </summary>
+    public static JsonNode? ToJson(FieldInfo f, string? text, bool fromBackup = false)
     {
+        if (f.Type is "String" or "Memo") return string.IsNullOrEmpty(text) ? null : JsonValue.Create(text);
         var s = text?.Trim() ?? "";
         if (s.Length == 0) return null;
-        var inv = CultureInfo.InvariantCulture;
-        var br = CultureInfo.GetCultureInfo("pt-BR");
-        decimal Dec() => decimal.TryParse(s, NumberStyles.Number, inv, out var d) && !s.Contains(',') ? d
-                       : decimal.TryParse(s, NumberStyles.Number, br, out d) ? d
-                       : throw new FormatException($"\"{s}\" não é um número válido para {f.Display}.");
+        FormatException Bad(string what) => new($"\"{s}\" não é {what} para {f.Display}.");
         return f.Type switch
         {
-            "String" or "Memo" => JsonValue.Create(text),
-            "Integer" or "Picklist" or "State" or "Status" => JsonValue.Create(int.TryParse(s, out var i) ? i
-                : throw new FormatException($"\"{s}\" não é um número inteiro para {f.Display}.")),
-            "BigInt" => JsonValue.Create(long.TryParse(s, out var l) ? l : throw new FormatException($"\"{s}\" não é um número para {f.Display}.")),
-            "Decimal" or "Double" or "Money" => JsonValue.Create(Dec()),
+            "Integer" or "Picklist" or "State" or "Status" => JsonValue.Create(int.TryParse(s, NumberStyles.Integer, Inv, out var i) ? i : throw Bad("um número inteiro")),
+            "BigInt" => JsonValue.Create(long.TryParse(s, NumberStyles.Integer, Inv, out var l) ? l : throw Bad("um número inteiro")),
+            "Decimal" or "Money" => JsonValue.Create(Number(s, fromBackup) ?? throw Bad(NumberHint)),
+            "Double" => JsonValue.Create(fromBackup && double.TryParse(s, NumberStyles.Float, Inv, out var dbl) ? dbl
+                : (double?)Number(s, false) ?? throw Bad(NumberHint)),
             "Boolean" => JsonValue.Create(s is "1" or "true" or "True" or "Sim" ? true
                 : s is "0" or "false" or "False" or "Não" ? false
-                : throw new FormatException($"\"{s}\" não é Sim/Não para {f.Display}.")),
-            "DateTime" => JsonValue.Create(DateTime.TryParse(s, br, DateTimeStyles.AssumeLocal, out var dt) || DateTime.TryParse(s, inv, DateTimeStyles.AssumeLocal, out dt)
-                ? dt.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ", inv)
-                : throw new FormatException($"\"{s}\" não é uma data para {f.Display}.")),
+                : throw Bad("Sim/Não")),
+            "DateTime" => JsonValue.Create(Date(f, s) ?? throw Bad("uma data (dd/MM/aaaa)")),
             _ => throw new NotSupportedException($"O tipo {f.Type} não pode ser alterado por esta ferramenta."),
+        };
+    }
+
+    private const string NumberHint = "um número (use vírgula para decimais, ex.: 1234,50)";
+
+    /// <summary>
+    /// Na tela, "1.234" é ambíguo (mil ou um vírgula dois?), então só vírgula decimal
+    /// é aceita. No backup o formato é sempre invariante.
+    /// </summary>
+    private static decimal? Number(string s, bool fromBackup)
+    {
+        if (fromBackup) return decimal.TryParse(s, NumberStyles.Float, Inv, out var b) ? b : null;
+        if (s.Contains('.') && !s.Contains(',')) return null;
+        return decimal.TryParse(s, NumberStyles.Number, Br, out var d) ? d : null;
+    }
+
+    private static string? Date(FieldInfo f, string s)
+    {
+        string[] formats = ["dd/MM/yyyy", "dd/MM/yyyy HH:mm", "dd/MM/yyyy HH:mm:ss"];
+        // Data digitada (pt-BR) ou ISO vinda do backup; RoundtripKind mantém o "Z" como UTC.
+        if (!DateTime.TryParseExact(s, formats, Br, DateTimeStyles.None, out var d)
+            && !DateTime.TryParse(s, Inv, DateTimeStyles.RoundtripKind, out d))
+            return null;
+        return f.DateBehavior switch
+        {
+            "DateOnly" => d.ToString("yyyy-MM-dd", Inv),
+            // Fuso fixo: o relógio é gravado como está, sem conversão.
+            "TimeZoneIndependent" => d.ToString("yyyy-MM-ddTHH:mm:ss", Inv),
+            _ => (d.Kind == DateTimeKind.Utc ? d : DateTime.SpecifyKind(d, DateTimeKind.Local).ToUniversalTime()).ToString("yyyy-MM-ddTHH:mm:ssZ", Inv),
         };
     }
 
@@ -230,9 +290,10 @@ public sealed class BulkUpdateService(HttpClient http, IExternalAuthService auth
     /// <summary>
     /// PATCH de cada registro em lotes de 100 no $batch, sem changeset e com
     /// continue-on-error: um registro com erro não desfaz nem para os outros.
+    /// ETag: só grava se o registro não mudou desde a leitura ("*" = qualquer versão).
     /// </summary>
     public async Task<List<BulkFailure>> UpdateAsync(string environmentUrl, TableInfo table,
-        IReadOnlyList<(Guid Id, JsonObject Body)> updates, IProgress<(int Done, int Failed)>? progress, CancellationToken ct)
+        IReadOnlyList<(Guid Id, JsonObject Body, string ETag)> updates, IProgress<(int Done, int Failed)>? progress, CancellationToken ct)
     {
         var (env, api) = ParseEnvironment(environmentUrl);
         var failures = new List<BulkFailure>();
@@ -247,16 +308,23 @@ public sealed class BulkUpdateService(HttpClient http, IExternalAuthService auth
                 // Lote recusado mesmo após as tentativas: marca o lote e segue com os próximos.
                 statuses = batch.Select(_ => (0, ex.Message)).ToList();
             }
+            catch (TaskCanceledException) when (!ct.IsCancellationRequested)
+            {
+                // Timeout do HttpClient: o Dataverse pode ter gravado parte do lote, então não repete.
+                statuses = batch.Select(_ => (0, "Tempo esgotado: o lote pode ter sido gravado. Confira este registro.")).ToList();
+            }
             for (var j = 0; j < batch.Count; j++)
                 if (j >= statuses.Count || statuses[j].Status is < 200 or >= 300)
-                    failures.Add(new BulkFailure(batch[j].Id, j < statuses.Count ? statuses[j].Error : "Sem resposta para este registro."));
+                    failures.Add(new BulkFailure(batch[j].Id, j >= statuses.Count ? "Sem resposta para este registro."
+                        : statuses[j].Status == 412 ? "Registro mudou depois da leitura (ou não existe neste ambiente); não foi alterado."
+                        : statuses[j].Error));
             progress?.Report((i + batch.Count, failures.Count));
         }
         return failures;
     }
 
     private async Task<List<(int Status, string Error)>> SendBatchAsync(string env, string api, TableInfo table,
-        List<(Guid Id, JsonObject Body)> batch, CancellationToken ct)
+        List<(Guid Id, JsonObject Body, string ETag)> batch, CancellationToken ct)
     {
         var boundary = $"batch_{Guid.NewGuid():N}";
         var body = BuildBatchBody(boundary, api, table.EntitySet, batch);
@@ -284,7 +352,10 @@ public sealed class BulkUpdateService(HttpClient http, IExternalAuthService auth
             {
                 // Mesmo backoff do script original (5, 10, 20, 40, 80s), mas o Retry-After
                 // do limite de proteção do Dataverse manda quando vier.
-                var wait = resp.Headers.RetryAfter?.Delta ?? TimeSpan.FromSeconds(5 * Math.Pow(2, attempt));
+                var wait = resp.Headers.RetryAfter?.Delta
+                           ?? (resp.Headers.RetryAfter?.Date is { } at ? at - DateTimeOffset.UtcNow : (TimeSpan?)null)
+                           ?? TimeSpan.FromSeconds(5 * Math.Pow(2, attempt));
+                if (wait < TimeSpan.Zero) wait = TimeSpan.Zero;
                 Log.Warning("[BulkUpdate] {Status}, nova tentativa em {Wait}s", (int)resp.StatusCode, wait.TotalSeconds);
                 await Delay(wait, ct);
                 continue;
@@ -293,15 +364,16 @@ public sealed class BulkUpdateService(HttpClient http, IExternalAuthService auth
         }
     }
 
-    public static string BuildBatchBody(string boundary, string api, string entitySet, IEnumerable<(Guid Id, JsonObject Body)> batch)
+    public static string BuildBatchBody(string boundary, string api, string entitySet, IEnumerable<(Guid Id, JsonObject Body, string ETag)> batch)
     {
         var sb = new StringBuilder();
-        foreach (var (id, body) in batch)
+        foreach (var (id, body, etag) in batch)
         {
             sb.Append($"--{boundary}\r\n");
             sb.Append("Content-Type: application/http\r\nContent-Transfer-Encoding: binary\r\n\r\n");
             sb.Append($"PATCH {api}/{entitySet}({id}) HTTP/1.1\r\n");
-            sb.Append("Content-Type: application/json\r\nIf-Match: *\r\n\r\n"); // If-Match: só atualiza, nunca cria
+            // If-Match nunca deixa o PATCH criar registro; com ETag, também não sobrescreve mudança alheia.
+            sb.Append($"Content-Type: application/json\r\nIf-Match: {etag}\r\n\r\n");
             sb.Append(body.ToJsonString()).Append("\r\n");
         }
         sb.Append($"--{boundary}--\r\n");

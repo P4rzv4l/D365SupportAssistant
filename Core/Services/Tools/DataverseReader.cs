@@ -43,7 +43,7 @@ public sealed class DataverseReader(HttpClient http, IExternalAuthService auth, 
         return all;
     }
 
-    public async Task<JsonDocument> GetJsonAsync(string env, string url, CancellationToken ct)
+    public async Task<JsonDocument> GetJsonAsync(string env, string url, CancellationToken ct, string prefer = Prefer)
     {
         for (var attempt = 1; ; attempt++)
         {
@@ -51,7 +51,7 @@ public sealed class DataverseReader(HttpClient http, IExternalAuthService auth, 
             using var req = new HttpRequestMessage(HttpMethod.Get, url);
             foreach (var (k, v) in headers)
                 req.Headers.TryAddWithoutValidation(k, v);
-            req.Headers.TryAddWithoutValidation("Prefer", Prefer);
+            req.Headers.TryAddWithoutValidation("Prefer", prefer);
 
             using var resp = await http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct);
             if (resp.IsSuccessStatusCode)
