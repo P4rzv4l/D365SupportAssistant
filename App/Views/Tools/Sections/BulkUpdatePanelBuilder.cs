@@ -45,6 +45,7 @@ public sealed class BulkUpdatePanelBuilder(BulkUpdateService service, AppSetting
     private static TextBox Multiline() { var t = ToolsUiFactory.InputBox(); t.AcceptsReturn = true; t.Height = 120; t.FontFamily = new FontFamily("Consolas"); t.TextWrapping = TextWrapping.Wrap; t.VerticalScrollBarVisibility = ScrollBarVisibility.Auto; t.VerticalContentAlignment = VerticalAlignment.Top; t.Visibility = Visibility.Collapsed; return t; }
     private readonly CheckBox _useFetch = new() { Content = "Colar um FetchXML no lugar das condições", Margin = new Thickness(0, 8, 0, 6) };
     private readonly TextBox _limit = ToolsUiFactory.InputBox();
+    private readonly TextBox _batch = ToolsUiFactory.InputBox();
     private readonly Button _cancel = ToolsUiFactory.ActionButton("Cancelar", AppTheme.Surface3);
 
     public UIElement Build()
@@ -53,6 +54,9 @@ public sealed class BulkUpdatePanelBuilder(BulkUpdateService service, AppSetting
         _useFetch.Unchecked += (_, _) => { _fetch.Visibility = Visibility.Collapsed; _conditions.Visibility = Visibility.Visible; };
         _limit.Text = BulkUpdateService.MaxRecords.ToString();
         _limit.Width = 90;
+        _batch.Text = BulkUpdateService.BatchSize.ToString();
+        _batch.Width = 90;
+        _batch.ToolTip = $"Registros por requisição $batch (1 a {BulkUpdateService.MaxBatchSize}). Lote maior não é mais rápido no Dataverse; acima de 100 só ajuda em tabelas sem plugins pesados.";
         _cancel.Visibility = Visibility.Collapsed;
         _cancel.Margin = new Thickness(12, 0, 0, 0);
         _cancel.Click += (_, _) => _cts?.Cancel();
@@ -217,7 +221,8 @@ public sealed class BulkUpdatePanelBuilder(BulkUpdateService service, AppSetting
         Add(card, Hint("Deixe o valor vazio para limpar o campo. Antes de gravar, um Excel com os valores atuais é salvo; ele serve para desfazer."),
             _changes,
             new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 10), Children = { add, apply, restore } },
-            new StackPanel { Orientation = Orientation.Horizontal, Children = { ToolsUiFactory.Label($"Limite por execução (máx. {BulkUpdateService.MaxRecords})"), _limit } });
+            new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 8), Children = { ToolsUiFactory.Label($"Limite por execução (máx. {BulkUpdateService.MaxRecords})"), _limit } },
+            new StackPanel { Orientation = Orientation.Horizontal, Children = { ToolsUiFactory.Label($"Registros por lote (máx. {BulkUpdateService.MaxBatchSize})"), _batch } });
         return card;
     }
 
@@ -326,6 +331,11 @@ public sealed class BulkUpdatePanelBuilder(BulkUpdateService service, AppSetting
     /// <summary>Backup (se houver) → confirmação → envio em lotes → relatório de falhas.</summary>
     private async Task RunAsync(TableInfo table, List<(Guid Id, JsonObject Body, string ETag)> updates, DataTable? backup, string question)
     {
+        if (!int.TryParse(_batch.Text, out var batchSize) || batchSize is < 1 or > BulkUpdateService.MaxBatchSize)
+        {
+            _status.Text = $"✗ Registros por lote precisa estar entre 1 e {BulkUpdateService.MaxBatchSize}.";
+            return;
+        }
         string? backupPath = null;
         if (backup is not null)
         {
@@ -351,7 +361,7 @@ public sealed class BulkUpdatePanelBuilder(BulkUpdateService service, AppSetting
         try
         {
             var env = _env;
-            failures = await Task.Run(() => service.UpdateAsync(env, table, updates, progress, _cts.Token));
+            failures = await Task.Run(() => service.UpdateAsync(env, table, updates, progress, _cts.Token, batchSize));
         }
         catch (OperationCanceledException) { _status.Text = "⏹ Cancelado. Os lotes já enviados foram gravados; use o backup para desfazer."; }
         catch (Exception ex)

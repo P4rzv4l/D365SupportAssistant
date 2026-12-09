@@ -51,6 +51,12 @@ public sealed class BulkUpdateService(HttpClient http, IExternalAuthService auth
     /// <summary>Teto do FetchXML numa página só; também o limite combinado por execução.</summary>
     public const int MaxRecords = 5000;
     public const int BatchSize = 100;
+    /// <summary>
+    /// O $batch aceita até 1000 operações, mas o Dataverse as executa uma a uma: lote maior
+    /// não fica mais rápido, só demora mais por requisição (risco de timeout de 100s com
+    /// plugins) e, se falhar, mais registros ficam para conferir. 500 mantém margem.
+    /// </summary>
+    public const int MaxBatchSize = 500;
     private const int MaxRetries = 5;
 
     /// <summary>Tipos que a ferramenta sabe filtrar e gravar. Lookup só no filtro (valor = GUID).</summary>
@@ -293,14 +299,16 @@ public sealed class BulkUpdateService(HttpClient http, IExternalAuthService auth
     /// ETag: só grava se o registro não mudou desde a leitura ("*" = qualquer versão).
     /// </summary>
     public async Task<List<BulkFailure>> UpdateAsync(string environmentUrl, TableInfo table,
-        IReadOnlyList<(Guid Id, JsonObject Body, string ETag)> updates, IProgress<(int Done, int Failed)>? progress, CancellationToken ct)
+        IReadOnlyList<(Guid Id, JsonObject Body, string ETag)> updates, IProgress<(int Done, int Failed)>? progress, CancellationToken ct,
+        int batchSize = BatchSize)
     {
         var (env, api) = ParseEnvironment(environmentUrl);
         var failures = new List<BulkFailure>();
-        for (var i = 0; i < updates.Count; i += BatchSize)
+        batchSize = Math.Clamp(batchSize, 1, MaxBatchSize);
+        for (var i = 0; i < updates.Count; i += batchSize)
         {
             ct.ThrowIfCancellationRequested();
-            var batch = updates.Skip(i).Take(BatchSize).ToList();
+            var batch = updates.Skip(i).Take(batchSize).ToList();
             List<(int Status, string Error)> statuses;
             try { statuses = await SendBatchAsync(env, api, table, batch, ct); }
             catch (HttpRequestException ex)

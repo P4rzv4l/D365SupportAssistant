@@ -168,4 +168,23 @@ public class BulkUpdateServiceTests
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage r, CancellationToken ct) => Task.FromResult(f(r));
     }
+
+    [Fact]
+    public async Task Tamanho_do_lote_configuravel_com_teto()
+    {
+        var sizes = new List<int>();
+        var handler = new LambdaHandler(r =>
+        {
+            var n = r.Content!.ReadAsStringAsync().Result.Split("PATCH ").Length - 1;
+            sizes.Add(n);
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(string.Concat(Enumerable.Repeat("--b\r\n\r\nHTTP/1.1 204 No Content\r\n\r\n", n)) + "--b--") };
+        });
+        var svc = new BulkUpdateService(new HttpClient(handler), new FakeAuth());
+        var updates = Enumerable.Range(0, 1200).Select(_ => (Guid.NewGuid(), new JsonObject(), "*")).ToList();
+        Assert.Empty(await svc.UpdateAsync("https://org.crm.dynamics.com", Contact, updates, null, default, batchSize: 250));
+        Assert.Equal([250, 250, 250, 250, 200], sizes);
+        sizes.Clear();
+        await svc.UpdateAsync("https://org.crm.dynamics.com", Contact, updates, null, default, batchSize: 5000);
+        Assert.Equal([500, 500, 200], sizes); // teto de 500
+    }
 }
