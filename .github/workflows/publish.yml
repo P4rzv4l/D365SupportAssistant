@@ -63,6 +63,10 @@ jobs:
       - name: Restaurar NuGet
         run: dotnet restore D365SupportAssistant.csproj -r win-x64
 
+      # ── Testes (falha aqui = não publica) ─────────────────────────────────
+      - name: Testes
+        run: dotnet test tests/D365SupportAssistant.Tests/D365SupportAssistant.Tests.csproj --nologo
+
       # ── Importar certificado ──────────────────────────────────────────────
       - name: Importar certificado
         id: cert

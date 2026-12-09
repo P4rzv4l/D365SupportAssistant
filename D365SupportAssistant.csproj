@@ -10,6 +10,9 @@
 		<ApplicationIcon>App\Assets\logo-roxo.ico</ApplicationIcon>
 	</PropertyGroup>
 	<ItemGroup>
+	  <Compile Remove="tests\**" />
+	  <None Remove="tests\**" />
+	  <Page Remove="tests\**" />
 	  <Compile Remove="App\Controls\**" />
 	  <Compile Remove="App\Styles\**" />
 	  <EmbeddedResource Remove="App\Controls\**" />
