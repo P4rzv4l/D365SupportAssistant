@@ -154,6 +154,11 @@ public partial class App : Application
         mainWindow.Show();
 
         await _host.StartAsync();
+
+        // ── 5. Atualização automática (Releases do GitHub) ───────────────────
+        _ = AppUpdater.CheckAsync(version => Dispatcher.Invoke(() => MessageBox.Show(mainWindow,
+            $"A versão {version} do Grimório já foi baixada.\n\nReiniciar agora para atualizar? Se preferir depois, ela entra quando você fechar o app.",
+            "Atualização disponível", MessageBoxButton.YesNo, MessageBoxImage.Information) == MessageBoxResult.Yes));
     }
 
     protected override async void OnExit(ExitEventArgs e)

@@ -36,6 +36,6 @@ public class SupportMemberTests
     public void Json_do_repositorio_e_valido()
     {
         var path = Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "Suporte", "membros.json");
-        Assert.Equal(5, SupportMember.Load(path).Count);
+        Assert.NotEmpty(SupportMember.Load(path)); // quantidade muda conforme a equipe
     }
 }

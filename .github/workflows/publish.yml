@@ -1,6 +1,8 @@
 # =============================================================================
 #  .github/workflows/publish.yml
-#  Estratégia: MSIX + AppInstaller via GitHub Pages
+#  Instalador com Velopack: cada tag vX.Y.Z gera Grimorio-win-Setup.exe numa
+#  Release do GitHub. O app instalado procura atualizações nessas Releases.
+#  Para publicar: .\.github\workflows\publicar.ps1 -Versao "1.3.1"
 # =============================================================================
 
 name: Publicar Grimório
@@ -12,320 +14,45 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Versão (ex: 1.0.0)'
+        description: 'Versão (ex: 1.3.0)'
         required: true
-        default: '1.0.0'
 
 permissions:
-  contents: read
-  pages: write
-  id-token: write
-
-concurrency:
-  group: pages
-  cancel-in-progress: false
+  contents: write # criar a Release e subir os arquivos
 
 jobs:
-  build-and-publish:
-    name: Build e Publicar MSIX
+  publish:
     runs-on: windows-latest
-
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Instalar .NET 8
-        uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
 
-      - name: Instalar MSBuild
-        uses: microsoft/setup-msbuild@v2
-
-      # ── Versão ────────────────────────────────────────────────────────────
-      - name: Determinar versão
+      - name: Versão
         id: version
         shell: pwsh
         run: |
-          if ("${{ github.event_name }}" -eq "workflow_dispatch") {
-            $ver = "${{ github.event.inputs.version }}"
-          } else {
-            $ver = "${{ github.ref_name }}".TrimStart("v")
-          }
-          $parts = $ver.Split(".")
-          while ($parts.Count -lt 4) { $parts += "0" }
-          $msix = $parts[0..3] -join "."
-          echo "VERSION=$ver"        >> $env:GITHUB_OUTPUT
-          echo "MSIX_VERSION=$msix"  >> $env:GITHUB_OUTPUT
-          Write-Host "Versão: $ver → MSIX: $msix"
+          $ver = if ("${{ github.event_name }}" -eq "workflow_dispatch") { "${{ github.event.inputs.version }}" } else { "${{ github.ref_name }}".TrimStart("v") }
+          echo "VERSION=$ver" >> $env:GITHUB_OUTPUT
 
-      # ── NuGet ─────────────────────────────────────────────────────────────
-      - name: Restaurar NuGet
-        run: dotnet restore D365SupportAssistant.csproj -r win-x64
-
-      # ── Testes (falha aqui = não publica) ─────────────────────────────────
-      - name: Testes
+      - name: Testes (falha aqui = não publica)
         run: dotnet test tests/D365SupportAssistant.Tests/D365SupportAssistant.Tests.csproj --nologo
 
-      # ── Importar certificado ──────────────────────────────────────────────
-      - name: Importar certificado
-        id: cert
-        shell: pwsh
-        # O .pfx e a senha vêm dos secrets do repositório (Settings → Secrets → Actions):
-        #   SIGNING_CERT_PFX_BASE64  → [Convert]::ToBase64String([IO.File]::ReadAllBytes("cert.pfx"))
-        #   SIGNING_CERT_PASSWORD    → senha do .pfx
-        env:
-          PFX_BASE64: ${{ secrets.SIGNING_CERT_PFX_BASE64 }}
-          PFX_PASSWORD: ${{ secrets.SIGNING_CERT_PASSWORD }}
-        run: |
-          if ([string]::IsNullOrWhiteSpace($env:PFX_BASE64)) {
-            Write-Error "✗ Secret SIGNING_CERT_PFX_BASE64 não configurado"; exit 1
-          }
-          $pfxPath = Join-Path $env:RUNNER_TEMP "signing.pfx"
-          [System.IO.File]::WriteAllBytes($pfxPath, [Convert]::FromBase64String($env:PFX_BASE64))
-          $cert = New-Object System.Security.Cryptography.X509Certificates.X509Certificate2(
-            $pfxPath, $env:PFX_PASSWORD, "MachineKeySet,PersistKeySet,Exportable"
-          )
-          Remove-Item $pfxPath -Force
-          $store = New-Object System.Security.Cryptography.X509Certificates.X509Store("My","CurrentUser")
-          $store.Open("ReadWrite")
-          $store.Add($cert)
-          $store.Close()
-          Write-Host "✓ Certificado importado: $($cert.Thumbprint)"
-          Write-Host "  Subject: $($cert.Subject)"
-          echo "CERT_THUMB=$($cert.Thumbprint)" >> $env:GITHUB_OUTPUT
-          echo "CERT_SUBJECT=$($cert.Subject)"  >> $env:GITHUB_OUTPUT
+      - name: Publicar app
+        run: dotnet publish D365SupportAssistant.csproj -c Release -r win-x64 --self-contained true -p:Version=${{ steps.version.outputs.VERSION }} -o publish
 
-      # ── Build + Publicar binários ─────────────────────────────────────────
-      - name: Build binários
-        shell: pwsh
-        run: |
-          $binDir = "${{ github.workspace }}\bin-out"
-          dotnet publish D365SupportAssistant.csproj `
-            --configuration Release `
-            --runtime win-x64 `
-            --self-contained false `
-            --output "$binDir" `
-            --nologo
-          if ($LASTEXITCODE -ne 0) { Write-Error "✗ dotnet publish falhou"; exit 1 }
-          Write-Host "✓ Binários em $binDir"
+      - name: Instalar vpk
+        run: dotnet tool install -g vpk --version 1.2.161
 
-      # ── Gerar Package Manifest (Package.appxmanifest) ─────────────────────
-      - name: Gerar Package.appxmanifest
-        shell: pwsh
-        run: |
-          $version = "${{ steps.version.outputs.MSIX_VERSION }}"
-          $subject = "${{ steps.cert.outputs.CERT_SUBJECT }}"
-          $xml  = '<?xml version="1.0" encoding="utf-8"?>'
-          $xml += "`n<Package"
-          $xml += "`n  xmlns=`"http://schemas.microsoft.com/appx/manifest/foundation/windows10`""
-          $xml += "`n  xmlns:uap=`"http://schemas.microsoft.com/appx/manifest/uap/windows10`""
-          $xml += "`n  xmlns:rescap=`"http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities`">"
-          $xml += "`n  <Identity"
-          $xml += "`n    Name=`"D365SupportAssistant`""
-          $xml += "`n    Publisher=`"$subject`""
-          $xml += "`n    Version=`"$version`""
-          $xml += "`n    ProcessorArchitecture=`"x64`" />"
-          $xml += "`n  <Properties>"
-          $xml += "`n    <DisplayName>Grimório</DisplayName>"
-          $xml += "`n    <PublisherDisplayName>p4rzv4l</PublisherDisplayName>"
-          $xml += "`n    <Logo>Assets\grimorio.png</Logo>"
-          $xml += "`n  </Properties>"
-          $xml += "`n  <Dependencies>"
-          $xml += "`n    <TargetDeviceFamily Name=`"Windows.Desktop`" MinVersion=`"10.0.17763.0`" MaxVersionTested=`"10.0.22621.0`" />"
-          $xml += "`n  </Dependencies>"
-          $xml += "`n  <Resources>"
-          $xml += "`n    <Resource Language=`"pt-BR`" />"
-          $xml += "`n  </Resources>"
-          $xml += "`n  <Applications>"
-          $xml += "`n    <Application Id=`"D365SupportAssistant`" Executable=`"D365SupportAssistant.exe`" EntryPoint=`"Windows.FullTrustApplication`">"
-          $xml += "`n      <uap:VisualElements"
-          $xml += "`n        DisplayName=`"Grimório`""
-          $xml += "`n        Description=`"Ferramentas para Dataverse e Dynamics 365`""
-          $xml += "`n        BackgroundColor=`"transparent`""
-          $xml += "`n        Square150x150Logo=`"Assets\grimorio.png`""
-          $xml += "`n        Square44x44Logo=`"Assets\grimorio.png`">"
-          $xml += "`n        <uap:DefaultTile />"
-          $xml += "`n        <uap:SplashScreen Image=`"Assets\grimorio.png`" />"
-          $xml += "`n      </uap:VisualElements>"
-          $xml += "`n    </Application>"
-          $xml += "`n  </Applications>"
-          $xml += "`n  <Capabilities>"
-          $xml += "`n    <rescap:Capability Name=`"runFullTrust`" />"
-          $xml += "`n  </Capabilities>"
-          $xml += "`n</Package>"
-          [System.IO.File]::WriteAllText("${{ github.workspace }}\Package.appxmanifest", $xml, [System.Text.Encoding]::UTF8)
-          Write-Host "✓ Package.appxmanifest gerado"
+      # Baixa a versão anterior para o vpk gerar o pacote delta (atualização menor)
+      - name: Versão anterior
+        run: vpk download github --repoUrl ${{ github.server_url }}/${{ github.repository }} --token ${{ secrets.GITHUB_TOKEN }} -o releases
+        continue-on-error: true
 
-      # ── Logo do pacote MSIX (PNG versionado no repositório) ───────────────
-      - name: Copiar logo PNG
-        shell: pwsh
-        run: |
-          Copy-Item "${{ github.workspace }}\App\Assets\grimorio.png" "${{ github.workspace }}\bin-out\grimorio.png" -Force
-          Write-Host "✓ Logo copiada"
+      - name: Gerar instalador
+        run: vpk pack --packId Grimorio --packVersion ${{ steps.version.outputs.VERSION }} --packDir publish --mainExe D365SupportAssistant.exe --packTitle "Grimório" --packAuthors "Brenno" --icon App/Assets/grimorio.ico -o releases
 
-      # ── Empacotar MSIX com MakeAppx ───────────────────────────────────────
-      - name: Empacotar MSIX
-        shell: pwsh
-        run: |
-          $binDir   = "${{ github.workspace }}\bin-out"
-          $pagesDir = "${{ github.workspace }}\pages-out"
-          $msixPath = "$pagesDir\D365SupportAssistant.msix"
-          New-Item -ItemType Directory -Force -Path $pagesDir | Out-Null
-          Copy-Item "${{ github.workspace }}\Package.appxmanifest" "$binDir\AppxManifest.xml" -Force
-          $pkgAssets = "$binDir\Assets"
-          New-Item -ItemType Directory -Force -Path $pkgAssets | Out-Null
-          Copy-Item "$binDir\grimorio.png" "$pkgAssets\grimorio.png" -Force
-          $makeAppx = Get-ChildItem -Recurse "C:\Program Files (x86)\Windows Kits\10\bin" `
-                        -Filter "makeappx.exe" -ErrorAction SilentlyContinue |
-                      Where-Object { $_.FullName -match "x64" } |
-                      Select-Object -First 1
-          if (-not $makeAppx) {
-            $makeAppx = Get-ChildItem -Recurse "C:\Program Files (x86)\Windows Kits\10\bin" `
-                          -Filter "makeappx.exe" -ErrorAction SilentlyContinue |
-                        Select-Object -First 1
-          }
-          if (-not $makeAppx) { Write-Error "✗ MakeAppx.exe não encontrado"; exit 1 }
-          Write-Host "✓ MakeAppx: $($makeAppx.FullName)"
-          & $makeAppx.FullName pack /d "$binDir" /p "$msixPath" /nv /o
-          if ($LASTEXITCODE -ne 0) { Write-Error "✗ MakeAppx falhou"; exit 1 }
-          Write-Host "✓ MSIX criado: $msixPath"
-
-      # ── Assinar MSIX ──────────────────────────────────────────────────────
-      - name: Assinar MSIX
-        shell: pwsh
-        run: |
-          $msixPath  = "${{ github.workspace }}\pages-out\D365SupportAssistant.msix"
-          $certThumb = "${{ steps.cert.outputs.CERT_THUMB }}"
-          $signTool = Get-ChildItem -Recurse "C:\Program Files (x86)\Windows Kits\10\bin" `
-                        -Filter "signtool.exe" -ErrorAction SilentlyContinue |
-                      Where-Object { $_.FullName -match "x64" } |
-                      Select-Object -First 1
-          if (-not $signTool) { Write-Error "✗ SignTool.exe não encontrado"; exit 1 }
-          Write-Host "✓ SignTool: $($signTool.FullName)"
-          & $signTool.FullName sign /sha1 $certThumb /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 "$msixPath"
-          if ($LASTEXITCODE -ne 0) {
-            & $signTool.FullName sign /sha1 $certThumb /fd SHA256 "$msixPath"
-          }
-          if ($LASTEXITCODE -ne 0) { Write-Error "✗ Assinatura falhou"; exit 1 }
-          Write-Host "✓ MSIX assinado"
-
-      # ── Gerar .appinstaller ───────────────────────────────────────────────
-      - name: Gerar .appinstaller
-        shell: pwsh
-        run: |
-          $version   = "${{ steps.version.outputs.MSIX_VERSION }}"
-          $baseUrl   = "https://p4rzv4l.github.io/D365SupportAssistant"
-          $pagesDir  = "${{ github.workspace }}\pages-out"
-          $publisher = "${{ steps.cert.outputs.CERT_SUBJECT }}"
-          $xml  = '<?xml version="1.0" encoding="utf-8"?>'
-          $xml += "`n<AppInstaller"
-          $xml += "`n  xmlns=`"http://schemas.microsoft.com/appx/appinstaller/2017/2`""
-          $xml += "`n  Uri=`"$baseUrl/D365SupportAssistant.appinstaller`""
-          $xml += "`n  Version=`"$version`">"
-          $xml += "`n  <MainPackage"
-          $xml += "`n    Name=`"D365SupportAssistant`""
-          $xml += "`n    Version=`"$version`""
-          $xml += "`n    Publisher=`"$publisher`""
-          $xml += "`n    ProcessorArchitecture=`"x64`""
-          $xml += "`n    Uri=`"$baseUrl/D365SupportAssistant.msix`" />"
-          $xml += "`n  <UpdateSettings>"
-          $xml += "`n    <OnLaunch HoursBetweenUpdateChecks=`"0`" UpdateBlocksActivation=`"false`" ShowPrompt=`"true`" />"
-          $xml += "`n  </UpdateSettings>"
-          $xml += "`n</AppInstaller>"
-          [System.IO.File]::WriteAllText("$pagesDir\D365SupportAssistant.appinstaller", $xml, [System.Text.Encoding]::UTF8)
-          Write-Host "✓ .appinstaller gerado"
-
-      # ── Exportar certificado público (.cer) ───────────────────────────────
-      - name: Exportar certificado público
-        shell: pwsh
-        run: |
-          $certThumb = "${{ steps.cert.outputs.CERT_THUMB }}"
-          $pagesDir  = "${{ github.workspace }}\pages-out"
-          $cert = Get-Item "Cert:\CurrentUser\My\$certThumb"
-          $cerBytes = $cert.Export([System.Security.Cryptography.X509Certificates.X509ContentType]::Cert)
-          [System.IO.File]::WriteAllBytes("$pagesDir\D365SupportAssistant.cer", $cerBytes)
-          Write-Host "✓ Certificado público exportado (.cer)"
-
-      # ── Criar index.html ──────────────────────────────────────────────────
-      - name: Criar index.html
-        shell: pwsh
-        run: |
-          $version = "${{ steps.version.outputs.VERSION }}"
-          $date    = (Get-Date -Format "dd/MM/yyyy HH:mm")
-          $dest    = "${{ github.workspace }}\pages-out"
-          $html  = '<!DOCTYPE html>'
-          $html += '<html lang="pt-BR"><head>'
-          $html += '<meta charset="UTF-8">'
-          $html += '<meta name="viewport" content="width=device-width, initial-scale=1.0">'
-          $html += '<title>Grimório</title>'
-          $html += '<style>'
-          $html += '*{box-sizing:border-box;margin:0;padding:0}'
-          $html += "body{font-family:'Segoe UI',sans-serif;background:#0D1117;color:#E6EDF3;"
-          $html += 'display:flex;align-items:center;justify-content:center;min-height:100vh}'
-          $html += '.card{background:#161B22;border:1px solid #30363D;border-radius:12px;'
-          $html += 'padding:40px 48px;max-width:580px;width:100%;text-align:center}'
-          $html += '.logo{font-size:48px;margin-bottom:16px}'
-          $html += 'h1{font-size:24px;font-weight:700;margin-bottom:8px}'
-          $html += '.ver{display:inline-block;background:#7C3AED22;color:#A78BFA;'
-          $html += 'border:1px solid #7C3AED55;border-radius:20px;'
-          $html += 'padding:4px 16px;font-size:13px;margin-bottom:24px}'
-          $html += 'p{color:#8B949E;font-size:14px;line-height:1.6;margin-bottom:24px}'
-          $html += '.btn{display:block;background:#7C3AED;color:#fff;text-decoration:none;'
-          $html += 'padding:14px 32px;border-radius:8px;font-size:16px;'
-          $html += 'font-weight:600;margin-bottom:12px}'
-          $html += '.btn:hover{background:#6D28D9}'
-          $html += '.btn2{display:block;color:#58A6FF;text-decoration:none;'
-          $html += 'padding:10px 32px;border-radius:8px;font-size:14px;'
-          $html += 'border:1px solid #30363D;margin-bottom:8px}'
-          $html += '.note{background:#0D1117;border:1px solid #30363D;border-radius:8px;'
-          $html += 'padding:12px 16px;font-size:12px;color:#484F58;text-align:left;margin-top:16px}'
-          $html += '.note strong{color:#8B949E}'
-          $html += '.date{font-size:11px;color:#30363D;margin-top:20px}'
-          $html += '</style></head><body>'
-          $html += '<div class="card">'
-          $html += '<div class="logo">📖</div>'
-          $html += '<h1>Grimório</h1>'
-          $html += "<span class=`"ver`">v$version</span>"
-          $html += '<p>Ferramentas para Dataverse e Dynamics 365.<br>'
-          $html += 'Alertas automáticos, tracker de tempo e análise por IA.</p>'
-          $html += '<a class="btn" href="D365SupportAssistant.appinstaller">⬇ Instalar (Auto-update)</a>'
-          $html += '<a class="btn2" href="D365SupportAssistant.msix">📦 Baixar .msix direto</a>'
-          $html += '<a class="btn2" href="D365SupportAssistant.cer">🔐 Instalar certificado</a>'
-          $html += '<div class="note">'
-          $html += '<strong>Requisitos:</strong> Windows 10/11 64-bit + .NET 8 Desktop Runtime<br><br>'
-          $html += '<strong>Primeira instalação:</strong> baixe e instale o certificado (.cer) primeiro,<br>'
-          $html += 'depois clique em "Instalar (Auto-update)" para instalar com atualizações automáticas.<br><br>'
-          $html += '<strong>Atualização automática:</strong> o app verifica novas versões ao iniciar.'
-          $html += '</div>'
-          $html += "<div class=`"date`">Publicado em $date · v$version</div>"
-          $html += '</div></body></html>'
-          [System.IO.File]::WriteAllText("$dest\index.html", $html, [System.Text.Encoding]::UTF8)
-          Write-Host "✓ index.html criado"
-
-      # ── Upload GitHub Pages ───────────────────────────────────────────────
-      - name: Upload para GitHub Pages
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: ./pages-out
-
-  # ── Deploy ────────────────────────────────────────────────────────────────
-  deploy:
-    name: Deploy GitHub Pages
-    needs: build-and-publish
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Deploy
-        id: deployment
-        uses: actions/deploy-pages@v4
-
-      - name: URLs finais
-        run: |
-          echo "================================================"
-          echo "✅ Publicado com sucesso!"
-          echo "🔗 https://p4rzv4l.github.io/D365SupportAssistant/"
-          echo "📦 https://p4rzv4l.github.io/D365SupportAssistant/D365SupportAssistant.appinstaller"
-          echo "================================================"
+      - name: Publicar Release
+        run: vpk upload github --repoUrl ${{ github.server_url }}/${{ github.repository }} --token ${{ secrets.GITHUB_TOKEN }} -o releases --publish --releaseName "Grimório ${{ steps.version.outputs.VERSION }}" --tag v${{ steps.version.outputs.VERSION }}
