@@ -1,0 +1,2 @@
+Coloque aqui as fotos dos membros (jpg ou png, de preferencia quadradas)
+e aponte no campo "foto" do membros.json, por exemplo: "fotos/ana.jpg".

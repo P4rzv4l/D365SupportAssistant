@@ -137,7 +137,25 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private void NavBtn_Click(object sender, RoutedEventArgs e)
     {
         if (sender is Button btn && btn.Tag is string tag)
+        {
             NavigateTo(tag, btn);
+            if (tag == "Dashboard") CountSecretClick();
+        }
+    }
+
+    // 🤫 10 cliques seguidos em "Chamados" (até 1,5 s entre um e outro) abrem as cartas do suporte.
+    private int _secretClicks;
+    private DateTime _lastSecretClick;
+
+    private void CountSecretClick()
+    {
+        var now = DateTime.Now;
+        _secretClicks = (now - _lastSecretClick).TotalSeconds <= 1.5 ? _secretClicks + 1 : 1;
+        _lastSecretClick = now;
+        if (_secretClicks < 10) return;
+        _secretClicks = 0;
+        var json = System.IO.Path.Combine(AppContext.BaseDirectory, "Suporte", "membros.json");
+        new D365Assistant.Views.EasterEgg.SupportCardsWindow(json) { Owner = this }.Show();
     }
 
     private void NavigateTo(string target, Button? btn)

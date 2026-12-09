@@ -1,0 +1,86 @@
+// Membros do suporte do easter egg (10 cliques em "Chamados" na barra lateral).
+// Troque os exemplos pelos dados reais. "foto" é relativa a esta pasta (ex.: "fotos/ana.jpg");
+// deixe vazio para mostrar as iniciais. "raridade" vai de 1 (Comum) a 5 (Lendária);
+// os atributos vão de 0 a 100. "cor" pinta a borda da carta.
+[
+  {
+    "nome": "Ana Lima",
+    "foto": "",
+    "cargo": "Analista de Suporte N2",
+    "desde": "2019",
+    "elemento": "Arcano",
+    "cor": "#7AA2F7",
+    "nivel": 42,
+    "raridade": 3,
+    "habilidade": "Lê o log certo de primeira",
+    "frase": "Já tentou limpar o cache?",
+    "combustivel": "3 xícaras de café por dia",
+    "paciencia": 92,
+    "conhecimento": 88,
+    "sla": 97
+  },
+  {
+    "nome": "Bruno Costa",
+    "foto": "",
+    "cargo": "Especialista em Integrações",
+    "desde": "2017",
+    "elemento": "Fogo",
+    "cor": "#F0883E",
+    "nivel": 57,
+    "raridade": 4,
+    "habilidade": "Ressuscita plugin com stack trace",
+    "frase": "Funciona na minha máquina.",
+    "combustivel": "5 xícaras de café por dia",
+    "paciencia": 74,
+    "conhecimento": 99,
+    "sla": 91
+  },
+  {
+    "nome": "Carla Souza",
+    "foto": "",
+    "cargo": "Coordenadora de Suporte",
+    "desde": "2015",
+    "elemento": "Luz",
+    "cor": "#E3B341",
+    "nivel": 68,
+    "raridade": 5,
+    "habilidade": "Fecha 30 chamados antes do almoço",
+    "frase": "Abre um chamado que eu vejo.",
+    "combustivel": "Chá, sempre",
+    "paciencia": 99,
+    "conhecimento": 81,
+    "sla": 99
+  },
+  {
+    "nome": "Diego Alves",
+    "foto": "",
+    "cargo": "Analista de Suporte N1",
+    "desde": "2023",
+    "elemento": "Natureza",
+    "cor": "#3FB950",
+    "nivel": 23,
+    "raridade": 2,
+    "habilidade": "Atende 3 chats ao mesmo tempo",
+    "frase": "Pode compartilhar a tela?",
+    "combustivel": "Energético",
+    "paciencia": 88,
+    "conhecimento": 64,
+    "sla": 85
+  },
+  {
+    "nome": "Eva Rocha",
+    "foto": "",
+    "cargo": "Consultora Power Platform",
+    "desde": "2020",
+    "elemento": "Sombra",
+    "cor": "#A371F7",
+    "nivel": 49,
+    "raridade": 4,
+    "habilidade": "Monta fluxo sem abrir o designer",
+    "frase": "Isso dá pra automatizar.",
+    "combustivel": "2 xícaras de café por dia",
+    "paciencia": 81,
+    "conhecimento": 95,
+    "sla": 89
+  }
+]
