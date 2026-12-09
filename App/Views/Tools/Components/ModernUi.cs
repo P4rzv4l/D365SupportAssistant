@@ -73,7 +73,6 @@ public static class ModernUi
             FontSize = size,
             Padding = new Thickness(0, 2, 0, 2),
             VerticalContentAlignment = VerticalAlignment.Center,
-            ToolTip = placeholder,
         };
         if (binding is not null)
             tb.SetBinding(TextBox.TextProperty, ToolsUiFactory.Bind(binding, twoWay: true, trigger: UpdateSourceTrigger.PropertyChanged));

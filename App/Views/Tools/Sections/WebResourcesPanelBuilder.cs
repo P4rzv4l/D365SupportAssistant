@@ -1,22 +1,20 @@
 ﻿// =============================================================================
-//  WebResourcesPanelBuilder.cs — Painel de Recursos da Web (reescrito)
+//  WebResourcesPanelBuilder.cs — Tela "Web resources".
+//  Nome e ambiente na barra de comando, tipo como chips, resultados em cartões
+//  com filtros locais (tipo com contagem, solução, texto) e detalhe ao lado.
 // =============================================================================
 
 using D365Assistant.Core.Models.WebResource;
-using D365Assistant.ViewModels;
-using D365Assistant.Views.Tools.Components;
-using D365Assistant.Views.Theme;
-using D365Assistant.Views.Tools.Sections.Viewer;
-using D365Assistant.Views.Tools.Sections.Comparator;
 using D365Assistant.Core.Services;
+using D365Assistant.ViewModels;
+using D365Assistant.Views.Theme;
+using D365Assistant.Views.Tools.Components;
+using D365Assistant.Views.Tools.Sections.Comparator;
+using D365Assistant.Views.Tools.Sections.Viewer;
 using System.Net.Http;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Controls.Primitives;
-using WpfBorder = System.Windows.Controls.Border;
+using static D365Assistant.Views.Tools.Components.ModernUi;
 
 namespace D365Assistant.Views.Tools.Sections;
 
@@ -33,530 +31,151 @@ public sealed class WebResourcesPanelBuilder
     private WebResourceComparatorOverlay? _comparator;
 
     private string _localSearch = "";
-    private int? _typeFilter = null;
-    private bool? _managedFilter = null;
+    private int? _typeFilter;     // -999 = "outros"
+    private bool? _managedFilter;
+    private readonly WrapPanel _typeChips = new() { VerticalAlignment = VerticalAlignment.Center };
+    private Grid? _listHost;
 
-    private readonly Dictionary<string, Button> _filterBtns = [];
-    private TextBox? _localSearchBox;
-
-    public WebResourcesPanelBuilder(
-        WebResourcesViewModel vm,
-        HttpClient http,
-        IExternalAuthService auth,
-        VaultViewModel vault,
-        VaultService vaultService)
+    public WebResourcesPanelBuilder(WebResourcesViewModel vm, HttpClient http, IExternalAuthService auth, VaultViewModel vault, VaultService vaultService)
     {
         _vm = vm;
         _http = http;
         _auth = auth;
         _vault = vault;
         _vaultService = vaultService;
-        _vm.Items.CollectionChanged += (_, _) => ApplyLocalFilters();
+        _vm.Items.CollectionChanged += (_, _) => { _typeFilter = null; RefreshTypeChips(); ApplyLocalFilters(); };
     }
 
     public UIElement Build()
     {
         _viewer = new WebResourceViewerOverlay(_http, _auth);
         _comparator = new WebResourceComparatorOverlay(_http, _auth, _vault, _vaultService);
-
-        _detail = new WebResourceDetailPanel(
-            _vm,
+        _detail = new WebResourceDetailPanel(_vm,
             onViewContent: async r => await _viewer.ShowAsync(r, _vm.EnvironmentUrl),
             onCompare: r => _comparator.Show(r));
-
         _table = new WebResourceTableBuilder(item => _detail.Show(item));
 
-        // Root grid: [left panel] [detail] [viewer overlay] [comparator overlay]
         var root = new Grid();
         root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         root.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-
-        var left = BuildLeftPanel();
-        Grid.SetColumn(left, 0);
-        root.Children.Add(left);
-
+        root.Children.Add(Page(_vm, Results(), SearchBar(), TypeRow()));
+        _detail.Root.Margin = new Thickness(14, 0, 0, 0);
         Grid.SetColumn(_detail.Root, 1);
         root.Children.Add(_detail.Root);
 
-        // Overlays span full grid (col 0 + col 1)
-        Grid.SetColumn(_viewer.Root, 0);
         Grid.SetColumnSpan(_viewer.Root, 2);
         root.Children.Add(_viewer.Root);
-
-        Grid.SetColumn(_comparator.Root, 0);
         Grid.SetColumnSpan(_comparator.Root, 2);
         root.Children.Add(_comparator.Root);
-
         return root;
     }
 
-    private UIElement BuildLeftPanel()
+    private UIElement SearchBar()
+    {
+        void Run() { if (_vm.SearchCommand.CanExecute(null)) _vm.SearchCommand.Execute(null); }
+        var fields = new StackPanel
+        {
+            Children =
+            {
+                Borderless(nameof(_vm.FilterText), "Parte do nome lógico, ex.: new_/scripts ou account", 16, Run),
+                SubField("", Borderless(nameof(_vm.EnvironmentUrl), "URL do ambiente; o login é pedido na primeira busca", onEnter: Run)),
+            },
+        };
+        var go = RoundButton("", "Buscar (Enter)");
+        go.Command = _vm.SearchCommand;
+        go.SetBinding(UIElement.IsEnabledProperty, ToolsUiFactory.Bind(nameof(_vm.IsBusy), converter: new InverseBoolConverter()));
+        var clear = RoundButton("", "Limpar resultados", AppTheme.Surface3);
+        clear.Command = _vm.ClearResultsCommand;
+        clear.Margin = new Thickness(0, 0, 8, 0);
+        return CommandBar("", fields, Row(0, clear, go));
+    }
+
+    /// <summary>Tipo que a busca traz (no servidor), como chips de escolha única.</summary>
+    private UIElement TypeRow()
+    {
+        var options = WebResourcesViewModel.TypeOptions;
+        var current = _vm.SelectedType is { } s ? options.ToList().IndexOf(s) : 0;
+        var chips = ChipGroup(options.Select(o => o.Label).ToList(), Math.Max(0, current), i => _vm.SelectedType = options[i]);
+        var label = Hint("Tipo", 12);
+        label.Margin = new Thickness(0, 0, 10, 6);
+        DockPanel.SetDock(label, Dock.Left);
+        return new DockPanel { Margin = new Thickness(6, 12, 0, 0), Children = { label, chips } };
+    }
+
+    private UIElement Results()
     {
         var dock = new DockPanel();
 
-        var configCard = ToolsUiFactory.Card(margin: new Thickness(0, 0, 0, 12));
-        configCard.Child = BuildConfigSection();
-        DockPanel.SetDock(configCard, Dock.Top);
-        dock.Children.Add(configCard);
+        var status = Status();
+        status.SetBinding(TextBlock.TextProperty, ToolsUiFactory.Bind(nameof(_vm.StatusText)));
+        status.SetBinding(TextBlock.ForegroundProperty, ToolsUiFactory.Bind(nameof(_vm.StatusColor), converter: new ColorStringToBrushConverter()));
+        var header = Header(status);
+        DockPanel.SetDock(header, Dock.Top); dock.Children.Add(header);
+        var busy = BusyBar(nameof(_vm.IsBusy));
+        DockPanel.SetDock(busy, Dock.Top); dock.Children.Add(busy);
 
-        var stats = BuildStatsBar();
-        DockPanel.SetDock(stats, Dock.Top);
-        dock.Children.Add(stats);
+        // Filtros locais: tipo (com contagem), solução e texto
+        var local = Borderless(null, "Filtrar resultados...", 12.5);
+        local.Width = 200;
+        local.TextChanged += (_, _) => { _localSearch = local.Text; ApplyLocalFilters(); };
+        var search = new Border
+        {
+            Background = AppTheme.Brush(AppTheme.Surface),
+            BorderBrush = AppTheme.Brush(AppTheme.Border),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(14),
+            Padding = new Thickness(12, 4, 12, 4),
+            Margin = new Thickness(0, 0, 12, 6),
+            Child = Row(8, Icon("", 11, AppTheme.TextMuted), local),
+        };
+        bool?[] managed = [null, true, false];
+        var managedChips = ChipGroup(["Todas as soluções", "Gerenciado", "Não gerenciado"], 0, i => { _managedFilter = managed[i]; ApplyLocalFilters(); });
+        managedChips.Margin = new Thickness(12, 0, 0, 0);
 
-        var filterBar = BuildLocalFiltersBar();
-        DockPanel.SetDock(filterBar, Dock.Top);
-        dock.Children.Add(filterBar);
+        var filters = new DockPanel { Margin = new Thickness(0, 0, 0, 12) };
+        filters.SetBinding(UIElement.VisibilityProperty, ToolsUiFactory.Bind(nameof(_vm.HasResults), converter: new BoolToVisibilityConverter()));
+        DockPanel.SetDock(search, Dock.Left); filters.Children.Add(search);
+        DockPanel.SetDock(managedChips, Dock.Right); filters.Children.Add(managedChips);
+        filters.Children.Add(_typeChips);
+        DockPanel.SetDock(filters, Dock.Top); dock.Children.Add(filters);
 
-        var spinner = BuildSpinner();
-        DockPanel.SetDock(spinner, Dock.Top);
-        dock.Children.Add(spinner);
-
-        var statusRow = BuildStatusRow();
-        DockPanel.SetDock(statusRow, Dock.Top);
-        dock.Children.Add(statusRow);
-
-        dock.Children.Add(_table!.Build());
+        _listHost = WithEmpty(_table!.Build(), EmptyState("", "Os web resources encontrados aparecem aqui. Clique em um para ver detalhes, abrir o conteúdo ou comparar com outro ambiente."),
+            () => !_vm.HasResults);
+        _vm.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(_vm.HasResults)) Refresh(_listHost); };
+        dock.Children.Add(_listHost);
         return dock;
     }
 
-    private UIElement BuildConfigSection()
+    /// <summary>Chips de tipo com a contagem que veio da busca; clicar filtra a lista.</summary>
+    private void RefreshTypeChips()
     {
-        var panel = new StackPanel();
-
-        panel.Children.Add(new TextBlock
-        {
-            Text = "Configurar conexão",
-            FontSize = 13,
-            FontWeight = FontWeights.SemiBold,
-            Foreground = AppTheme.Brush(AppTheme.Text),
-            Margin = new Thickness(0, 0, 0, 12),
-        });
-
-        var urlRow = new Grid { Margin = new Thickness(0, 0, 0, 10) };
-        urlRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(110) });
-        urlRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        urlRow.Children.Add(ToolsUiFactory.Label("URL do ambiente *"));
-        var urlBox = ToolsUiFactory.InputBox();
-        urlBox.SetBinding(TextBox.TextProperty, ToolsUiFactory.Bind("EnvironmentUrl", twoWay: true));
-        urlBox.ToolTip = "Ex: https://org.crm.dynamics.com";
-        urlBox.KeyDown += (_, e) => { if (e.Key == Key.Enter) _ = _vm.SearchAsync(); };
-        Grid.SetColumn(urlBox, 1);
-        urlRow.Children.Add(urlBox);
-        panel.Children.Add(urlRow);
-
-        var actionRow = new Grid();
-        actionRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(110) });
-        actionRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(180) });
-        actionRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(12) });
-        actionRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(110) });
-        actionRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        actionRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        actionRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-
-        actionRow.Children.Add(ToolsUiFactory.Label("Tipo"));
-
-        var (typeComboVisual, typeCombo) = BuildDarkComboBox(WebResourcesViewModel.TypeOptions);
-        typeCombo.SetBinding(ComboBox.SelectedItemProperty,
-            ToolsUiFactory.Bind("SelectedType", twoWay: true));
-        Grid.SetColumn(typeComboVisual, 1);
-        actionRow.Children.Add(typeComboVisual);
-
-        var filterLbl = ToolsUiFactory.Label("Filtro de nome *");
-        Grid.SetColumn(filterLbl, 3);
-        actionRow.Children.Add(filterLbl);
-
-        var filterBox = ToolsUiFactory.InputBox();
-        filterBox.ToolTip = "Texto que o nome lógico deve conter";
-        filterBox.SetBinding(TextBox.TextProperty, ToolsUiFactory.Bind("FilterText", twoWay: true, trigger: UpdateSourceTrigger.PropertyChanged));
-        filterBox.KeyDown += (_, e) => { if (e.Key == Key.Enter) _ = _vm.SearchAsync(); };
-        Grid.SetColumn(filterBox, 4);
-        actionRow.Children.Add(filterBox);
-
-        var btnSearch = ToolsUiFactory.ActionButton("🔍  Buscar", AppTheme.Primary);
-        btnSearch.Margin = new Thickness(10, 0, 6, 0);
-        btnSearch.MinWidth = 100;
-        btnSearch.Command = _vm.SearchCommand;
-        btnSearch.SetBinding(UIElement.IsEnabledProperty, ToolsUiFactory.Bind("IsBusy", converter: new InverseBoolConverter()));
-        Grid.SetColumn(btnSearch, 5);
-        actionRow.Children.Add(btnSearch);
-
-        var btnClear = ToolsUiFactory.ActionButton("✕  Limpar", AppTheme.Surface2);
-        btnClear.MinWidth = 76;
-        btnClear.Command = _vm.ClearResultsCommand;
-        Grid.SetColumn(btnClear, 6);
-        actionRow.Children.Add(btnClear);
-
-        panel.Children.Add(actionRow);
-        panel.Children.Add(new TextBlock
-        {
-            Text = "ℹ  Use a URL de qualquer ambiente; o login é pedido na primeira busca.",
-            FontSize = 10,
-            Foreground = AppTheme.Brush(AppTheme.TextMuted),
-            Margin = new Thickness(0, 8, 0, 0),
-        });
-
-        return panel;
-    }
-
-    private UIElement BuildStatsBar()
-    {
-        var border = new WpfBorder
-        {
-            Background = AppTheme.Brush(AppTheme.Surface),
-            BorderBrush = AppTheme.Brush(AppTheme.Border),
-            BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(10),
-            Padding = new Thickness(14, 10, 14, 10),
-            Margin = new Thickness(0, 0, 0, 10),
-        };
-        border.SetBinding(UIElement.VisibilityProperty,
-            ToolsUiFactory.Bind("HasResults", converter: new BoolToVisibilityConverter()));
-
-        var row = new StackPanel { Orientation = Orientation.Horizontal };
-        row.Children.Add(StatChip("Total", "TotalCount", AppTheme.Text, null));
-        row.Children.Add(ToolsUiFactory.VerticalSeparator());
-        row.Children.Add(StatChip("JavaScript", "CountJs", AppTheme.Yellow, 3));
-        row.Children.Add(ToolsUiFactory.VerticalSeparator());
-        row.Children.Add(StatChip("HTML", "CountHtml", AppTheme.Blue, 1));
-        row.Children.Add(ToolsUiFactory.VerticalSeparator());
-        row.Children.Add(StatChip("CSS", "CountCss", AppTheme.Purple, 2));
-        row.Children.Add(ToolsUiFactory.VerticalSeparator());
-        row.Children.Add(StatChip("Outros", "CountOther", AppTheme.Gray, -1));
-        border.Child = row;
-        return border;
-    }
-
-    private UIElement StatChip(string label, string bindingPath, Color color, int? typeCode)
-    {
-        var sp = new StackPanel
-        {
-            Margin = new Thickness(0, 0, 14, 0),
-            Cursor = typeCode != null ? Cursors.Hand : Cursors.Arrow,
-        };
-        sp.Children.Add(new TextBlock { Text = label, FontSize = 10, Foreground = AppTheme.Brush(AppTheme.TextMuted) });
-        var num = new TextBlock { FontSize = 18, FontWeight = FontWeights.Bold, Foreground = new SolidColorBrush(color) };
-        num.SetBinding(TextBlock.TextProperty, ToolsUiFactory.Bind(bindingPath));
-        sp.Children.Add(num);
-
-        if (typeCode != null)
-        {
-            sp.MouseLeftButtonUp += (_, _) =>
-            {
-                _typeFilter = _typeFilter == typeCode ? null
-                              : typeCode == -1 ? -999
-                              : typeCode;
-                ApplyLocalFilters();
-            };
-        }
-        return sp;
-    }
-
-    private UIElement BuildLocalFiltersBar()
-    {
-        var border = new WpfBorder
-        {
-            Background = AppTheme.Brush(AppTheme.Surface),
-            BorderBrush = AppTheme.Brush(AppTheme.Border),
-            BorderThickness = new Thickness(0, 0, 0, 1),
-            Padding = new Thickness(12, 8, 12, 8),
-        };
-        border.SetBinding(UIElement.VisibilityProperty,
-            ToolsUiFactory.Bind("HasResults", converter: new BoolToVisibilityConverter()));
-
-        var g = new Grid();
-        g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        border.Child = g;
-
-        // Search box local
-        var searchWrap = new WpfBorder
-        {
-            Background = AppTheme.Brush(AppTheme.Bg),
-            BorderBrush = AppTheme.Brush(AppTheme.Border),
-            BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(10),
-            Padding = new Thickness(8, 0, 8, 0),
-            Height = 30,
-            Width = 240,
-            HorizontalAlignment = HorizontalAlignment.Left,
-        };
-        var sRow = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-        sRow.Children.Add(new TextBlock { Text = "⌕", FontSize = 12, Foreground = AppTheme.Brush(AppTheme.TextSub), Margin = new Thickness(0, 0, 6, 0) });
-        _localSearchBox = new TextBox
-        {
-            Background = Brushes.Transparent,
-            BorderThickness = new Thickness(0),
-            Foreground = AppTheme.Brush(AppTheme.Text),
-            FontSize = 11,
-            Width = 180,
-        };
-        _localSearchBox.TextChanged += (_, _) => { _localSearch = _localSearchBox.Text; ApplyLocalFilters(); };
-        sRow.Children.Add(_localSearchBox);
-        searchWrap.Child = sRow;
-        Grid.SetColumn(searchWrap, 0);
-        g.Children.Add(searchWrap);
-
-        // Managed filter pills
-        var right = new StackPanel { Orientation = Orientation.Horizontal };
-        Grid.SetColumn(right, 1);
-        g.Children.Add(right);
-
-        right.Children.Add(new TextBlock
-        {
-            Text = "Solução:",
-            FontSize = 11,
-            Foreground = AppTheme.Brush(AppTheme.TextSub),
-            VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(0, 0, 8, 0),
-        });
-
-        foreach (var (lbl, val) in new (string, bool?)[]
-        {
-            ("Todos", null), ("Gerenciado", true), ("Não gerenciado", false),
-        })
-        {
-            var v = val;
-            var btn = FilterPill(lbl);
-            btn.Click += (_, _) => { _managedFilter = v; UpdatePillHighlights(); ApplyLocalFilters(); };
-            _filterBtns[lbl] = btn;
-            right.Children.Add(btn);
-        }
-
-        UpdatePillHighlights();
-        return border;
-    }
-
-    private static Button FilterPill(string label) => new()
-    {
-        Content = label,
-        FontSize = 11,
-        Background = AppTheme.Brush(AppTheme.Surface2),
-        Foreground = AppTheme.Brush(AppTheme.TextSub),
-        BorderBrush = AppTheme.Brush(AppTheme.Border),
-        BorderThickness = new Thickness(1),
-        Cursor = Cursors.Hand,
-        Padding = new Thickness(10, 4, 10, 4),
-        Margin = new Thickness(4, 0, 0, 0),
-    };
-
-    private void UpdatePillHighlights()
-    {
-        foreach (var (lbl, btn) in _filterBtns)
-        {
-            var active = lbl switch
-            {
-                "Todos" => _managedFilter == null,
-                "Gerenciado" => _managedFilter == true,
-                "Não gerenciado" => _managedFilter == false,
-                _ => false,
-            };
-            btn.Background = active ? new SolidColorBrush(Color.FromArgb(0x22, AppTheme.Accent.R, AppTheme.Accent.G, AppTheme.Accent.B)) : AppTheme.Brush(AppTheme.Surface2);
-            btn.Foreground = active ? AppTheme.Brush(AppTheme.Accent) : AppTheme.Brush(AppTheme.TextSub);
-            btn.BorderBrush = active ? AppTheme.Brush(AppTheme.Accent) : AppTheme.Brush(AppTheme.Border);
-        }
-    }
-
-    private UIElement BuildStatusRow()
-    {
-        var g = new Grid { Margin = new Thickness(0, 8, 0, 8) };
-        g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-
-        var statusTb = new TextBlock { FontSize = 12, VerticalAlignment = VerticalAlignment.Center };
-        statusTb.SetBinding(TextBlock.TextProperty, ToolsUiFactory.Bind("StatusText"));
-        statusTb.SetBinding(TextBlock.ForegroundProperty, ToolsUiFactory.Bind("StatusColor", converter: new ColorStringToBrushConverter()));
-        g.Children.Add(statusTb);
-
-        var countTb = new TextBlock
-        {
-            FontSize = 11,
-            Foreground = AppTheme.Brush(AppTheme.TextMuted),
-            VerticalAlignment = VerticalAlignment.Center,
-            HorizontalAlignment = HorizontalAlignment.Right,
-        };
-        countTb.SetBinding(TextBlock.TextProperty, ToolsUiFactory.Bind("TotalCount", stringFormat: "{0} item(s)"));
-        Grid.SetColumn(countTb, 1);
-        g.Children.Add(countTb);
-        return g;
-    }
-
-    private UIElement BuildSpinner()
-    {
-        var tb = new TextBlock
-        {
-            Text = "⏳  Buscando...",
-            FontSize = 13,
-            Foreground = AppTheme.Brush(AppTheme.Blue),
-            HorizontalAlignment = HorizontalAlignment.Center,
-            Margin = new Thickness(0, 12, 0, 0),
-        };
-        tb.SetBinding(UIElement.VisibilityProperty, ToolsUiFactory.Bind("IsBusy", converter: new BoolToVisibilityConverter()));
-        return tb;
+        int?[] codes = [null, 3, 1, 2, -999];
+        string[] labels =
+        [
+            $"Todos  {_vm.TotalCount}", $"JavaScript  {_vm.CountJs}", $"HTML  {_vm.CountHtml}",
+            $"CSS  {_vm.CountCss}", $"Outros  {_vm.CountOther}",
+        ];
+        ChipGroup(labels, Math.Max(0, Array.IndexOf(codes, _typeFilter)), i => { _typeFilter = codes[i]; ApplyLocalFilters(); }, _typeChips);
     }
 
     private void ApplyLocalFilters()
     {
         if (_table == null) return;
-
         var filtered = _vm.Items.AsEnumerable();
 
         if (!string.IsNullOrWhiteSpace(_localSearch))
         {
-            var q = _localSearch.Trim().ToLower();
-            filtered = filtered.Where(r =>
-                r.Name.ToLower().Contains(q) ||
-                r.DisplayName.ToLower().Contains(q));
+            var q = _localSearch.Trim();
+            filtered = filtered.Where(r => r.Name.Contains(q, StringComparison.OrdinalIgnoreCase) ||
+                                           r.DisplayName.Contains(q, StringComparison.OrdinalIgnoreCase));
         }
-
         if (_typeFilter != null)
             filtered = _typeFilter == -999
                 ? filtered.Where(r => r.TypeCode is not (1 or 2 or 3))
                 : filtered.Where(r => r.TypeCode == _typeFilter);
-
         if (_managedFilter != null)
             filtered = filtered.Where(r => r.IsManaged == _managedFilter);
 
         _table.Populate(filtered);
-    }
-
-    // ── Dark ComboBox simulado com Border + Popup ─────────────────────────────
-    // Abordagem: não usa ComboBox nativo (template impossível de customizar por código).
-    // Um Border abre um Popup manualmente, e um ComboBox oculto mantém o binding MVVM.
-
-    private static (UIElement visual, ComboBox hiddenCombo) BuildDarkComboBox(
-        IEnumerable<object> items)
-    {
-        var itemList = items.ToList();
-
-        // ComboBox oculto — só existe para o binding MVVM funcionar
-        var hiddenCombo = new ComboBox
-        {
-            ItemsSource = itemList,
-            SelectedIndex = 0,
-            Visibility = Visibility.Collapsed,
-        };
-
-        // Texto do item selecionado
-        var selectedTb = new TextBlock
-        {
-            FontSize = 12,
-            Foreground = AppTheme.Brush(AppTheme.Text),
-            VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(10, 0, 0, 0),
-            TextTrimming = TextTrimming.CharacterEllipsis,
-            Text = itemList.FirstOrDefault()?.ToString() ?? "",
-        };
-
-        var arrow = new TextBlock
-        {
-            Text = "⌄",
-            FontSize = 11,
-            Foreground = AppTheme.Brush(AppTheme.TextSub),
-            VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(0, 0, 8, 0),
-        };
-
-        var innerGrid = new Grid();
-        innerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        innerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        innerGrid.Children.Add(selectedTb); Grid.SetColumn(selectedTb, 0);
-        innerGrid.Children.Add(arrow); Grid.SetColumn(arrow, 1);
-
-        var host = new WpfBorder
-        {
-            Background = AppTheme.Brush(AppTheme.Surface),
-            BorderBrush = AppTheme.Brush(AppTheme.Border),
-            BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(10),
-            Height = 34,
-            Cursor = Cursors.Hand,
-            Child = innerGrid,
-        };
-
-        // Popup com lista de itens
-        var itemsStack = new StackPanel
-        {
-            Background = AppTheme.Brush(AppTheme.Surface),
-        };
-
-        var popup = new Popup
-        {
-            AllowsTransparency = true,
-            StaysOpen = false,
-            PlacementTarget = host,
-            Placement = PlacementMode.Bottom,
-            MinWidth = 180,
-            Child = new WpfBorder
-            {
-                Background = AppTheme.Brush(AppTheme.Surface),
-                BorderBrush = AppTheme.Brush(AppTheme.Border),
-                BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(0, 0, 6, 6),
-                Effect = new System.Windows.Media.Effects.DropShadowEffect
-                {
-                    Color = Colors.Black,
-                    BlurRadius = 12,
-                    Opacity = 0.4,
-                    ShadowDepth = 4,
-                },
-                Child = new ScrollViewer
-                {
-                    MaxHeight = 220,
-                    VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-                    Content = itemsStack,
-                },
-            },
-        };
-
-        popup.Opened += (_, _) =>
-        {
-            popup.MinWidth = host.ActualWidth > 0 ? host.ActualWidth : 180;
-            arrow.Text = "⌃";
-            host.BorderBrush = AppTheme.Brush(AppTheme.Accent);
-        };
-        popup.Closed += (_, _) =>
-        {
-            arrow.Text = "⌄";
-            host.BorderBrush = AppTheme.Brush(AppTheme.Border);
-        };
-
-        // Preenche itens no popup
-        foreach (var item in itemList)
-        {
-            var i = item;
-            var row = new WpfBorder
-            {
-                Background = Brushes.Transparent,
-                Padding = new Thickness(12, 8, 12, 8),
-                Cursor = Cursors.Hand,
-                Child = new TextBlock
-                {
-                    Text = item.ToString(),
-                    FontSize = 12,
-                    Foreground = AppTheme.Brush(AppTheme.Text),
-                },
-            };
-            row.MouseEnter += (_, _) =>
-                row.Background = AppTheme.Brush(AppTheme.Surface2);
-            row.MouseLeave += (_, _) =>
-                row.Background = Brushes.Transparent;
-            row.MouseLeftButtonUp += (_, _) =>
-            {
-                selectedTb.Text = i.ToString();
-                hiddenCombo.SelectedItem = i;
-                popup.IsOpen = false;
-            };
-            itemsStack.Children.Add(row);
-        }
-
-        host.MouseLeftButtonUp += (_, _) =>
-            popup.IsOpen = !popup.IsOpen;
-
-        // Wrapper que contém visual + hiddenCombo
-        var wrapper = new StackPanel { Orientation = Orientation.Vertical };
-        wrapper.Children.Add(host);
-        wrapper.Children.Add(hiddenCombo);
-
-        return (wrapper, hiddenCombo);
     }
 }

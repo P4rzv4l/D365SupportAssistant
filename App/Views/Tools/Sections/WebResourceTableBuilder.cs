@@ -1,9 +1,11 @@
 ﻿// =============================================================================
-//  WebResourceTableBuilder.cs — Tabela estilizada dark de Web Resources
+//  WebResourceTableBuilder.cs — Lista de Web Resources em cartões: selo do
+//  tipo, nome lógico e nome de exibição, solução e data à direita.
 // =============================================================================
 
 using D365Assistant.Core.Models.WebResource;
 using D365Assistant.Views.Theme;
+using D365Assistant.Views.Tools.Components;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -12,64 +14,21 @@ using WpfBorder = System.Windows.Controls.Border;
 
 namespace D365Assistant.Views.Tools.Sections;
 
-public sealed class WebResourceTableBuilder
+public sealed class WebResourceTableBuilder(Action<WebResource> onSelect)
 {
-    // ── Column definitions ────────────────────────────────────────────────────
-    private static readonly (string Header, double Width, bool Star)[] Columns =
-    [
-        ("Nome lógico",  2.5, true),
-        ("Display Name", 1.5, true),
-        ("Tipo",         80,  false),
-        ("Solução",      120, false),
-        ("Modificado",   130, false),
-    ];
-
-    // ── Row selection state ───────────────────────────────────────────────────
-    private WebResource? _selected;
     private readonly Dictionary<string, WpfBorder> _rowMap = [];
-
-    // ── Callbacks ─────────────────────────────────────────────────────────────
-    private readonly Action<WebResource> _onSelect;
-
-    // ── UI refs ───────────────────────────────────────────────────────────────
+    private WpfBorder? _selectedRow;
     private StackPanel? _body;
-
-    public WebResourceTableBuilder(Action<WebResource> onSelect)
-    {
-        _onSelect = onSelect;
-    }
-
-    // ── Build ─────────────────────────────────────────────────────────────────
 
     public UIElement Build()
     {
-        var root = new Grid();
-        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-
-        // Header
-        var header = BuildHeader();
-        Grid.SetRow(header, 0);
-        root.Children.Add(header);
-
-        // Body scroll
-        var sv = new ScrollViewer
+        _body = new StackPanel();
+        return new ScrollViewer
         {
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
-            Background = AppTheme.Brush(AppTheme.Bg),
+            Content = _body,
         };
-        sv.PreviewMouseWheel += (_, e) =>
-        {
-            sv.ScrollToVerticalOffset(sv.VerticalOffset - e.Delta / 3.0);
-            e.Handled = true;
-        };
-        _body = new StackPanel();
-        sv.Content = _body;
-        Grid.SetRow(sv, 1);
-        root.Children.Add(sv);
-
-        return root;
     }
 
     public void Populate(IEnumerable<WebResource> items, WebResource? keepSelected = null)
@@ -77,6 +36,7 @@ public sealed class WebResourceTableBuilder
         if (_body == null) return;
         _body.Children.Clear();
         _rowMap.Clear();
+        _selectedRow = null;
 
         foreach (var item in items)
         {
@@ -85,47 +45,9 @@ public sealed class WebResourceTableBuilder
             _body.Children.Add(row);
         }
 
-        // Restore selection highlight
         if (keepSelected != null && _rowMap.TryGetValue(keepSelected.WebResourceId, out var sel))
-        {
-            sel.Background = new SolidColorBrush(Color.FromRgb(0x16, 0x1F, 0x32));
-            sel.Tag = "selected";
-        }
+            Highlight(sel);
     }
-
-    // ── Header ────────────────────────────────────────────────────────────────
-
-    private static UIElement BuildHeader()
-    {
-        var border = new WpfBorder
-        {
-            Background = AppTheme.Brush(AppTheme.Surface),
-            BorderBrush = AppTheme.Brush(AppTheme.Border),
-            BorderThickness = new Thickness(0, 0, 0, 1),
-        };
-
-        var g = ColGrid();
-        border.Child = g;
-
-        for (int i = 0; i < Columns.Length; i++)
-        {
-            var tb = new TextBlock
-            {
-                Text = Columns[i].Header,
-                FontSize = 10,
-                FontWeight = FontWeights.SemiBold,
-                Foreground = AppTheme.Brush(AppTheme.TextSub),
-                VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(i == 0 ? 16 : 0, 9, 8, 9),
-            };
-            Grid.SetColumn(tb, i);
-            g.Children.Add(tb);
-        }
-
-        return border;
-    }
-
-    // ── Row ───────────────────────────────────────────────────────────────────
 
     private WpfBorder BuildRow(WebResource item)
     {
@@ -133,154 +55,70 @@ public sealed class WebResourceTableBuilder
         {
             Background = AppTheme.Brush(AppTheme.Surface),
             BorderBrush = AppTheme.Brush(AppTheme.Border),
-            BorderThickness = new Thickness(0, 0, 0, 1),
-            Padding = new Thickness(0, 2, 0, 2),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(14),
+            Padding = new Thickness(16, 12, 16, 12),
+            Margin = new Thickness(0, 0, 0, 8),
             Cursor = Cursors.Hand,
         };
+        row.MouseEnter += (_, _) => { if (row != _selectedRow) row.Background = AppTheme.Brush(AppTheme.RowHover); };
+        row.MouseLeave += (_, _) => { if (row != _selectedRow) row.Background = AppTheme.Brush(AppTheme.Surface); };
+        row.MouseLeftButtonUp += (_, _) => { Highlight(row); onSelect(item); };
 
-        row.MouseEnter += (_, _) =>
-        {
-            if (row.Tag is not "selected")
-                row.Background = new SolidColorBrush(Color.FromRgb(0x12, 0x18, 0x26));
-        };
-        row.MouseLeave += (_, _) =>
-        {
-            if (row.Tag is not "selected")
-                row.Background = AppTheme.Brush(AppTheme.Surface);
-        };
-        row.MouseLeftButtonUp += (_, _) => SelectRow(item, row);
-
-        var g = ColGrid();
+        var g = new Grid();
+        g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(64) });
+        g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         row.Child = g;
 
-        // Col 0: Name (monospaced + accent)
-        var nameTb = new TextBlock
-        {
-            Text = item.Name,
-            FontSize = 11,
-            FontFamily = new FontFamily("Consolas"),
-            FontWeight = FontWeights.SemiBold,
-            Foreground = AppTheme.Brush(AppTheme.Blue),
-            TextTrimming = TextTrimming.CharacterEllipsis,
-            VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(16, 10, 8, 10),
-        };
-        Grid.SetColumn(nameTb, 0);
-        g.Children.Add(nameTb);
+        var color = TypeColor(item.TypeCode);
+        g.Children.Add(Badge(item.TypeLabel, color, 52));
 
-        // Col 1: Display name
-        var displayTb = new TextBlock
-        {
-            Text = item.DisplayName,
-            FontSize = 11,
-            Foreground = AppTheme.Brush(AppTheme.TextSub),
-            TextTrimming = TextTrimming.CharacterEllipsis,
-            VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(0, 0, 8, 0),
-        };
-        Grid.SetColumn(displayTb, 1);
-        g.Children.Add(displayTb);
+        var names = new StackPanel { Margin = new Thickness(0, 0, 12, 0) };
+        names.Children.Add(new TextBlock { Text = item.Name, FontSize = 13, FontFamily = new FontFamily(ModernUi.MonoFont), FontWeight = FontWeights.SemiBold, Foreground = AppTheme.Brush(AppTheme.Text), TextTrimming = TextTrimming.CharacterEllipsis });
+        if (!string.IsNullOrWhiteSpace(item.DisplayName) && item.DisplayName != item.Name)
+            names.Children.Add(new TextBlock { Text = item.DisplayName, FontSize = 12, Foreground = AppTheme.Brush(AppTheme.TextSub), TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 4, 0, 0) });
+        Grid.SetColumn(names, 1);
+        g.Children.Add(names);
 
-        // Col 2: Type badge
-        var (typeFg, typeBg) = TypeColors(item.TypeCode);
-        var typeBadge = new WpfBorder
-        {
-            Background = new SolidColorBrush(typeBg),
-            BorderBrush = new SolidColorBrush(Color.FromArgb(0x44, typeFg.R, typeFg.G, typeFg.B)),
-            BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(8),
-            Padding = new Thickness(7, 3, 7, 3),
-            VerticalAlignment = VerticalAlignment.Center,
-            HorizontalAlignment = HorizontalAlignment.Left,
-            Child = new TextBlock
-            {
-                Text = item.TypeLabel,
-                FontSize = 10,
-                FontWeight = FontWeights.SemiBold,
-                Foreground = new SolidColorBrush(typeFg),
-            },
-        };
-        Grid.SetColumn(typeBadge, 2);
-        g.Children.Add(typeBadge);
-
-        // Col 3: Managed badge
-        var (mgFg, mgBg, mgLabel) = item.IsManaged
-            ? (AppTheme.TextSub, Color.FromRgb(0x1E, 0x2A, 0x38), "Gerenciado")
-            : (Color.FromRgb(0x86, 0xEF, 0xAC), Color.FromRgb(0x0A, 0x20, 0x10), "Não gerenciado");
-
-        var mgBadge = new WpfBorder
-        {
-            Background = new SolidColorBrush(mgBg),
-            BorderBrush = new SolidColorBrush(Color.FromArgb(0x33, mgFg.R, mgFg.G, mgFg.B)),
-            BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(8),
-            Padding = new Thickness(7, 3, 7, 3),
-            VerticalAlignment = VerticalAlignment.Center,
-            HorizontalAlignment = HorizontalAlignment.Left,
-            Margin = new Thickness(0, 0, 8, 0),
-            Child = new TextBlock
-            {
-                Text = mgLabel,
-                FontSize = 10,
-                FontWeight = FontWeights.SemiBold,
-                Foreground = new SolidColorBrush(mgFg),
-            },
-        };
-        Grid.SetColumn(mgBadge, 3);
-        g.Children.Add(mgBadge);
-
-        // Col 4: Modified date
-        var dateTb = new TextBlock
-        {
-            Text = item.ModifiedOnFormatted,
-            FontSize = 10.5,
-            Foreground = AppTheme.Brush(AppTheme.TextSub),
-            VerticalAlignment = VerticalAlignment.Center,
-        };
-        Grid.SetColumn(dateTb, 4);
-        g.Children.Add(dateTb);
-
+        var right = new StackPanel { HorizontalAlignment = HorizontalAlignment.Right };
+        right.Children.Add(Badge(item.IsManaged ? "Gerenciado" : "Não gerenciado", item.IsManaged ? AppTheme.TextSub : AppTheme.Green, 0, HorizontalAlignment.Right));
+        right.Children.Add(new TextBlock { Text = item.ModifiedOnFormatted, FontSize = 11.5, Foreground = AppTheme.Brush(AppTheme.TextMuted), HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 6, 0, 0) });
+        Grid.SetColumn(right, 2);
+        g.Children.Add(right);
         return row;
     }
 
-    // ── Selection ─────────────────────────────────────────────────────────────
-
-    private void SelectRow(WebResource item, WpfBorder row)
+    private void Highlight(WpfBorder row)
     {
-        foreach (var (_, r) in _rowMap)
+        if (_selectedRow is not null)
         {
-            r.Background = AppTheme.Brush(AppTheme.Surface);
-            r.Tag = null;
+            _selectedRow.Background = AppTheme.Brush(AppTheme.Surface);
+            _selectedRow.BorderBrush = AppTheme.Brush(AppTheme.Border);
         }
-
-        _selected = item;
-        row.Background = new SolidColorBrush(Color.FromRgb(0x16, 0x1F, 0x32));
-        row.Tag = "selected";
-
-        _onSelect(item);
+        _selectedRow = row;
+        row.Background = AppTheme.Brush(AppTheme.RowSelected);
+        row.BorderBrush = AppTheme.Brush(AppTheme.Accent);
     }
 
-    // ── Helpers ───────────────────────────────────────────────────────────────
-
-    private static Grid ColGrid()
+    private static WpfBorder Badge(string text, Color color, double minWidth, HorizontalAlignment align = HorizontalAlignment.Left) => new()
     {
-        var g = new Grid();
-        foreach (var (_, w, star) in Columns)
-            g.ColumnDefinitions.Add(new ColumnDefinition
-            {
-                Width = star
-                    ? new GridLength(w, GridUnitType.Star)
-                    : new GridLength(w),
-            });
-        return g;
-    }
+        Background = AppTheme.AlphaBrush(color, 0x33),
+        CornerRadius = new CornerRadius(8),
+        Padding = new Thickness(8, 3, 8, 3),
+        MinWidth = minWidth,
+        VerticalAlignment = VerticalAlignment.Top,
+        HorizontalAlignment = align,
+        Margin = new Thickness(0, 1, 0, 0),
+        Child = new TextBlock { Text = text, FontSize = 11, FontWeight = FontWeights.SemiBold, Foreground = new SolidColorBrush(color), HorizontalAlignment = HorizontalAlignment.Center },
+    };
 
-    private static (Color fg, Color bg) TypeColors(int code) => code switch
+    private static Color TypeColor(int code) => code switch
     {
-        1 => (AppTheme.Blue, Color.FromRgb(0x0C, 0x1F, 0x3A)),
-        2 => (AppTheme.Purple, Color.FromRgb(0x1E, 0x12, 0x45)),
-        3 => (AppTheme.Yellow, Color.FromRgb(0x3B, 0x2A, 0x00)),
-        11 => (Color.FromRgb(0x6E, 0xE7, 0xB7), Color.FromRgb(0x0A, 0x1F, 0x14)),
-        _ => (AppTheme.TextSub, AppTheme.Surface2),
+        1 => AppTheme.Blue,
+        2 => AppTheme.Purple,
+        3 => AppTheme.Yellow,
+        11 => AppTheme.Green,
+        _ => AppTheme.TextSub,
     };
 }

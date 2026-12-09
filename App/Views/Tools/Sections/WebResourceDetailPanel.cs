@@ -49,7 +49,9 @@ public sealed class WebResourceDetailPanel
             Width = 340,
             Background = AppTheme.Brush(AppTheme.Surface),
             BorderBrush = AppTheme.Brush(AppTheme.Border),
-            BorderThickness = new Thickness(1, 0, 0, 0),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(16),
+            Padding = new Thickness(4),
             Visibility = Visibility.Collapsed,
             Child = scroll,
         };

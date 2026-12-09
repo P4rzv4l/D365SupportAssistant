@@ -33,7 +33,10 @@ public sealed class FlowDetailPanel
             Width = 340,
             Background = AppTheme.Brush(AppTheme.Surface),
             BorderBrush = AppTheme.Brush(AppTheme.Border),
-            BorderThickness = new Thickness(1, 0, 0, 0),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(16),
+            Padding = new Thickness(4),
+            Margin = new Thickness(14, 0, 0, 0),
             Visibility = Visibility.Collapsed,
             Child = new ScrollViewer
             {
