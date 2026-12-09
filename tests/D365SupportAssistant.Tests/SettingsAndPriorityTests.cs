@@ -66,3 +66,47 @@ public class PriorityOrderTests
         Assert.Equal(new int?[] { PriorityOrder.Urgent, PriorityOrder.High, PriorityOrder.Normal, PriorityOrder.Low, null }, ordered);
     }
 }
+
+public class SettingsRobustnessTests
+{
+    [Fact]
+    public void Config_do_usuario_corrompida_nao_impede_o_app_de_abrir()
+    {
+        using var db = new TestDb();
+        var userFile = Path.Combine(db.Dir, "appsettings.user.json");
+        File.WriteAllText(userFile, "{ isto não é json");
+
+        var loaded = SettingsStore.Load(db.Dir, userFile);
+
+        Assert.False(loaded.Monitoring.Enabled);
+        Assert.False(File.Exists(userFile));
+        Assert.Single(Directory.GetFiles(db.Dir, "appsettings.user.json.corrompido-*"));
+    }
+
+    [Fact]
+    public void Migracao_de_quem_ja_monitorava_mantem_o_monitoramento_ligado()
+    {
+        using var db = new TestDb();
+        var userFile = Path.Combine(db.Dir, "appsettings.user.json");
+        var legacy = new AppSettings();
+        legacy.Dataverse.Url = "https://org.crm.dynamics.com";
+        legacy.Dataverse.UserId = Guid.NewGuid().ToString();
+
+        SettingsStore.MigrateIfNeeded(legacy, userFile);
+
+        Assert.True(SettingsStore.Load(db.Dir, userFile).Monitoring.Enabled);
+    }
+}
+
+public class ExternalAuthTenantTests
+{
+    [Theory]
+    [InlineData("authorization_uri=\"https://login.microsoftonline.com/9471ca37-0000-4649-96e8-3d5f46209045/oauth2/authorize\", resource_id=\"https://org.crm.dynamics.com/\"", "9471ca37-0000-4649-96e8-3d5f46209045")]
+    [InlineData("authorization_uri=https://login.microsoftonline.com/11111111-2222-3333-4444-555555555555/oauth2/authorize", "11111111-2222-3333-4444-555555555555")]
+    [InlineData("realm=\"\"", null)]
+    [InlineData(null, null)]
+    public void Extrai_o_tenant_do_header_WWW_Authenticate(string? header, string? expected)
+    {
+        Assert.Equal(expected, D365Assistant.Core.Services.ExternalAuthService.ParseTenantId(header));
+    }
+}

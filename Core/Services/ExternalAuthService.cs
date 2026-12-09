@@ -9,6 +9,7 @@
 
 using Microsoft.Identity.Client;
 using Serilog;
+using System.Net.Http;
 
 namespace D365Assistant.Core.Services;
 
@@ -75,13 +76,20 @@ public sealed class ExternalAuthService : IExternalAuthService
             //    silenciosa funciona entre ambientes e entre execuções do app.
             var pca = await GetPublicClientAsync();
 
-            // 3. Tenta silent com cada conta em cache (ambientes podem ser de tenants diferentes)
+            // 3. Descobre o tenant dono do ambiente. Com autoridade "common", uma conta do
+            //    tenant A conseguiria um token emitido por A para o ambiente B (que responde 401);
+            //    pedindo o token no tenant certo, contas convidadas também funcionam.
+            var tenantId = await GetTenantIdAsync(key, ct);
+
+            // 4. Tenta silent com cada conta em cache
             var scopes = BuildScopes(environmentUrl);
             foreach (var account in await pca.GetAccountsAsync())
             {
                 try
                 {
-                    var silent = await pca.AcquireTokenSilent(scopes, account).ExecuteAsync(ct);
+                    var builder = pca.AcquireTokenSilent(scopes, account);
+                    if (tenantId is not null) builder = builder.WithTenantId(tenantId);
+                    var silent = await builder.ExecuteAsync(ct);
                     _cache[key] = silent;
                     Log.Debug("[ExternalAuth] Token silent para {Url}", key);
                     return silent;
@@ -93,8 +101,8 @@ public sealed class ExternalAuthService : IExternalAuthService
             }
             Log.Debug("[ExternalAuth] Silent falhou, tentando Device Code para {Url}", key);
 
-            // 4. Device Code Flow
-            var result = await AcquireViaDeviceCodeAsync(pca, environmentUrl, ct);
+            // 5. Device Code Flow
+            var result = await AcquireViaDeviceCodeAsync(pca, environmentUrl, tenantId, ct);
             _cache[key] = result;
             return result;
         }
@@ -107,11 +115,12 @@ public sealed class ExternalAuthService : IExternalAuthService
     private async Task<AuthenticationResult> AcquireViaDeviceCodeAsync(
         IPublicClientApplication pca,
         string environmentUrl,
+        string? tenantId,
         CancellationToken ct)
     {
         var scopes = BuildScopes(environmentUrl);
 
-        var result = await pca.AcquireTokenWithDeviceCode(scopes, deviceCode =>
+        var builder = pca.AcquireTokenWithDeviceCode(scopes, deviceCode =>
         {
             Log.Information("[ExternalAuth] Device Code para {Url}: {Code} → {Url2}",
                 environmentUrl, deviceCode.UserCode, deviceCode.VerificationUrl);
@@ -132,7 +141,9 @@ public sealed class ExternalAuthService : IExternalAuthService
             catch { /* ignora — usuário abre manualmente */ }
 
             return Task.CompletedTask;
-        }).ExecuteAsync(ct);
+        });
+        if (tenantId is not null) builder = builder.WithTenantId(tenantId);
+        var result = await builder.ExecuteAsync(ct);
 
         Log.Information("[ExternalAuth] Token obtido via Device Code para {Url}", environmentUrl);
         return result;
@@ -141,6 +152,46 @@ public sealed class ExternalAuthService : IExternalAuthService
     // ══════════════════════════════════════════════════════════════════════════
     //  HELPERS
     // ══════════════════════════════════════════════════════════════════════════
+
+    // ── Descoberta do tenant do ambiente ──────────────────────────────────────
+    //  Um GET sem token na Web API responde 401 com
+    //  WWW-Authenticate: Bearer authorization_uri=https://login.microsoftonline.com/{tenant}/oauth2/authorize
+    private static readonly HttpClient Discovery = new() { Timeout = TimeSpan.FromSeconds(15) };
+    private readonly Dictionary<string, string?> _tenants = new();
+
+    private async Task<string?> GetTenantIdAsync(string envKey, CancellationToken ct)
+    {
+        if (_tenants.TryGetValue(envKey, out var known)) return known;
+
+        string? tenant = null;
+        try
+        {
+            using var resp = await Discovery.GetAsync($"{envKey}/api/data/v9.2/", ct);
+            foreach (var header in resp.Headers.WwwAuthenticate)
+            {
+                tenant = ParseTenantId(header.Parameter);
+                if (tenant is not null) break;
+            }
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            Log.Debug("[ExternalAuth] Não foi possível descobrir o tenant de {Url}: {Error}", envKey, ex.Message);
+        }
+
+        _tenants[envKey] = tenant;
+        return tenant;
+    }
+
+    /// <summary>Extrai o tenant (GUID) do authorization_uri do header WWW-Authenticate.</summary>
+    public static string? ParseTenantId(string? wwwAuthenticateParameter)
+    {
+        if (string.IsNullOrEmpty(wwwAuthenticateParameter)) return null;
+        var m = System.Text.RegularExpressions.Regex.Match(
+            wwwAuthenticateParameter,
+            @"authorization_uri=""?https://[^/""]+/([0-9a-fA-F-]{36})/",
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        return m.Success ? m.Groups[1].Value : null;
+    }
 
     private IPublicClientApplication? _pca;
 

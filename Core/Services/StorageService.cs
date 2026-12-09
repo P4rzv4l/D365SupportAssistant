@@ -156,7 +156,7 @@ public class StorageService : IDisposable
 
     public HashSet<string> FindNewIncidentIds(IEnumerable<Incident> incidents)
     {
-        var incoming = incidents.Select(i => i.IncidentId).ToHashSet();
+        var incoming = incidents.Select(i => i.IncidentId).Distinct().ToList();
         if (incoming.Count == 0) return [];
 
         lock (_lock)
@@ -166,7 +166,7 @@ public class StorageService : IDisposable
             using var cmd = conn.CreateCommand();
             cmd.CommandText = $"SELECT incident_id FROM incidents WHERE incident_id IN ({ph})";
             for (int i = 0; i < incoming.Count; i++)
-                cmd.Parameters.AddWithValue($"@id{i}", incoming.ElementAt(i));
+                cmd.Parameters.AddWithValue($"@id{i}", incoming[i]);
 
             var known = new HashSet<string>();
             using var r = cmd.ExecuteReader();

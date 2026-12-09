@@ -168,7 +168,7 @@ public class DataverseService : IDataverseService
                     $"Dataverse {status}: {body[..Math.Min(300, body.Length)]}");
             }
 
-            var delay = response.Headers.RetryAfter?.Delta ?? TimeSpan.FromSeconds(Math.Pow(2, attempt));
+            var delay = TimeSpan.FromSeconds(Math.Min(60, (response.Headers.RetryAfter?.Delta ?? TimeSpan.FromSeconds(Math.Pow(2, attempt))).TotalSeconds));
             Log.Warning("Dataverse {Status} — aguardando {Delay}s antes de tentar novamente...",
                 response.StatusCode, delay.TotalSeconds);
             response.Dispose();

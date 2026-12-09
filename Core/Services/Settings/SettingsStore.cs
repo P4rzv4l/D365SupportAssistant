@@ -16,16 +16,32 @@ public static class SettingsStore
 
     public static AppSettings Load(string installDir, string userFile)
     {
-        var config = new ConfigurationBuilder()
-            .AddJsonFile(Path.Combine(installDir, "appsettings.json"), optional: true, reloadOnChange: false)
-            .AddJsonFile(userFile, optional: true, reloadOnChange: false)
-            .Build();
+        IConfigurationRoot config;
+        try
+        {
+            config = Build(installDir, userFile);
+        }
+        catch (Exception ex) when (ex is InvalidDataException or FormatException or JsonException)
+        {
+            // Arquivo do usuário corrompido: guarda uma cópia e abre com os padrões,
+            // em vez de impedir o app de iniciar.
+            Serilog.Log.Error(ex, "Configuração do usuário inválida; usando padrões.");
+            if (File.Exists(userFile))
+                File.Move(userFile, userFile + $".corrompido-{DateTime.Now:yyyyMMddHHmmss}", overwrite: true);
+            config = Build(installDir, userFile);
+        }
 
         var settings = config.Get<AppSettings>() ?? new AppSettings();
         settings.Notifications.TeamsWebhookUrl = SecretProtector.Unprotect(settings.Notifications.TeamsWebhookUrl);
         settings.AI.GeminiApiKey = SecretProtector.Unprotect(settings.AI.GeminiApiKey);
         return settings;
     }
+
+    private static IConfigurationRoot Build(string installDir, string userFile) =>
+        new ConfigurationBuilder()
+            .AddJsonFile(Path.Combine(installDir, "appsettings.json"), optional: true, reloadOnChange: false)
+            .AddJsonFile(userFile, optional: true, reloadOnChange: false)
+            .Build();
 
     /// <summary>Grava as configurações do usuário, cifrando os segredos. Escrita atômica.</summary>
     public static void Save(AppSettings settings, string userFile)
@@ -56,6 +72,11 @@ public static class SettingsStore
             !string.IsNullOrWhiteSpace(loaded.Notifications.TeamsWebhookUrl) ||
             !string.IsNullOrWhiteSpace(loaded.AI.GeminiApiKey);
         if (!hasLegacyValues) return false;
+
+        // Quem vinha de uma versão antiga com CRM configurado continua monitorando
+        // (a opção não existia; antes o monitoramento era sempre ligado).
+        if (loaded.Dataverse.IsConfigured && !string.IsNullOrWhiteSpace(loaded.Dataverse.UserId))
+            loaded.Monitoring.Enabled = true;
 
         Save(loaded, userFile);
         return true;

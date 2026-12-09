@@ -60,7 +60,10 @@ public partial class DependencySearchViewModel : ObservableObject
         try
         {
             var progress = new Progress<string>(msg => StatusText = msg);
-            var hits = await _service.SearchAsync(EnvironmentUrl, SearchTerm, SelectedScopes, progress, _cts.Token);
+            // Fora da UI thread: parse de metadados/XAML grandes travaria a tela.
+            // O Progress foi criado na UI thread, então as mensagens voltam para ela.
+            var (env, term, scopes, token) = (EnvironmentUrl, SearchTerm, SelectedScopes, _cts.Token);
+            var hits = await Task.Run(() => _service.SearchAsync(env, term, scopes, progress, token), token);
             foreach (var h in hits.OrderBy(h => h.Kind).ThenBy(h => h.Name))
                 Results.Add(h);
             StatusText = hits.Count == 0

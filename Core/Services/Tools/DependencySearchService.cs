@@ -217,7 +217,7 @@ public sealed class DependencySearchService
             var transient = resp.StatusCode == HttpStatusCode.TooManyRequests || (int)resp.StatusCode >= 500;
             if (transient && attempt <= MaxRetries)
             {
-                var delay = resp.Headers.RetryAfter?.Delta ?? TimeSpan.FromSeconds(Math.Pow(2, attempt));
+                var delay = TimeSpan.FromSeconds(Math.Min(60, (resp.Headers.RetryAfter?.Delta ?? TimeSpan.FromSeconds(Math.Pow(2, attempt))).TotalSeconds));
                 Log.Warning("[DependencySearch] {Status}, nova tentativa em {Delay}s", (int)resp.StatusCode, delay.TotalSeconds);
                 await Task.Delay(delay, ct);
                 continue;
