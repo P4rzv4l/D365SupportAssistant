@@ -154,6 +154,12 @@
                         </Button>
 
                         <TextBlock Text="FERRAMENTAS" Style="{StaticResource NavGroup}"/>
+                        <Button Tag="Tool:BulkUpdate" Style="{StaticResource SidebarBtn}" Click="NavBtn_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE762;" Style="{StaticResource NavIcon}"/>
+                                <TextBlock Text="Edição em massa"/>
+                            </StackPanel>
+                        </Button>
                         <Button Tag="Tool:WebResources" Style="{StaticResource SidebarBtn}" Click="NavBtn_Click">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="&#xE943;" Style="{StaticResource NavIcon}"/>

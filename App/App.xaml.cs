@@ -127,6 +127,8 @@ public partial class App : Application
                 services.AddSingleton<UserAccessViewModel>();
                 services.AddTransient<D365Assistant.Core.Services.Tools.ConsentTopicService>();
                 services.AddTransient<D365Assistant.Views.Tools.Sections.ConsentTopicsPanelBuilder>();
+                services.AddTransient<D365Assistant.Core.Services.Tools.BulkUpdateService>();
+                services.AddTransient<D365Assistant.Views.Tools.Sections.BulkUpdatePanelBuilder>();
 
                 // Janela principal
                 services.AddSingleton<MainWindow>();

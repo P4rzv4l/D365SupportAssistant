@@ -31,7 +31,8 @@ public partial class ToolsView : Page
         DependencySearchViewModel dependencyVm,
         SlaViewModel slaVm,
         UserAccessViewModel userAccessVm,
-        ConsentTopicsPanelBuilder topicsPanel)
+        ConsentTopicsPanelBuilder topicsPanel,
+        BulkUpdatePanelBuilder bulkPanel)
     {
         DataContext = vm;
         Title = "Ferramentas";
@@ -43,6 +44,7 @@ public partial class ToolsView : Page
         AddTool("Sla", new SlaPanelBuilder(slaVm).Build());
         AddTool("UserAccess", new UserAccessPanelBuilder(userAccessVm).Build());
         AddTool("ConsentTopics", topicsPanel.Build());
+        AddTool("BulkUpdate", bulkPanel.Build());
         AddTool("Duplicates", DuplicatesPanel.Build());
         AddTool("CompareFiles", CompareFilesPanel.Build());
         AddTool("Converter", ConverterPanel.Build());
