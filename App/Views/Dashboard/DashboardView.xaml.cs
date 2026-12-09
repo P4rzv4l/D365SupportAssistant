@@ -25,6 +25,7 @@ using D365Assistant.Views.Dashboard.Components;
 using D365Assistant.Views.Dashboard.Helpers;
 using D365Assistant.Views.Dashboard.Sections;
 using D365Assistant.Views.Theme;
+using D365Assistant.Views.Tools.Components;
 using Microsoft.Extensions.DependencyInjection;
 using System.Collections.Specialized;
 using System.ComponentModel;
@@ -62,7 +63,7 @@ public partial class DashboardView : Page
     private readonly Dictionary<string, Border> _rowMap = [];
 
     // ── Tab / pagination state ────────────────────────────────────────────────
-    private readonly Dictionary<string, Button> _tabBtns = [];
+
     private string _activeTab = TabLabels.All;
     private int _page = 1;
 
@@ -132,67 +133,39 @@ public partial class DashboardView : Page
 
     private UIElement BuildRoot()
     {
-        var root = new Grid { Background = AppTheme.Brush(AppTheme.Bg) };
-        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        // Topo: busca + atualizar; chips de aba, status e prioridade; tabela num painel arredondado.
+        var top = new StackPanel { Margin = new Thickness(0, 0, 0, 14) };
+        top.Children.Add(BuildCommandBar());
+        top.Children.Add(BuildChips());
 
-        AddRow(root, BuildTopBar(), 0);
-        AddRow(root, BuildTabs(), 1);
-        AddRow(root, BuildContent(), 2);
+        var root = new DockPanel { Margin = new Thickness(32, 12, 32, 24) };
+        DockPanel.SetDock(top, Dock.Top);
+        root.Children.Add(top);
 
+        var grid = new Grid();
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        AddCol(grid, BuildTableArea(), 0);
+        AddCol(grid, BuildDetailPanel(), 1);
+        root.Children.Add(grid);
         return root;
     }
 
-    // ── Top bar ───────────────────────────────────────────────────────────────
-
-    private UIElement BuildTopBar()
+    private UIElement BuildCommandBar()
     {
-        var bar = SurfaceBar(bottomBorder: true, padding: new Thickness(24, 14, 24, 14));
-        var g = new Grid();
-        g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        bar.Child = g;
+        var box = ModernUi.Borderless(null, "Buscar por número, assunto ou cliente", 16);
+        _searchBox = box;
+        box.TextChanged += (_, _) => { _vm.SearchText = box.Text; _page = 1; };
 
-        var left = BuildTopBarLeft();
-        var right = BuildTopBarRight();
+        _lastUpdTb = ModernUi.Hint(_vm.LastUpdated);
+        _lastUpdTb.VerticalAlignment = VerticalAlignment.Center;
+        _lastUpdTb.Margin = new Thickness(0, 0, 12, 0);
 
-        AddCol(g, left, 0);
-        AddCol(g, right, 1);
-
-        return bar;
-    }
-
-    private UIElement BuildTopBarLeft()
-    {
-        // O título da página fica na trilha da janela principal.
-        return new StackPanel();
-    }
-
-    private UIElement BuildTopBarRight()
-    {
-        var right = new StackPanel
-        {
-            Orientation = Orientation.Horizontal,
-            VerticalAlignment = VerticalAlignment.Center,
-        };
-
-        _lastUpdTb = new TextBlock
-        {
-            FontSize = 10,
-            Foreground = AppTheme.Brush(AppTheme.TextSub),
-            VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(0, 0, 16, 0),
-            Text = _vm.LastUpdated,
-        };
-        right.Children.Add(_lastUpdTb);
-
-        var btnRefresh = UiFactory.OutlineButton("↻  Atualizar");
-        btnRefresh.Click += (_, _) =>
+        var refresh = ModernUi.RoundButton("", "Atualizar chamados", AppTheme.Surface3);
+        refresh.Click += (_, _) =>
             App.Services.GetRequiredService<MainViewModel>().RefreshCommand.Execute(null);
-        right.Children.Add(btnRefresh);
 
-        return right;
+        return ModernUi.CommandBar("", box, ModernUi.Row(0, _lastUpdTb, refresh));
     }
 
     private void SyncLastUpdated()
@@ -200,24 +173,53 @@ public partial class DashboardView : Page
         if (_lastUpdTb != null) _lastUpdTb.Text = _vm.LastUpdated;
     }
 
-    // ── Tabs ──────────────────────────────────────────────────────────────────
-
-    private UIElement BuildTabs()
+    private UIElement BuildChips()
     {
-        var bar = SurfaceBar(bottomBorder: true, padding: new Thickness(20, 0, 20, 0));
-        var tabs = new StackPanel { Orientation = Orientation.Horizontal };
-        bar.Child = tabs;
+        var stack = new StackPanel { Margin = new Thickness(6, 12, 0, 0) };
 
-        foreach (var label in TabLabels.All_Tabs)
+        // Linha 1: abas + ordenação
+        var row1 = new DockPanel();
+        var sort = new ComboBox
         {
-            var btn = BuildTabButton(label);
-            btn.Click += (_, _) => ActivateTab(label);
-            _tabBtns[label] = btn;
-            tabs.Children.Add(btn);
-        }
+            ItemsSource = new[]
+            {
+                "Data de Abertura (Mais recente)", "Data de Abertura (Mais antiga)",
+                "Status", "Prioridade", "Cliente", "Tempo parado",
+            },
+            SelectedIndex = 0,
+            Width = 230,
+            FontSize = 12.5,
+            VerticalAlignment = VerticalAlignment.Top,
+        };
+        sort.SelectionChanged += (_, _) => { _page = 1; RenderTable(); };
+        _getSort = () => sort.SelectedItem as string;
+        DockPanel.SetDock(sort, Dock.Right);
+        row1.Children.Add(sort);
+        row1.Children.Add(ModernUi.ChipGroup(TabLabels.All_Tabs, 0, i => ActivateTab(TabLabels.All_Tabs[i])));
+        stack.Children.Add(row1);
 
-        HighlightTab(TabLabels.All);
-        return bar;
+        // Linha 2: status + prioridade + limpar
+        string[] statuses = ["Todos", "Em Atendimento", "Aguardando Fila", "Aguard. Cliente", "Impeditivo", "Resolvido", "Cancelado"];
+        string[] pris = ["Todas", "Urgente", "Alto", "Normal", "Baixa"];
+        var row2 = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
+        var stChips = new WrapPanel { Margin = new Thickness(0, 0, 14, 0) };
+        var priChips = new WrapPanel { Margin = new Thickness(0, 0, 14, 0) };
+
+        void PickStatus(int i) { _vm.StatusFilter = statuses[i]; _page = 1; RenderTable(); }
+        void PickPri(int i) { _vm.PriFilter = i == 0 ? "Todos" : pris[i]; _page = 1; RenderTable(); }
+        _setStatusFilter = v => ModernUi.ChipGroup(statuses, Math.Max(0, Array.IndexOf(statuses, v)), PickStatus, stChips);
+        _setPriFilter = v => ModernUi.ChipGroup(pris, Math.Max(0, Array.IndexOf(pris, v)), PickPri, priChips);
+        _setStatusFilter("Todos");
+        _setPriFilter("Todas");
+
+        var clear = ModernUi.Secondary("Limpar filtros", "");
+        clear.Click += (_, _) => ClearFilters();
+
+        row2.Children.Add(stChips);
+        row2.Children.Add(priChips);
+        row2.Children.Add(clear);
+        stack.Children.Add(row2);
+        return stack;
     }
 
     private void ActivateTab(string label)
@@ -225,217 +227,7 @@ public partial class DashboardView : Page
         _activeTab = label;
         _vm.ActiveTab = label;
         _page = 1;
-        HighlightTab(label);
         RenderTable();
-    }
-
-    private static Button BuildTabButton(string label) => new()
-    {
-        Content = label,
-        FontSize = 12,
-        Background = Brushes.Transparent,
-        Foreground = AppTheme.Brush(AppTheme.TextSub),
-        BorderThickness = new Thickness(0, 0, 0, 2),
-        BorderBrush = Brushes.Transparent,
-        Cursor = Cursors.Hand,
-        Padding = new Thickness(4, 12, 4, 12),
-        Margin = new Thickness(0, 0, 20, 0),
-    };
-
-    private void HighlightTab(string active)
-    {
-        foreach (var (name, btn) in _tabBtns)
-        {
-            var isActive = name == active;
-            btn.Foreground = isActive
-                ? AppTheme.Brush(AppTheme.Accent)
-                : AppTheme.Brush(AppTheme.TextSub);
-            btn.BorderBrush = isActive
-                ? AppTheme.Brush(AppTheme.Accent)
-                : Brushes.Transparent;
-        }
-    }
-
-    // ── Content ───────────────────────────────────────────────────────────────
-
-    private UIElement BuildContent()
-    {
-        var grid = new Grid();
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(200) });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-
-        AddCol(grid, BuildFilters(), 0);
-        AddCol(grid, BuildTableArea(), 1);
-        AddCol(grid, BuildDetailPanel(), 2);
-
-        return grid;
-    }
-
-    // ── Filters ───────────────────────────────────────────────────────────────
-
-    private UIElement BuildFilters()
-    {
-        var sidebar = new Border
-        {
-            Background = AppTheme.Brush(AppTheme.Surface),
-            BorderBrush = AppTheme.Brush(AppTheme.Border),
-            BorderThickness = new Thickness(0, 0, 1, 0),
-        };
-        var sv = new ScrollViewer
-        {
-            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-            Padding = new Thickness(14, 16, 14, 16),
-        };
-        sidebar.Child = sv;
-        sv.Content = BuildFilterStack();
-        return sidebar;
-    }
-
-    private StackPanel BuildFilterStack()
-    {
-        var stack = new StackPanel();
-
-        stack.Children.Add(BuildFilterHeader());
-        stack.Children.Add(BuildSearchBox());
-
-        // Status filter
-        stack.Children.Add(UiFactory.FilterLabel("Status"));
-        var (stHost, _, setStVal, setStItems) = UiFactory.Dropdown(val =>
-        {
-            _vm.StatusFilter = val == "Todos" ? "Todos" : val;
-            _page = 1;
-            RenderTable();
-        });
-        setStItems(["Todos", "Em Atendimento", "Aguardando Fila",
-                    "Aguard. Cliente", "Impeditivo", "Resolvido", "Cancelado"]);
-        _setStatusFilter = setStVal;
-        stHost.Margin = new Thickness(0, 0, 0, 14);
-        stack.Children.Add(stHost);
-
-        // Priority filter
-        stack.Children.Add(UiFactory.FilterLabel("Prioridade"));
-        var (priHost, _, setPriVal, setPriItems) = UiFactory.Dropdown(val =>
-        {
-            _vm.PriFilter = val == "Todas" ? "Todos" : val;
-            _page = 1;
-            RenderTable();
-        });
-        setPriItems(["Todas", "Urgente", "Alto", "Normal", "Baixa"]);
-        _setPriFilter = setPriVal;
-        priHost.Margin = new Thickness(0, 0, 0, 14);
-        stack.Children.Add(priHost);
-
-        stack.Children.Add(UiFactory.HorizontalDivider());
-        stack.Children.Add(BuildSavedFilters());
-
-        return stack;
-    }
-
-    private UIElement BuildFilterHeader()
-    {
-        var g = new Grid { Margin = new Thickness(0, 0, 0, 14) };
-        g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-
-        g.Children.Add(new TextBlock
-        {
-            Text = "Filtros",
-            FontSize = 13,
-            FontWeight = FontWeights.SemiBold,
-            Foreground = AppTheme.Brush(AppTheme.Text),
-        });
-
-        var btnClear = UiFactory.GhostButton("Limpar");
-        btnClear.Click += (_, _) => ClearFilters();
-        Grid.SetColumn(btnClear, 1);
-        g.Children.Add(btnClear);
-
-        return g;
-    }
-
-    private UIElement BuildSearchBox()
-    {
-        var border = new Border
-        {
-            Background = AppTheme.Brush(AppTheme.Bg),
-            BorderBrush = AppTheme.Brush(AppTheme.Border),
-            BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(10),
-            Padding = new Thickness(8, 0, 8, 0),
-            Height = 32,
-            Margin = new Thickness(0, 0, 0, 14),
-        };
-        var row = new StackPanel
-        {
-            Orientation = Orientation.Horizontal,
-            VerticalAlignment = VerticalAlignment.Center,
-        };
-        row.Children.Add(new TextBlock
-        {
-            Text = "⌕",
-            FontSize = 12,
-            Foreground = AppTheme.Brush(AppTheme.TextSub),
-            Margin = new Thickness(0, 0, 5, 0),
-        });
-
-        var box = new TextBox
-        {
-            Background = Brushes.Transparent,
-            BorderThickness = new Thickness(0),
-            Foreground = AppTheme.Brush(AppTheme.Text),
-            FontSize = 11,
-            Width = 130,
-        };
-        _searchBox = box;
-        box.TextChanged += (_, _) => { _vm.SearchText = box.Text; _page = 1; };
-        row.Children.Add(box);
-
-        border.Child = row;
-        return border;
-    }
-
-    private UIElement BuildSavedFilters()
-    {
-        var stack = new StackPanel();
-        stack.Children.Add(new TextBlock
-        {
-            Text = "FILTROS SALVOS",
-            FontSize = 9,
-            FontWeight = FontWeights.Bold,
-            Foreground = AppTheme.Brush(AppTheme.Border),
-            Margin = new Thickness(0, 0, 0, 8),
-        });
-
-        var savedFilters = new (string Label, Action Action)[]
-        {
-            ("Meus chamados abertos",  () => { _vm.StatusFilter = "Em Atendimento"; RenderTable(); }),
-            ("Chamados críticos",      () => { _vm.PriFilter = "Urgente"; RenderTable(); }),
-            ("Aguardando retorno",     () => { _vm.StatusFilter = "Aguard. Cliente"; RenderTable(); }),
-            ("Em atendimento hoje",    () => { _vm.StatusFilter = "Em Atendimento"; RenderTable(); }),
-        };
-
-        foreach (var (label, action) in savedFilters)
-        {
-            var act = action;
-            var btn = new Button
-            {
-                Content = label,
-                FontSize = 11,
-                HorizontalContentAlignment = HorizontalAlignment.Left,
-                Background = Brushes.Transparent,
-                Foreground = AppTheme.Brush(AppTheme.TextSub),
-                BorderThickness = new Thickness(0),
-                Cursor = Cursors.Hand,
-                Padding = new Thickness(0, 6, 0, 6),
-            };
-            btn.MouseEnter += (_, _) => btn.Foreground = AppTheme.Brush(AppTheme.Accent);
-            btn.MouseLeave += (_, _) => btn.Foreground = AppTheme.Brush(AppTheme.TextSub);
-            btn.Click += (_, _) => act();
-            stack.Children.Add(btn);
-        }
-
-        return stack;
     }
 
     private void ClearFilters()
@@ -454,94 +246,29 @@ public partial class DashboardView : Page
 
     private UIElement BuildTableArea()
     {
-        var root = new Grid();
-        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        var table = new DockPanel();
+        var headers = BuildColumnHeaders();
+        DockPanel.SetDock(headers, Dock.Top);
+        table.Children.Add(headers);
+        table.Children.Add(BuildTableBodyScroll());
+        var panel = ModernUi.Panel(table, 0);
+        panel.ClipToBounds = true;
 
-        AddRow(root, BuildTableToolbar(), 0);
-        AddRow(root, BuildColumnHeaders(), 1);
-        AddRow(root, BuildTableBodyScroll(), 2);
-        AddRow(root, BuildPaginationFooter(), 3);
-
-        return root;
-    }
-
-    private UIElement BuildTableToolbar()
-    {
-        var bar = new Border
-        {
-            Background = AppTheme.Brush(AppTheme.Surface2),
-            BorderBrush = AppTheme.Brush(AppTheme.Border),
-            BorderThickness = new Thickness(0, 0, 0, 1),
-            Padding = new Thickness(16, 8, 16, 8),
-        };
-        var g = new Grid();
-        g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        bar.Child = g;
-
-        _totalTb = new TextBlock
-        {
-            FontSize = 11,
-            Foreground = AppTheme.Brush(AppTheme.TextSub),
-            VerticalAlignment = VerticalAlignment.Center,
-        };
-        Grid.SetColumn(_totalTb, 0);
-        g.Children.Add(_totalTb);
-
-        var sortRow = BuildSortRow();
-        Grid.SetColumn(sortRow, 1);
-        g.Children.Add(sortRow);
-
-        return bar;
-    }
-
-    private UIElement BuildSortRow()
-    {
-        var row = new StackPanel
-        {
-            Orientation = Orientation.Horizontal,
-            VerticalAlignment = VerticalAlignment.Center,
-        };
-
-        row.Children.Add(new TextBlock
-        {
-            Text = "Ordenar por:",
-            FontSize = 11,
-            Foreground = AppTheme.Brush(AppTheme.TextSub),
-            VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(0, 0, 8, 0),
-        });
-
-        var (sortHost, getSort, _, setSortItems) = UiFactory.Dropdown(_ =>
-        {
-            _page = 1;
-            RenderTable();
-        });
-        setSortItems([
-            "Data de Abertura (Mais recente)",
-            "Data de Abertura (Mais antiga)",
-            "Status",
-            "Prioridade",
-            "Cliente",
-            "Tempo parado",
-        ]);
-        sortHost.Width = 200;
-        _getSort = getSort;
-        row.Children.Add(sortHost);
-
-        return row;
+        var area = new DockPanel();
+        var footer = BuildPaginationFooter();
+        DockPanel.SetDock(footer, Dock.Bottom);
+        area.Children.Add(footer);
+        area.Children.Add(panel);
+        return area;
     }
 
     private UIElement BuildColumnHeaders()
     {
         _hdrBorder = new Border
         {
-            Background = AppTheme.Brush(AppTheme.Surface2),
             BorderBrush = AppTheme.Brush(AppTheme.Border),
             BorderThickness = new Thickness(0, 0, 0, 1),
+            Padding = new Thickness(0, 4, 0, 0),
         };
         RebuildColumnHeaders();
         return _hdrBorder;
@@ -567,7 +294,7 @@ public partial class DashboardView : Page
         _hdrBorder.Child = g;
     }
 
-    private static void AddHeaderCell(Grid g, int col, string text, bool leftMargin = false)
+    private static void AddHeaderCell(Grid g, int col, string text)
     {
         // Margens espelham exatamente as das células de dados para alinhamento perfeito
         var margin = col switch
@@ -581,9 +308,9 @@ public partial class DashboardView : Page
         var tb = new TextBlock
         {
             Text = text,
-            FontSize = 10,
+            FontSize = 11.5,
             FontWeight = FontWeights.SemiBold,
-            Foreground = AppTheme.Brush(AppTheme.TextSub),
+            Foreground = AppTheme.Brush(AppTheme.TextMuted),
             VerticalAlignment = VerticalAlignment.Center,
             Margin = margin,
         };
@@ -597,12 +324,6 @@ public partial class DashboardView : Page
         {
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
-            Background = AppTheme.Brush(AppTheme.Bg),
-        };
-        sv.PreviewMouseWheel += (_, e) =>
-        {
-            sv.ScrollToVerticalOffset(sv.VerticalOffset - e.Delta / 3.0);
-            e.Handled = true;
         };
         _tableBody = new StackPanel();
         sv.Content = _tableBody;
@@ -611,58 +332,27 @@ public partial class DashboardView : Page
 
     private UIElement BuildPaginationFooter()
     {
-        var bar = new Border
+        var bar = new DockPanel { Margin = new Thickness(2, 10, 0, 0) };
+        _totalTb = ModernUi.Status();
+        _pageTb = ModernUi.Hint("");
+        _pageTb.VerticalAlignment = VerticalAlignment.Center;
+        _pageTb.Margin = new Thickness(0, 0, 12, 0);
+
+        Button PB(string glyph, string tip)
         {
-            Background = AppTheme.Brush(AppTheme.Surface),
-            BorderBrush = AppTheme.Brush(AppTheme.Border),
-            BorderThickness = new Thickness(0, 1, 0, 0),
-            Padding = new Thickness(16, 8, 16, 8),
-        };
-        var g = new Grid();
-        g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        bar.Child = g;
-
-        _pageTb = new TextBlock
-        {
-            FontSize = 11,
-            Foreground = AppTheme.Brush(AppTheme.TextSub),
-            VerticalAlignment = VerticalAlignment.Center,
-        };
-        Grid.SetColumn(_pageTb, 0);
-        g.Children.Add(_pageTb);
-
-        var pageButtons = BuildPageButtons();
-        Grid.SetColumn(pageButtons, 1);
-        g.Children.Add(pageButtons);
-
-        return bar;
-    }
-
-    private UIElement BuildPageButtons()
-    {
-        var row = new StackPanel { Orientation = Orientation.Horizontal };
-
-        var bFirst = UiFactory.PageButton("«"); bFirst.Click += (_, _) => { _page = 1; RenderTable(); };
-        var bPrev = UiFactory.PageButton("‹"); bPrev.Click += (_, _) => { if (_page > 1) { _page--; RenderTable(); } };
-        var bNext = UiFactory.PageButton("›"); bNext.Click += (_, _) => { _page++; RenderTable(); };
-        var bLast = UiFactory.PageButton("»"); bLast.Click += (_, _) => { _page = 9999; RenderTable(); };
-
-        row.Children.Add(bFirst);
-        row.Children.Add(bPrev);
-
-        for (int i = 1; i <= 5; i++)
-        {
-            var pg = i;
-            var pb = UiFactory.PageButton(i.ToString());
-            pb.Click += (_, _) => { _page = pg; RenderTable(); };
-            row.Children.Add(pb);
+            var b = ModernUi.RoundButton(glyph, tip, AppTheme.Surface3);
+            b.Width = b.Height = 30;
+            b.Margin = new Thickness(4, 0, 0, 0);
+            return b;
         }
+        var bPrev = PB("", "Página anterior"); bPrev.Click += (_, _) => { if (_page > 1) { _page--; RenderTable(); } };
+        var bNext = PB("", "Próxima página"); bNext.Click += (_, _) => { _page++; RenderTable(); };
 
-        row.Children.Add(bNext);
-        row.Children.Add(bLast);
-
-        return row;
+        var right = new StackPanel { Orientation = Orientation.Horizontal, Children = { _pageTb, bPrev, bNext } };
+        DockPanel.SetDock(right, Dock.Right);
+        bar.Children.Add(right);
+        bar.Children.Add(_totalTb);
+        return bar;
     }
 
     // ── Detail panel ──────────────────────────────────────────────────────────
@@ -674,7 +364,10 @@ public partial class DashboardView : Page
             Width = 380,
             Background = AppTheme.Brush(AppTheme.Surface),
             BorderBrush = AppTheme.Brush(AppTheme.Border),
-            BorderThickness = new Thickness(1, 0, 0, 0),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(16),
+            Padding = new Thickness(4),
+            Margin = new Thickness(14, 0, 0, 0),
             Visibility = Visibility.Collapsed,
         };
 
@@ -764,14 +457,12 @@ public partial class DashboardView : Page
                 $"{(_page - 1) * PageSize + 1} - {Math.Min(_page * PageSize, total)} de {total}";
     }
 
-    private static TextBlock EmptyStateText() => new()
+    private static UIElement EmptyStateText()
     {
-        Text = "Nenhum chamado encontrado.",
-        FontSize = 13,
-        Foreground = AppTheme.Brush(AppTheme.TextSub),
-        HorizontalAlignment = HorizontalAlignment.Center,
-        Margin = new Thickness(0, 48, 0, 0),
-    };
+        var e = ModernUi.EmptyState("", "Nenhum chamado com esses filtros.");
+        e.Margin = new Thickness(0, 60, 0, 60);
+        return e;
+    }
 
     // ── Row selection ─────────────────────────────────────────────────────────
 
@@ -841,20 +532,6 @@ public partial class DashboardView : Page
     // ══════════════════════════════════════════════════════════════════════════
     //  LAYOUT HELPERS
     // ══════════════════════════════════════════════════════════════════════════
-
-    private static Border SurfaceBar(bool bottomBorder, Thickness? padding = null) => new()
-    {
-        Background = AppTheme.Brush(AppTheme.Surface),
-        BorderBrush = AppTheme.Brush(AppTheme.Border),
-        BorderThickness = bottomBorder ? new Thickness(0, 0, 0, 1) : new Thickness(0),
-        Padding = padding ?? new Thickness(0),
-    };
-
-    private static void AddRow(Grid g, UIElement el, int row)
-    {
-        Grid.SetRow(el, row);
-        g.Children.Add(el);
-    }
 
     private static void AddCol(Grid g, UIElement el, int col)
     {

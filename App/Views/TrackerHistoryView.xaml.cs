@@ -18,13 +18,13 @@ public partial class TrackerHistoryView : Page
     private readonly Dictionary<TrackerHistoryViewModel.PeriodKind, Button> _periodBtns = [];
 
     // ── Palette ───────────────────────────────────────────────────────────────
-    private static readonly Color CBackground = Color.FromRgb(0x08, 0x0C, 0x12);
+    private static readonly Color CBackground = AppTheme.Bg;
     private static readonly Color CSurface = AppTheme.Surface;
-    private static readonly Color CBorder = AppTheme.Surface2;
+    private static readonly Color CBorder = AppTheme.Border;
     private static readonly Color CText = AppTheme.Text;
     private static readonly Color CMuted = AppTheme.TextMuted;
     private static readonly Color CAccent = AppTheme.Accent;
-    private static readonly Color CAccentDim = Color.FromArgb(0x22, 0xA7, 0x8B, 0xFA);
+    private static readonly Color CAccentDim = Color.FromArgb(0x22, 0x7A, 0xA2, 0xF7);
     private static readonly Color CGreen = AppTheme.Green;
     private static readonly Color CBlue = AppTheme.Accent;
 
@@ -58,7 +58,7 @@ public partial class TrackerHistoryView : Page
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
             Background = new SolidColorBrush(CBackground),
-            Padding = new Thickness(20, 12, 20, 24),
+            Padding = new Thickness(32, 14, 32, 24),
         };
         sv.PreviewMouseWheel += (s, e) =>
         {
@@ -80,8 +80,10 @@ public partial class TrackerHistoryView : Page
         {
             Background = new SolidColorBrush(CSurface),
             BorderBrush = new SolidColorBrush(CBorder),
-            BorderThickness = new Thickness(0, 0, 0, 1),
-            Padding = new Thickness(20, 16, 20, 16),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(20),
+            Margin = new Thickness(32, 12, 32, 0),
+            Padding = new Thickness(22, 16, 22, 16),
         };
 
         var outerGrid = new Grid();
@@ -146,7 +148,7 @@ public partial class TrackerHistoryView : Page
             FontSize = 11,
             Background = new SolidColorBrush(CAccentDim),
             Foreground = new SolidColorBrush(CAccent),
-            BorderBrush = new SolidColorBrush(Color.FromArgb(0x44, 0xA7, 0x8B, 0xFA)),
+            BorderBrush = new SolidColorBrush(Color.FromArgb(0x44, 0x7A, 0xA2, 0xF7)),
             BorderThickness = new Thickness(1),
             Padding = new Thickness(10, 4, 10, 4),
             Margin = new Thickness(8, 0, 0, 0),
@@ -180,9 +182,9 @@ public partial class TrackerHistoryView : Page
             Content = "⬇  Exportar XLSX",
             FontFamily = new FontFamily("Segoe UI Semibold"),
             FontSize = 11,
-            Background = new SolidColorBrush(Color.FromArgb(0x22, 0x22, 0xC5, 0x5E)),
+            Background = new SolidColorBrush(Color.FromArgb(0x22, 0x3F, 0xB9, 0x50)),
             Foreground = new SolidColorBrush(CGreen),
-            BorderBrush = new SolidColorBrush(Color.FromArgb(0x44, 0x22, 0xC5, 0x5E)),
+            BorderBrush = new SolidColorBrush(Color.FromArgb(0x44, 0x3F, 0xB9, 0x50)),
             BorderThickness = new Thickness(1),
             Padding = new Thickness(12, 5, 12, 5),
             Cursor = Cursors.Hand,
@@ -292,7 +294,7 @@ public partial class TrackerHistoryView : Page
             Background = new SolidColorBrush(CSurface),
             BorderBrush = new SolidColorBrush(CBorder),
             BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(10),
+            CornerRadius = new CornerRadius(16),
             Margin = new Thickness(0, 0, 0, 12),
             Padding = new Thickness(0),
         };
@@ -303,7 +305,7 @@ public partial class TrackerHistoryView : Page
         // Day header
         var dayHeader = new Grid
         {
-            Background = new SolidColorBrush(Color.FromRgb(0x0B, 0x11, 0x1C)),
+            Background = new SolidColorBrush(AppTheme.Surface2),
             Margin = new Thickness(0),
         };
         dayHeader.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -311,7 +313,7 @@ public partial class TrackerHistoryView : Page
 
         var border = new Border
         {
-            CornerRadius = new CornerRadius(10, 10, 0, 0),
+            CornerRadius = new CornerRadius(16, 16, 0, 0),
             Background = Brushes.Transparent,
             Padding = new Thickness(16, 10, 16, 10),
         };
@@ -355,7 +357,7 @@ public partial class TrackerHistoryView : Page
             if (ticket != group.Tickets.Last())
                 stack.Children.Add(new Border
                 {
-                    Background = new SolidColorBrush(Color.FromRgb(0x12, 0x19, 0x2A)),
+                    Background = new SolidColorBrush(AppTheme.Surface3),
                     Height = 1,
                     Margin = new Thickness(16, 0, 16, 0),
                 });
@@ -377,8 +379,8 @@ public partial class TrackerHistoryView : Page
         // Ticket badge
         var badge = new Border
         {
-            Background = new SolidColorBrush(Color.FromArgb(0x22, 0x3B, 0x82, 0xF6)),
-            BorderBrush = new SolidColorBrush(Color.FromArgb(0x44, 0x3B, 0x82, 0xF6)),
+            Background = new SolidColorBrush(Color.FromArgb(0x22, 0x58, 0xA6, 0xFF)),
+            BorderBrush = new SolidColorBrush(Color.FromArgb(0x44, 0x58, 0xA6, 0xFF)),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(8),
             Padding = new Thickness(7, 2, 7, 2),
@@ -473,9 +475,9 @@ public partial class TrackerHistoryView : Page
         {
             if (kind == active)
             {
-                btn.Background = new SolidColorBrush(Color.FromArgb(0x22, 0xA7, 0x8B, 0xFA));
+                btn.Background = new SolidColorBrush(Color.FromArgb(0x22, 0x7A, 0xA2, 0xF7));
                 btn.Foreground = AppTheme.Brush(AppTheme.Purple);
-                btn.BorderBrush = new SolidColorBrush(Color.FromArgb(0x55, 0xA7, 0x8B, 0xFA));
+                btn.BorderBrush = new SolidColorBrush(Color.FromArgb(0x55, 0x7A, 0xA2, 0xF7));
             }
             else
             {

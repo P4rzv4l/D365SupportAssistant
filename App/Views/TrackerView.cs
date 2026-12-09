@@ -3,6 +3,7 @@
 // =============================================================================
 
 using D365Assistant.Views.Theme;
+using D365Assistant.Views.Tools.Components;
 using D365Assistant.Core.Models;
 using D365Assistant.Core.Models.Alerts;
 using D365Assistant.Core.Models.Incident;
@@ -67,7 +68,7 @@ public partial class TrackerView : Page
             e.Handled = true;
         };
 
-        var root = new StackPanel { Margin = new Thickness(24, 20, 24, 20) };
+        var root = new StackPanel { Margin = new Thickness(32, 12, 32, 24) };
         rootSv.Content = root;
 
         // ── Page header ───────────────────────────────────────────────────────
@@ -78,21 +79,7 @@ public partial class TrackerView : Page
 
 
         // Export button in header
-        var btnExportHdr = new Button
-        {
-            Content = "⬇  Exportar",
-            FontSize = 12,
-            FontWeight = FontWeights.SemiBold,
-            Background = new SolidColorBrush(Color.FromArgb(0x18, 0xA7, 0x8B, 0xFA)),
-            Foreground = new SolidColorBrush(CAccent),
-            BorderBrush = new SolidColorBrush(Color.FromArgb(0x40, 0xA7, 0x8B, 0xFA)),
-            BorderThickness = new Thickness(1),
-            Cursor = Cursors.Hand,
-            Padding = new Thickness(16, 8, 16, 8),
-            VerticalAlignment = VerticalAlignment.Center,
-        };
-        btnExportHdr.MouseEnter += (_, _) => btnExportHdr.Background = new SolidColorBrush(Color.FromArgb(0x30, 0xA7, 0x8B, 0xFA));
-        btnExportHdr.MouseLeave += (_, _) => btnExportHdr.Background = new SolidColorBrush(Color.FromArgb(0x18, 0xA7, 0x8B, 0xFA));
+        var btnExportHdr = ModernUi.Secondary("Exportar dia", "");
         btnExportHdr.Click += (_, _) =>
         {
             _histVm.SelectedPeriod = TrackerHistoryViewModel.PeriodKind.Day;
@@ -159,26 +146,26 @@ public partial class TrackerView : Page
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
         // Tempo Hoje
-        var kpiToday = KpiCard("Tempo Hoje", "0h 00m", CAccent, "⏱");
+        var kpiToday = KpiCard("Tempo Hoje", "0h 00m", CAccent, "");
         var kpiTodayVal = (TextBlock)((StackPanel)((Border)kpiToday).Child).Children[2];
         kpiTodayVal.SetBinding(TextBlock.TextProperty, new System.Windows.Data.Binding("DayTotal") { Source = _vm });
         Grid.SetColumn(kpiToday, 0);
         grid.Children.Add(kpiToday);
 
         // Tempo Faturável (calculado de TodayEntries – excluindo is_active)
-        var kpiFat = KpiCard("Tempo Registrado", "—", CGreen, "✓");
+        var kpiFat = KpiCard("Tempo Registrado", "—", CGreen, "");
         _kpiFaturavel = (TextBlock)((StackPanel)((Border)kpiFat).Child).Children[2];
         Grid.SetColumn(kpiFat, 2);
         grid.Children.Add(kpiFat);
 
         // Sessões hoje
-        var kpiSess = KpiCard("Sessões Hoje", "0", CBlue, "#");
+        var kpiSess = KpiCard("Sessões Hoje", "0", CBlue, "");
         _kpiSessoes = (TextBlock)((StackPanel)((Border)kpiSess).Child).Children[2];
         Grid.SetColumn(kpiSess, 4);
         grid.Children.Add(kpiSess);
 
         // Meta diária (8h)
-        var kpiMeta = KpiCard("Meta (8h)", "0%", CYellow, "◎");
+        var kpiMeta = KpiCard("Meta (8h)", "0%", CYellow, "");
         _kpiMeta = (TextBlock)((StackPanel)((Border)kpiMeta).Child).Children[2];
         Grid.SetColumn(kpiMeta, 6);
         grid.Children.Add(kpiMeta);
@@ -217,13 +204,14 @@ public partial class TrackerView : Page
             Background = new SolidColorBrush(CSurface),
             BorderBrush = new SolidColorBrush(CBorder),
             BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(10),
+            CornerRadius = new CornerRadius(14),
             Padding = new Thickness(18, 14, 18, 14),
         };
         var stack = new StackPanel();
         stack.Children.Add(new TextBlock
         {
             Text = icon,
+            FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"),
             FontSize = 18,
             Foreground = new SolidColorBrush(Color.FromArgb(0xCC, accent.R, accent.G, accent.B)),
             Margin = new Thickness(0, 0, 0, 6),
@@ -353,8 +341,8 @@ public partial class TrackerView : Page
         // Right: today total box
         var right = new Border
         {
-            Background = new SolidColorBrush(Color.FromArgb(0x18, 0xA7, 0x8B, 0xFA)),
-            BorderBrush = new SolidColorBrush(Color.FromArgb(0x30, 0xA7, 0x8B, 0xFA)),
+            Background = new SolidColorBrush(Color.FromArgb(0x18, 0x7A, 0xA2, 0xF7)),
+            BorderBrush = new SolidColorBrush(Color.FromArgb(0x30, 0x7A, 0xA2, 0xF7)),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(12),
             Padding = new Thickness(24, 16, 24, 16),
@@ -370,7 +358,7 @@ public partial class TrackerView : Page
             Text = "HOJE",
             FontSize = 9,
             FontWeight = FontWeights.Bold,
-            Foreground = new SolidColorBrush(Color.FromArgb(0x88, 0xA7, 0x8B, 0xFA)),
+            Foreground = new SolidColorBrush(Color.FromArgb(0x88, 0x7A, 0xA2, 0xF7)),
             HorizontalAlignment = HorizontalAlignment.Center,
             Margin = new Thickness(0, 0, 0, 4),
         });
@@ -626,8 +614,7 @@ public partial class TrackerView : Page
         {
             BorderBrush = new SolidColorBrush(CBorder),
             BorderThickness = new Thickness(0, 0, 0, 1),
-            Background = new SolidColorBrush(Color.FromArgb(0x40, 0x1A, 0x20, 0x29)),
-            CornerRadius = new CornerRadius(10, 10, 0, 0),
+            CornerRadius = new CornerRadius(16, 16, 0, 0),
             Padding = new Thickness(16, 12, 16, 12),
         };
         hdr.Child = new TextBlock
@@ -741,8 +728,8 @@ public partial class TrackerView : Page
             if (e.IsActive)
                 timeTicket.Children.Add(new Border
                 {
-                    Background = new SolidColorBrush(Color.FromArgb(0x20, 0x22, 0xC5, 0x5E)),
-                    BorderBrush = new SolidColorBrush(Color.FromArgb(0x40, 0x22, 0xC5, 0x5E)),
+                    Background = new SolidColorBrush(Color.FromArgb(0x20, 0x3F, 0xB9, 0x50)),
+                    BorderBrush = new SolidColorBrush(Color.FromArgb(0x40, 0x3F, 0xB9, 0x50)),
                     BorderThickness = new Thickness(1),
                     CornerRadius = new CornerRadius(3),
                     Padding = new Thickness(5, 1, 5, 1),
@@ -808,8 +795,7 @@ public partial class TrackerView : Page
         {
             BorderBrush = new SolidColorBrush(CBorder),
             BorderThickness = new Thickness(0, 0, 0, 1),
-            Background = new SolidColorBrush(Color.FromArgb(0x40, 0x1A, 0x20, 0x29)),
-            CornerRadius = new CornerRadius(10, 10, 0, 0),
+            CornerRadius = new CornerRadius(16, 16, 0, 0),
         };
         var headerGrid = new Grid { Margin = new Thickness(16, 0, 16, 0) };
         headerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -1000,7 +986,7 @@ public partial class TrackerView : Page
             var dayHdr = new Border
             {
                 Background = AppTheme.Brush(AppTheme.Surface),
-                CornerRadius = new CornerRadius(10, 10, 0, 0),
+                CornerRadius = new CornerRadius(16, 16, 0, 0),
                 Padding = new Thickness(14, 10, 14, 10),
             };
             var dayHdrGrid = new Grid();
@@ -1140,7 +1126,7 @@ public partial class TrackerView : Page
                 };
                 var barFill = new Border
                 {
-                    Background = new SolidColorBrush(Color.FromArgb(0x99, 0xA7, 0x8B, 0xFA)),
+                    Background = new SolidColorBrush(Color.FromArgb(0x99, 0x7A, 0xA2, 0xF7)),
                     CornerRadius = new CornerRadius(3),
                     Height = 3,
                     HorizontalAlignment = HorizontalAlignment.Left,
@@ -1229,7 +1215,7 @@ public partial class TrackerView : Page
         Background = new SolidColorBrush(CSurface),
         BorderBrush = new SolidColorBrush(CBorder),
         BorderThickness = new Thickness(1),
-        CornerRadius = new CornerRadius(10),
+        CornerRadius = new CornerRadius(16),
     };
 
     private static UIElement HSep() => new System.Windows.Shapes.Rectangle

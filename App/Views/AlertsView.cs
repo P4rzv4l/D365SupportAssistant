@@ -1,25 +1,23 @@
 // =============================================================================
-//  AlertsView.cs
+//  AlertsView.cs — alertas gerados pelo monitoramento de chamados
 // =============================================================================
 
-using D365Assistant.Views.Theme;
-using D365Assistant.Core.Models;
 using D365Assistant.Core.Models.Alerts;
-using D365Assistant.Core.Models.Incident;
 using D365Assistant.ViewModels;
+using D365Assistant.Views.Theme;
+using D365Assistant.Views.Tools.Components;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
-using System.Windows.Input;
 using System.Windows.Media;
-using System.Windows.Shapes;
 
 namespace D365Assistant.Views;
 
 public partial class AlertsView : Page
 {
     private readonly AlertsViewModel _vm;
-    private readonly StackPanel _list;
+    private readonly StackPanel _list = new();
+    private readonly TextBlock _count = ModernUi.Status();
+    private readonly Grid _body;
 
     public AlertsView(AlertsViewModel vm)
     {
@@ -27,38 +25,20 @@ public partial class AlertsView : Page
         Title = "Alertas";
         Background = AppTheme.Brush(AppTheme.Bg);
 
-        var dock = new DockPanel { Margin = new Thickness(20) };
+        var clear = ModernUi.Secondary("Limpar", "");
+        clear.Click += (_, _) => { _vm.ClearCommand.Execute(null); RenderAlerts(); };
 
-        // Header
-        var hdr = new Grid { Margin = new Thickness(0, 0, 0, 16) };
-        hdr.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        hdr.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        var clearBtn = new Button
-        {
-            Content = "Limpar",
-            FontSize = 12,
-            Cursor = Cursors.Hand,
-            Background = AppTheme.Brush(AppTheme.Surface2),
-            Foreground = AppTheme.Brush(AppTheme.TextSub),
-            BorderThickness = new Thickness(0),
-            Padding = new Thickness(12, 6, 12, 6),
-        };
-        clearBtn.Click += (_, _) => { _vm.ClearCommand.Execute(null); _list?.Children.Clear(); };
-        Grid.SetColumn(clearBtn, 1);
-        hdr.Children.Add(clearBtn);
-        DockPanel.SetDock(hdr, Dock.Top);
-        dock.Children.Add(hdr);
+        var scroll = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = _list };
+        _body = ModernUi.WithEmpty(scroll,
+            ModernUi.EmptyState("", "Nenhum alerta. Eles aparecem aqui quando um chamado novo chega ou um prazo aperta."),
+            () => _vm.Alerts.Count == 0, _vm.Alerts);
 
-        // Lista scrollável
-        var scroll = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
-        _list = new StackPanel();
-        scroll.Content = _list;
-        dock.Children.Add(scroll);
+        var page = ModernUi.Page(vm, _body, ModernUi.Header(_count, clear));
+        page.Margin = new Thickness(32, 12, 32, 24);
+        Content = page;
 
-        // Observa novos alertas
-        _vm.Alerts.CollectionChanged += (_, _) => RenderAlerts();
+        _vm.Alerts.CollectionChanged += (_, _) => Dispatcher.Invoke(RenderAlerts);
         RenderAlerts();
-        Content = dock;
     }
 
     private void RenderAlerts()
@@ -66,74 +46,58 @@ public partial class AlertsView : Page
         _list.Children.Clear();
         foreach (var alert in _vm.Alerts)
             _list.Children.Add(BuildAlertCard(alert));
+        _count.Text = _vm.Alerts.Count == 1 ? "1 alerta" : $"{_vm.Alerts.Count} alertas";
+        ModernUi.Refresh(_body);
     }
 
     private static Border BuildAlertCard(Alert alert)
     {
-        var borderColor = (Color)ColorConverter.ConvertFromString(alert.SeverityColor);
-        var card = new Border
+        var color = (Color)ColorConverter.ConvertFromString(alert.SeverityColor);
+
+        var head = new DockPanel();
+        var time = ModernUi.Hint(alert.GeneratedAt.ToLocalTime().ToString("HH:mm:ss"));
+        DockPanel.SetDock(time, Dock.Right);
+        head.Children.Add(time);
+        head.Children.Add(new StackPanel
         {
-            Background = AppTheme.Brush(AppTheme.Surface),
-            BorderBrush = new SolidColorBrush(borderColor),
-            BorderThickness = new Thickness(2, 1, 1, 1),
-            CornerRadius = new CornerRadius(14),
-            Padding = new Thickness(14, 10, 14, 10),
-            Margin = new Thickness(0, 0, 0, 8),
-        };
-
-        var inner = new StackPanel();
-
-        // Linha 1: tipo + ticket + tempo
-        var top = new Grid();
-        top.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        top.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-
-        var typeTicket = new StackPanel { Orientation = Orientation.Horizontal };
-        typeTicket.Children.Add(new TextBlock
-        {
-            Text = $"{alert.TypeLabel}  ",
-            FontSize = 12,
-            FontWeight = FontWeights.SemiBold,
-            Foreground = new SolidColorBrush(borderColor),
+            Orientation = Orientation.Horizontal,
+            Children =
+            {
+                new Border { Width = 8, Height = 8, CornerRadius = new CornerRadius(4), Background = new SolidColorBrush(color), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) },
+                new Border
+                {
+                    Background = AppTheme.AlphaBrush(color, 0x26), CornerRadius = new CornerRadius(8), Padding = new Thickness(8, 2, 8, 2), Margin = new Thickness(0, 0, 10, 0),
+                    Child = new TextBlock { Text = alert.TypeLabel, FontSize = 11, FontWeight = FontWeights.SemiBold, Foreground = new SolidColorBrush(color) },
+                },
+                new TextBlock { Text = alert.TicketNumber, FontSize = 12.5, FontFamily = new FontFamily("Cascadia Mono, Consolas"), Foreground = AppTheme.Brush(AppTheme.Blue), VerticalAlignment = VerticalAlignment.Center },
+            },
         });
-        typeTicket.Children.Add(new TextBlock
-        {
-            Text = alert.TicketNumber,
-            FontSize = 12,
-            FontFamily = new FontFamily("Consolas"),
-            Foreground = AppTheme.Brush(AppTheme.Blue),
-        });
-        Grid.SetColumn(typeTicket, 0);
-        top.Children.Add(typeTicket);
 
-        top.Children.Add(new TextBlock
-        {
-            Text = alert.GeneratedAt.ToLocalTime().ToString("HH:mm:ss"),
-            FontSize = 11,
-            Foreground = AppTheme.Brush(AppTheme.TextMuted),
-            HorizontalAlignment = HorizontalAlignment.Right,
-            VerticalAlignment = VerticalAlignment.Center,
-        });
-        Grid.SetColumn(top.Children[^1], 1);
-
-        inner.Children.Add(top);
+        var inner = new StackPanel { Children = { head } };
         inner.Children.Add(new TextBlock
         {
             Text = alert.Message,
-            FontSize = 13,
+            FontSize = 13.5,
+            TextWrapping = TextWrapping.Wrap,
             Foreground = AppTheme.Brush(AppTheme.Text),
-            Margin = new Thickness(0, 4, 0, 2),
+            Margin = new Thickness(18, 8, 0, 0),
         });
         if (!string.IsNullOrEmpty(alert.CustomerName))
-            inner.Children.Add(new TextBlock
-            {
-                Text = $"👤 {alert.CustomerName}  •  Score: {alert.PriorityScore}",
-                FontSize = 11,
-                Foreground = AppTheme.Brush(AppTheme.TextSub),
-            });
+        {
+            var who = ModernUi.Hint($"{alert.CustomerName}  ·  prioridade {alert.PriorityScore}", 12);
+            who.Margin = new Thickness(18, 4, 0, 0);
+            inner.Children.Add(who);
+        }
 
-        card.Child = inner;
-        return card;
+        return new Border
+        {
+            Background = AppTheme.Brush(AppTheme.Surface),
+            BorderBrush = AppTheme.Brush(AppTheme.Border),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(14),
+            Padding = new Thickness(16, 12, 16, 12),
+            Margin = new Thickness(0, 0, 0, 8),
+            Child = inner,
+        };
     }
 }
-

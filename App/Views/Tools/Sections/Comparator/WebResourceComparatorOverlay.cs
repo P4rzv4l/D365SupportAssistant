@@ -590,7 +590,7 @@ public sealed class WebResourceComparatorOverlay
                 Foreground = new SolidColorBrush(numFg),
                 Padding = new Thickness(8, 3, 8, 3),
                 TextAlignment = TextAlignment.Right,
-                Background = new SolidColorBrush(Color.FromRgb(0x0A, 0x0E, 0x14)),
+                Background = new SolidColorBrush(AppTheme.Bg),
             };
             Grid.SetColumn(numTb, 0);
             g.Children.Add(numTb);
