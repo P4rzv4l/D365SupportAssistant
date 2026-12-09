@@ -3,7 +3,7 @@
 // =============================================================================
 
 using D365Assistant.Core.Models.WebResource;
-using D365Assistant.Views.Tools.Theme;
+using D365Assistant.Views.Theme;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -57,7 +57,7 @@ public sealed class WebResourceTableBuilder
         {
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
-            Background = ToolsTheme.Brush(ToolsTheme.Bg),
+            Background = AppTheme.Brush(AppTheme.Bg),
         };
         sv.PreviewMouseWheel += (_, e) =>
         {
@@ -99,8 +99,8 @@ public sealed class WebResourceTableBuilder
     {
         var border = new WpfBorder
         {
-            Background = ToolsTheme.Brush(ToolsTheme.Surface),
-            BorderBrush = ToolsTheme.Brush(ToolsTheme.Border),
+            Background = AppTheme.Brush(AppTheme.Surface),
+            BorderBrush = AppTheme.Brush(AppTheme.Border),
             BorderThickness = new Thickness(0, 0, 0, 1),
         };
 
@@ -114,7 +114,7 @@ public sealed class WebResourceTableBuilder
                 Text = Columns[i].Header,
                 FontSize = 10,
                 FontWeight = FontWeights.SemiBold,
-                Foreground = ToolsTheme.Brush(ToolsTheme.TextSub),
+                Foreground = AppTheme.Brush(AppTheme.TextSub),
                 VerticalAlignment = VerticalAlignment.Center,
                 Margin = new Thickness(i == 0 ? 16 : 0, 9, 8, 9),
             };
@@ -131,8 +131,8 @@ public sealed class WebResourceTableBuilder
     {
         var row = new WpfBorder
         {
-            Background = ToolsTheme.Brush(ToolsTheme.Surface),
-            BorderBrush = ToolsTheme.Brush(ToolsTheme.Border),
+            Background = AppTheme.Brush(AppTheme.Surface),
+            BorderBrush = AppTheme.Brush(AppTheme.Border),
             BorderThickness = new Thickness(0, 0, 0, 1),
             Padding = new Thickness(0, 2, 0, 2),
             Cursor = Cursors.Hand,
@@ -146,7 +146,7 @@ public sealed class WebResourceTableBuilder
         row.MouseLeave += (_, _) =>
         {
             if (row.Tag is not "selected")
-                row.Background = ToolsTheme.Brush(ToolsTheme.Surface);
+                row.Background = AppTheme.Brush(AppTheme.Surface);
         };
         row.MouseLeftButtonUp += (_, _) => SelectRow(item, row);
 
@@ -160,7 +160,7 @@ public sealed class WebResourceTableBuilder
             FontSize = 11,
             FontFamily = new FontFamily("Consolas"),
             FontWeight = FontWeights.SemiBold,
-            Foreground = ToolsTheme.Brush(ToolsTheme.Blue),
+            Foreground = AppTheme.Brush(AppTheme.Blue),
             TextTrimming = TextTrimming.CharacterEllipsis,
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(16, 10, 8, 10),
@@ -173,7 +173,7 @@ public sealed class WebResourceTableBuilder
         {
             Text = item.DisplayName,
             FontSize = 11,
-            Foreground = ToolsTheme.Brush(ToolsTheme.TextSub),
+            Foreground = AppTheme.Brush(AppTheme.TextSub),
             TextTrimming = TextTrimming.CharacterEllipsis,
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(0, 0, 8, 0),
@@ -205,7 +205,7 @@ public sealed class WebResourceTableBuilder
 
         // Col 3: Managed badge
         var (mgFg, mgBg, mgLabel) = item.IsManaged
-            ? (Color.FromRgb(0x94, 0xA3, 0xB8), Color.FromRgb(0x1E, 0x2A, 0x38), "Gerenciado")
+            ? (AppTheme.TextSub, Color.FromRgb(0x1E, 0x2A, 0x38), "Gerenciado")
             : (Color.FromRgb(0x86, 0xEF, 0xAC), Color.FromRgb(0x0A, 0x20, 0x10), "Não gerenciado");
 
         var mgBadge = new WpfBorder
@@ -234,7 +234,7 @@ public sealed class WebResourceTableBuilder
         {
             Text = item.ModifiedOnFormatted,
             FontSize = 10.5,
-            Foreground = ToolsTheme.Brush(ToolsTheme.TextSub),
+            Foreground = AppTheme.Brush(AppTheme.TextSub),
             VerticalAlignment = VerticalAlignment.Center,
         };
         Grid.SetColumn(dateTb, 4);
@@ -249,7 +249,7 @@ public sealed class WebResourceTableBuilder
     {
         foreach (var (_, r) in _rowMap)
         {
-            r.Background = ToolsTheme.Brush(ToolsTheme.Surface);
+            r.Background = AppTheme.Brush(AppTheme.Surface);
             r.Tag = null;
         }
 
@@ -277,10 +277,10 @@ public sealed class WebResourceTableBuilder
 
     private static (Color fg, Color bg) TypeColors(int code) => code switch
     {
-        1 => (ToolsTheme.Blue, Color.FromRgb(0x0C, 0x1F, 0x3A)),
-        2 => (ToolsTheme.Purple, Color.FromRgb(0x1E, 0x12, 0x45)),
-        3 => (ToolsTheme.Yellow, Color.FromRgb(0x3B, 0x2A, 0x00)),
+        1 => (AppTheme.Blue, Color.FromRgb(0x0C, 0x1F, 0x3A)),
+        2 => (AppTheme.Purple, Color.FromRgb(0x1E, 0x12, 0x45)),
+        3 => (AppTheme.Yellow, Color.FromRgb(0x3B, 0x2A, 0x00)),
         11 => (Color.FromRgb(0x6E, 0xE7, 0xB7), Color.FromRgb(0x0A, 0x1F, 0x14)),
-        _ => (ToolsTheme.TextSub, ToolsTheme.Surface2),
+        _ => (AppTheme.TextSub, AppTheme.Surface2),
     };
 }

@@ -5,7 +5,7 @@
 using D365Assistant.Core.Services.Tools;
 using D365Assistant.ViewModels;
 using D365Assistant.Views.Tools.Components;
-using D365Assistant.Views.Tools.Theme;
+using D365Assistant.Views.Theme;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -59,7 +59,7 @@ public sealed class SlaPanelBuilder(SlaViewModel vm)
             Text = "Itens de um SLA: prazos, condições, KPI, pausa e ação",
             FontSize = 13,
             FontWeight = FontWeights.SemiBold,
-            Foreground = ToolsTheme.Brush(ToolsTheme.Text),
+            Foreground = AppTheme.Brush(AppTheme.Text),
             Margin = new Thickness(0, 0, 0, 12),
         });
         panel.Children.Add(ToolsUiFactory.LabeledInput("URL do ambiente *", nameof(vm.EnvironmentUrl),
@@ -84,12 +84,12 @@ public sealed class SlaPanelBuilder(SlaViewModel vm)
         row.Children.Add(combo);
 
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(8, 0, 0, 0) };
-        var load = ToolsUiFactory.ActionButton("Carregar SLAs", ToolsTheme.Accent);
+        var load = ToolsUiFactory.ActionButton("Carregar SLAs", AppTheme.Primary);
         load.Command = vm.LoadSlasCommand;
         load.SetBinding(UIElement.IsEnabledProperty, ToolsUiFactory.Bind(nameof(vm.IsBusy), converter: new InverseBoolConverter()));
         buttons.Children.Add(load);
 
-        var export = ToolsUiFactory.ActionButton("⬇  Exportar Excel", ToolsTheme.Surface2);
+        var export = ToolsUiFactory.ActionButton("⬇  Exportar Excel", AppTheme.Surface2);
         export.Margin = new Thickness(8, 0, 0, 0);
         export.Click += (_, _) =>
         {
@@ -110,9 +110,9 @@ public sealed class SlaPanelBuilder(SlaViewModel vm)
         IsReadOnly = true,
         TextWrapping = TextWrapping.Wrap,
         Height = 140,
-        Background = ToolsTheme.Brush(ToolsTheme.Bg),
-        Foreground = ToolsTheme.Brush(ToolsTheme.Text),
-        BorderBrush = ToolsTheme.Brush(ToolsTheme.Border),
+        Background = AppTheme.Brush(AppTheme.Bg),
+        Foreground = AppTheme.Brush(AppTheme.Text),
+        BorderBrush = AppTheme.Brush(AppTheme.Border),
         FontFamily = new System.Windows.Media.FontFamily("Consolas"),
         FontSize = 12,
         Padding = new Thickness(8),

@@ -5,7 +5,7 @@
 // Não depende de libs externas — tokenização por regex simples.
 // =============================================================================
 
-using D365Assistant.Views.Tools.Theme;
+using D365Assistant.Views.Theme;
 using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
@@ -27,7 +27,7 @@ public static class SyntaxHighlighter
     private static readonly Color CAttr = Color.FromRgb(0x9C, 0xDC, 0xFE); // light blue
     private static readonly Color CSelector = Color.FromRgb(0xD7, 0xBA, 0x7D); // yellow
     private static readonly Color CProp = Color.FromRgb(0x9C, 0xDC, 0xFE); // light blue
-    private static readonly Color CDefault = ToolsTheme.Text;
+    private static readonly Color CDefault = AppTheme.Text;
 
     // ── JS keywords ───────────────────────────────────────────────────────────
     private static readonly HashSet<string> JsKeywords =
@@ -48,7 +48,7 @@ public static class SyntaxHighlighter
         {
             IsReadOnly = true,
             Background = new SolidColorBrush(Color.FromRgb(0x1E, 0x1E, 0x1E)),
-            Foreground = ToolsTheme.Brush(CDefault),
+            Foreground = AppTheme.Brush(CDefault),
             FontFamily = new FontFamily("Cascadia Code, Consolas, Courier New"),
             FontSize = fontSize,
             BorderThickness = new Thickness(0),
@@ -68,7 +68,7 @@ public static class SyntaxHighlighter
             ContentLanguage.JavaScript => TokenizeJs(content),
             ContentLanguage.Css => TokenizeCss(content),
             ContentLanguage.Html => TokenizeHtml(content),
-            _ => new[] { new Run(content) { Foreground = ToolsTheme.Brush(CDefault) } },
+            _ => new[] { new Run(content) { Foreground = AppTheme.Brush(CDefault) } },
         };
 
         foreach (var run in runs)

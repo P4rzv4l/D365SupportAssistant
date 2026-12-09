@@ -5,7 +5,7 @@
 using D365Assistant.Core.Services.Tools;
 using D365Assistant.ViewModels;
 using D365Assistant.Views.Tools.Components;
-using D365Assistant.Views.Tools.Theme;
+using D365Assistant.Views.Theme;
 using System.Windows;
 using System.Windows.Controls;
 
@@ -52,7 +52,7 @@ public sealed class UserAccessPanelBuilder(UserAccessViewModel vm)
             Text = "Roles e equipes de um usuário, ou a diferença entre dois",
             FontSize = 13,
             FontWeight = FontWeights.SemiBold,
-            Foreground = ToolsTheme.Brush(ToolsTheme.Text),
+            Foreground = AppTheme.Brush(AppTheme.Text),
             Margin = new Thickness(0, 0, 0, 12),
         });
 
@@ -62,12 +62,12 @@ public sealed class UserAccessPanelBuilder(UserAccessViewModel vm)
         panel.Children.Add(ToolsUiFactory.LabeledInput("Usuário B", nameof(vm.UserB), "Opcional: preencha para comparar", Run));
 
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(110, 0, 0, 0) };
-        var compare = ToolsUiFactory.ActionButton("Buscar / comparar", ToolsTheme.Accent);
+        var compare = ToolsUiFactory.ActionButton("Buscar / comparar", AppTheme.Primary);
         compare.Command = vm.CompareCommand;
         compare.SetBinding(UIElement.IsEnabledProperty, ToolsUiFactory.Bind(nameof(vm.IsBusy), converter: new InverseBoolConverter()));
         buttons.Children.Add(compare);
 
-        var export = ToolsUiFactory.ActionButton("⬇  Exportar Excel", ToolsTheme.Surface2);
+        var export = ToolsUiFactory.ActionButton("⬇  Exportar Excel", AppTheme.Surface2);
         export.Margin = new Thickness(8, 0, 0, 0);
         export.Click += (_, _) =>
         {
@@ -82,7 +82,7 @@ public sealed class UserAccessPanelBuilder(UserAccessViewModel vm)
             Text = "ℹ  Roles atribuídas diretamente ao usuário; as herdadas pelas equipes não entram. Veja as equipes na lista.",
             FontSize = 10,
             TextWrapping = TextWrapping.Wrap,
-            Foreground = ToolsTheme.Brush(ToolsTheme.TextMuted),
+            Foreground = AppTheme.Brush(AppTheme.TextMuted),
             Margin = new Thickness(0, 10, 0, 0),
         });
         return panel;

@@ -3,7 +3,7 @@
 // =============================================================================
 
 using D365Assistant.Core.Models.Flows;
-using D365Assistant.Views.Dashboard.Theme;
+using D365Assistant.Views.Theme;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -35,16 +35,16 @@ public sealed class FlowRowBuilder
     {
         var row = new WpfBorder
         {
-            Background = DashboardTheme.Brush(DashboardTheme.Surface),
-            BorderBrush = DashboardTheme.Brush(DashboardTheme.Border),
+            Background = AppTheme.Brush(AppTheme.Surface),
+            BorderBrush = AppTheme.Brush(AppTheme.Border),
             BorderThickness = new Thickness(0, 0, 0, 1),
             Padding = new Thickness(0, 2, 0, 2),
             Cursor = Cursors.Hand,
             ContextMenu = BuildContextMenu(item),
         };
 
-        row.MouseEnter += (_, _) => { if (row.Tag is not "selected") row.Background = DashboardTheme.Brush(DashboardTheme.RowHover); };
-        row.MouseLeave += (_, _) => { if (row.Tag is not "selected") row.Background = DashboardTheme.Brush(DashboardTheme.Surface); };
+        row.MouseEnter += (_, _) => { if (row.Tag is not "selected") row.Background = AppTheme.Brush(AppTheme.RowHover); };
+        row.MouseLeave += (_, _) => { if (row.Tag is not "selected") row.Background = AppTheme.Brush(AppTheme.Surface); };
         row.MouseLeftButtonUp += (_, _) => _onSelect(item, row);
 
         var g = ColGrid();
@@ -86,8 +86,8 @@ public sealed class FlowRowBuilder
             Height = 7,
             CornerRadius = new CornerRadius(4),
             Background = item.IsActive
-                ? DashboardTheme.Brush(DashboardTheme.Green)
-                : DashboardTheme.Brush(DashboardTheme.TextSub),
+                ? AppTheme.Brush(AppTheme.Green)
+                : AppTheme.Brush(AppTheme.TextSub),
             Margin = new Thickness(0, 0, 8, 0),
             VerticalAlignment = VerticalAlignment.Center,
         });
@@ -97,8 +97,8 @@ public sealed class FlowRowBuilder
             Text = item.Name,
             FontSize = 12,
             FontWeight = FontWeights.SemiBold,
-            Foreground = DashboardTheme.Brush(
-                               item.IsActive ? DashboardTheme.Text : DashboardTheme.TextSub),
+            Foreground = AppTheme.Brush(
+                               item.IsActive ? AppTheme.Text : AppTheme.TextSub),
             TextTrimming = TextTrimming.CharacterEllipsis,
         });
 
@@ -128,7 +128,7 @@ public sealed class FlowRowBuilder
         {
             Text = item.OwnerName,
             FontSize = 11,
-            Foreground = DashboardTheme.Brush(DashboardTheme.TextSub),
+            Foreground = AppTheme.Brush(AppTheme.TextSub),
             TextTrimming = TextTrimming.CharacterEllipsis,
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(0, 0, 8, 0),

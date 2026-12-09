@@ -5,7 +5,7 @@
 // num ambiente de cliente. Mostra o código, URL e abre o browser.
 // =============================================================================
 
-using D365Assistant.Views.Dashboard.Theme;
+using D365Assistant.Views.Theme;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -23,7 +23,7 @@ public sealed class ExternalAuthDialog : Window
         SizeToContent = SizeToContent.Height;
         ResizeMode = ResizeMode.NoResize;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
-        Background = DashboardTheme.Brush(DashboardTheme.Surface);
+        Background = AppTheme.Brush(AppTheme.Surface);
 
         Content = BuildContent(userCode, verificationUrl, message);
     }
@@ -38,7 +38,7 @@ public sealed class ExternalAuthDialog : Window
             Text = "🔐  Login necessário",
             FontSize = 17,
             FontWeight = FontWeights.Bold,
-            Foreground = DashboardTheme.Brush(DashboardTheme.Text),
+            Foreground = AppTheme.Brush(AppTheme.Text),
             Margin = new Thickness(0, 0, 0, 8),
         });
 
@@ -46,7 +46,7 @@ public sealed class ExternalAuthDialog : Window
         {
             Text = "Para acessar este ambiente Dynamics 365, autentique com sua conta Microsoft:",
             FontSize = 12,
-            Foreground = DashboardTheme.Brush(DashboardTheme.TextSub),
+            Foreground = AppTheme.Brush(AppTheme.TextSub),
             TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(0, 0, 0, 20),
         });
@@ -64,7 +64,7 @@ public sealed class ExternalAuthDialog : Window
         {
             Text = "ℹ  O browser foi aberto automaticamente. Se não abriu, copie a URL acima.",
             FontSize = 11,
-            Foreground = DashboardTheme.Brush(DashboardTheme.TextSub),
+            Foreground = AppTheme.Brush(AppTheme.TextSub),
             TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(0, 12, 0, 20),
         });
@@ -74,7 +74,7 @@ public sealed class ExternalAuthDialog : Window
         {
             Content = "OK — Aguardando autenticação",
             FontSize = 12,
-            Background = DashboardTheme.Brush(DashboardTheme.Accent),
+            Background = AppTheme.Brush(AppTheme.Accent),
             Foreground = Brushes.White,
             BorderThickness = new Thickness(0),
             Cursor = Cursors.Hand,
@@ -92,7 +92,7 @@ public sealed class ExternalAuthDialog : Window
         Text = text,
         FontSize = 11,
         FontWeight = FontWeights.SemiBold,
-        Foreground = DashboardTheme.Brush(DashboardTheme.TextSub),
+        Foreground = AppTheme.Brush(AppTheme.TextSub),
         Margin = new Thickness(0, 0, 0, 6),
     };
 
@@ -100,8 +100,8 @@ public sealed class ExternalAuthDialog : Window
     {
         var border = new WpfBorder
         {
-            Background = DashboardTheme.Brush(DashboardTheme.Bg),
-            BorderBrush = DashboardTheme.Brush(DashboardTheme.Border),
+            Background = AppTheme.Brush(AppTheme.Bg),
+            BorderBrush = AppTheme.Brush(AppTheme.Border),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(6),
             Padding = new Thickness(12, 8, 12, 8),
@@ -114,7 +114,7 @@ public sealed class ExternalAuthDialog : Window
             Text = url,
             FontSize = 11,
             FontFamily = new FontFamily("Consolas"),
-            Foreground = DashboardTheme.Brush(DashboardTheme.Accent),
+            Foreground = AppTheme.Brush(AppTheme.Accent),
             TextDecorations = TextDecorations.Underline,
             TextWrapping = TextWrapping.Wrap,
         };
@@ -140,8 +140,8 @@ public sealed class ExternalAuthDialog : Window
 
         var codeBorder = new WpfBorder
         {
-            Background = DashboardTheme.AlphaBrush(DashboardTheme.Accent, 0x15),
-            BorderBrush = DashboardTheme.Brush(DashboardTheme.Accent),
+            Background = AppTheme.AlphaBrush(AppTheme.Accent, 0x15),
+            BorderBrush = AppTheme.Brush(AppTheme.Accent),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(6, 0, 0, 6),
             Padding = new Thickness(16, 12, 16, 12),
@@ -151,7 +151,7 @@ public sealed class ExternalAuthDialog : Window
                 FontSize = 26,
                 FontWeight = FontWeights.Bold,
                 FontFamily = new FontFamily("Consolas"),
-                Foreground = DashboardTheme.Brush(DashboardTheme.Accent),
+                Foreground = AppTheme.Brush(AppTheme.Accent),
                 HorizontalAlignment = HorizontalAlignment.Center,
             },
         };
@@ -162,7 +162,7 @@ public sealed class ExternalAuthDialog : Window
         {
             Content = "📋",
             FontSize = 16,
-            Background = DashboardTheme.Brush(DashboardTheme.Accent),
+            Background = AppTheme.Brush(AppTheme.Accent),
             Foreground = Brushes.White,
             BorderThickness = new Thickness(0),
             Cursor = Cursors.Hand,

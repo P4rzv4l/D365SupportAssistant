@@ -5,7 +5,7 @@
 using D365Assistant.Core.Models.WebResource;
 using D365Assistant.ViewModels;
 using D365Assistant.Views.Tools.Components;
-using D365Assistant.Views.Tools.Theme;
+using D365Assistant.Views.Theme;
 using D365Assistant.Views.Tools.Sections.Viewer;
 using D365Assistant.Views.Tools.Sections.Comparator;
 using System.Diagnostics;
@@ -47,8 +47,8 @@ public sealed class WebResourceDetailPanel
         _panel = new WpfBorder
         {
             Width = 340,
-            Background = ToolsTheme.Brush(ToolsTheme.Surface),
-            BorderBrush = ToolsTheme.Brush(ToolsTheme.Border),
+            Background = AppTheme.Brush(AppTheme.Surface),
+            BorderBrush = AppTheme.Brush(AppTheme.Border),
             BorderThickness = new Thickness(1, 0, 0, 0),
             Visibility = Visibility.Collapsed,
             Child = scroll,
@@ -76,8 +76,8 @@ public sealed class WebResourceDetailPanel
     {
         var border = new WpfBorder
         {
-            Background = ToolsTheme.Brush(ToolsTheme.Surface),
-            BorderBrush = ToolsTheme.Brush(ToolsTheme.Border),
+            Background = AppTheme.Brush(AppTheme.Surface),
+            BorderBrush = AppTheme.Brush(AppTheme.Border),
             BorderThickness = new Thickness(0, 0, 0, 1),
             Padding = new Thickness(16, 14, 16, 14),
         };
@@ -117,7 +117,7 @@ public sealed class WebResourceDetailPanel
             Text = r.Name,
             FontSize = 12,
             FontWeight = FontWeights.SemiBold,
-            Foreground = ToolsTheme.Brush(ToolsTheme.Text),
+            Foreground = AppTheme.Brush(AppTheme.Text),
             TextWrapping = TextWrapping.Wrap,
         });
 
@@ -126,7 +126,7 @@ public sealed class WebResourceDetailPanel
             {
                 Text = r.DisplayName,
                 FontSize = 11,
-                Foreground = ToolsTheme.Brush(ToolsTheme.TextSub),
+                Foreground = AppTheme.Brush(AppTheme.TextSub),
                 Margin = new Thickness(0, 4, 0, 0),
             });
 
@@ -136,14 +136,14 @@ public sealed class WebResourceDetailPanel
             Content = "✕",
             FontSize = 13,
             Background = Brushes.Transparent,
-            Foreground = ToolsTheme.Brush(ToolsTheme.TextSub),
+            Foreground = AppTheme.Brush(AppTheme.TextSub),
             BorderThickness = new Thickness(0),
             Cursor = Cursors.Hand,
             Padding = new Thickness(6, 4, 6, 4),
             VerticalAlignment = VerticalAlignment.Top,
         };
-        btnClose.MouseEnter += (_, _) => btnClose.Foreground = ToolsTheme.Brush(ToolsTheme.Text);
-        btnClose.MouseLeave += (_, _) => btnClose.Foreground = ToolsTheme.Brush(ToolsTheme.TextSub);
+        btnClose.MouseEnter += (_, _) => btnClose.Foreground = AppTheme.Brush(AppTheme.Text);
+        btnClose.MouseLeave += (_, _) => btnClose.Foreground = AppTheme.Brush(AppTheme.TextSub);
         btnClose.Click += (_, _) => Hide();
         Grid.SetColumn(btnClose, 1);
         g.Children.Add(btnClose);
@@ -157,8 +157,8 @@ public sealed class WebResourceDetailPanel
     {
         var border = new WpfBorder
         {
-            Background = ToolsTheme.Brush(ToolsTheme.Surface),
-            BorderBrush = ToolsTheme.Brush(ToolsTheme.Border),
+            Background = AppTheme.Brush(AppTheme.Surface),
+            BorderBrush = AppTheme.Brush(AppTheme.Border),
             BorderThickness = new Thickness(0, 0, 0, 1),
             Padding = new Thickness(16, 10, 16, 10),
         };
@@ -167,12 +167,12 @@ public sealed class WebResourceDetailPanel
         border.Child = wrap;
 
         // Copy name
-        var btnCopyName = SmallButton("📋 Copiar nome", ToolsTheme.Accent);
+        var btnCopyName = SmallButton("📋 Copiar nome", AppTheme.Accent);
         btnCopyName.Click += (_, _) => _vm.CopyNameCommand.Execute(r);
         wrap.Children.Add(btnCopyName);
 
         // Copy ID
-        var btnCopyId = SmallButton("🔑 Copiar ID", ToolsTheme.Surface2);
+        var btnCopyId = SmallButton("🔑 Copiar ID", AppTheme.Surface2);
         btnCopyId.Margin = new Thickness(6, 0, 0, 0);
         btnCopyId.Click += (_, _) => _vm.CopyIdCommand.Execute(r);
         wrap.Children.Add(btnCopyId);
@@ -182,7 +182,7 @@ public sealed class WebResourceDetailPanel
         if (!string.IsNullOrWhiteSpace(envUrl))
         {
             var url = $"{envUrl}/main.aspx?etn=webresource&id={r.WebResourceId}&pagetype=entityrecord";
-            var btnOpen = SmallButton("🔗 Abrir", ToolsTheme.Surface2);
+            var btnOpen = SmallButton("🔗 Abrir", AppTheme.Surface2);
             btnOpen.Margin = new Thickness(6, 0, 0, 0);
             btnOpen.ToolTip = "Abrir no Dynamics 365";
             btnOpen.Click += (_, _) =>
@@ -193,7 +193,7 @@ public sealed class WebResourceDetailPanel
         // View content (JS/CSS/HTML only)
         if (_onViewContent != null && r.TypeCode is 1 or 2 or 3)
         {
-            var btnView = SmallButton("👁 Ver conteúdo", ToolsTheme.Blue);
+            var btnView = SmallButton("👁 Ver conteúdo", AppTheme.Blue);
             btnView.Margin = new Thickness(6, 4, 0, 0);
             btnView.Click += async (_, _) => await _onViewContent(r);
             wrap.Children.Add(btnView);
@@ -202,7 +202,7 @@ public sealed class WebResourceDetailPanel
         // Compare
         if (_onCompare != null && r.TypeCode is 1 or 2 or 3)
         {
-            var btnCompare = SmallButton("⚖ Comparar ambientes", ToolsTheme.Yellow);
+            var btnCompare = SmallButton("⚖ Comparar ambientes", AppTheme.Yellow);
             btnCompare.Margin = new Thickness(6, 4, 0, 0);
             btnCompare.Click += (_, _) => _onCompare(r);
             wrap.Children.Add(btnCompare);
@@ -240,7 +240,7 @@ public sealed class WebResourceDetailPanel
             Text = label,
             FontSize = 10,
             FontWeight = FontWeights.SemiBold,
-            Foreground = ToolsTheme.Brush(ToolsTheme.TextSub),
+            Foreground = AppTheme.Brush(AppTheme.TextSub),
             VerticalAlignment = VerticalAlignment.Top,
             Margin = new Thickness(0, 2, 0, 0),
         });
@@ -249,7 +249,7 @@ public sealed class WebResourceDetailPanel
         {
             Text = value,
             FontSize = 11,
-            Foreground = ToolsTheme.Brush(ToolsTheme.Text),
+            Foreground = AppTheme.Brush(AppTheme.Text),
             TextWrapping = TextWrapping.Wrap,
         };
         if (mono) valueTb.FontFamily = new FontFamily("Consolas");
@@ -267,19 +267,19 @@ public sealed class WebResourceDetailPanel
         Content = label,
         FontSize = 11,
         Background = new SolidColorBrush(bg),
-        Foreground = ToolsTheme.Brush(ToolsTheme.Text),
+        Foreground = AppTheme.Brush(AppTheme.Text),
         BorderThickness = new Thickness(1),
-        BorderBrush = ToolsTheme.Brush(ToolsTheme.Border),
+        BorderBrush = AppTheme.Brush(AppTheme.Border),
         Cursor = Cursors.Hand,
         Padding = new Thickness(10, 5, 10, 5),
     };
 
     private static (Color fg, Color bg) TypeColors(int typeCode) => typeCode switch
     {
-        1 => (ToolsTheme.Blue, Color.FromRgb(0x0C, 0x1F, 0x3A)), // HTML
-        2 => (ToolsTheme.Purple, Color.FromRgb(0x1E, 0x12, 0x45)), // CSS
-        3 => (ToolsTheme.Yellow, Color.FromRgb(0x3B, 0x2A, 0x00)), // JS
+        1 => (AppTheme.Blue, Color.FromRgb(0x0C, 0x1F, 0x3A)), // HTML
+        2 => (AppTheme.Purple, Color.FromRgb(0x1E, 0x12, 0x45)), // CSS
+        3 => (AppTheme.Yellow, Color.FromRgb(0x3B, 0x2A, 0x00)), // JS
         11 => (Color.FromRgb(0x6E, 0xE7, 0xB7), Color.FromRgb(0x0A, 0x1F, 0x14)), // SVG
-        _ => (ToolsTheme.TextSub, ToolsTheme.Surface2),
+        _ => (AppTheme.TextSub, AppTheme.Surface2),
     };
 }

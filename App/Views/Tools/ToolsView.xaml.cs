@@ -6,7 +6,7 @@
 
 using D365Assistant.ViewModels;
 using D365Assistant.Views.Tools.Sections;
-using D365Assistant.Views.Tools.Theme;
+using D365Assistant.Views.Theme;
 using D365Assistant.Views.Flows.Sections;
 using D365Assistant.Core.Services;
 using System.Net.Http;
@@ -34,7 +34,7 @@ public partial class ToolsView : Page
     {
         DataContext = vm;
         Title = "Ferramentas";
-        Background = ToolsTheme.Brush(ToolsTheme.Bg);
+        Background = AppTheme.Brush(AppTheme.Bg);
 
         AddTool("WebResources", new WebResourcesPanelBuilder(vm, http, auth, vault, vaultService).Build());
         AddTool("Dependencies", new DependencySearchPanelBuilder(dependencyVm).Build());

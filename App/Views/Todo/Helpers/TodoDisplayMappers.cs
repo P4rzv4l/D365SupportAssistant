@@ -4,7 +4,7 @@
 // Funções puras, sem side-effects, testáveis sem UI.
 // =============================================================================
 
-using D365Assistant.Views.Dashboard.Theme;
+using D365Assistant.Views.Theme;
 using System.Windows.Media;
 
 namespace D365Assistant.Views.Todo.Helpers;
@@ -46,15 +46,15 @@ public static class TodoDisplayMappers
 
     public static ColoredLabel StatusDetail(bool done, bool overdue)
     {
-        if (done) return new("Concluída", DashboardTheme.Green);
-        if (overdue) return new("Atrasada", DashboardTheme.Red);
-        return new("Pendente", DashboardTheme.TextSub);
+        if (done) return new("Concluída", AppTheme.Green);
+        if (overdue) return new("Atrasada", AppTheme.Red);
+        return new("Pendente", AppTheme.TextSub);
     }
 
     // ── Due date color ────────────────────────────────────────────────────────
 
     public static Color DueColor(bool overdue, bool dueToday) =>
-        overdue ? DashboardTheme.Red
-        : dueToday ? DashboardTheme.Yellow
-                   : DashboardTheme.TextSub;
+        overdue ? AppTheme.Red
+        : dueToday ? AppTheme.Yellow
+                   : AppTheme.TextSub;
 }

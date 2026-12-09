@@ -5,7 +5,7 @@
 using D365Assistant.Core.Services.Tools;
 using D365Assistant.ViewModels;
 using D365Assistant.Views.Tools.Components;
-using D365Assistant.Views.Tools.Theme;
+using D365Assistant.Views.Theme;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
@@ -27,7 +27,7 @@ public sealed class DependencySearchPanelBuilder(DependencySearchViewModel vm)
         var status = new TextBlock
         {
             FontSize = 12,
-            Foreground = ToolsTheme.Brush(ToolsTheme.TextSub),
+            Foreground = AppTheme.Brush(AppTheme.TextSub),
             Margin = new Thickness(2, 0, 0, 10),
             TextWrapping = TextWrapping.Wrap,
         };
@@ -40,9 +40,9 @@ public sealed class DependencySearchPanelBuilder(DependencySearchViewModel vm)
             IsReadOnly = true,
             TextWrapping = TextWrapping.Wrap,
             Height = 90,
-            Background = ToolsTheme.Brush(ToolsTheme.Bg),
-            Foreground = ToolsTheme.Brush(ToolsTheme.Text),
-            BorderBrush = ToolsTheme.Brush(ToolsTheme.Border),
+            Background = AppTheme.Brush(AppTheme.Bg),
+            Foreground = AppTheme.Brush(AppTheme.Text),
+            BorderBrush = AppTheme.Brush(AppTheme.Border),
             FontFamily = new System.Windows.Media.FontFamily("Consolas"),
             FontSize = 12,
             Padding = new Thickness(8),
@@ -70,7 +70,7 @@ public sealed class DependencySearchPanelBuilder(DependencySearchViewModel vm)
             Text = "Onde um campo, tabela ou texto é usado?",
             FontSize = 13,
             FontWeight = FontWeights.SemiBold,
-            Foreground = ToolsTheme.Brush(ToolsTheme.Text),
+            Foreground = AppTheme.Brush(AppTheme.Text),
             Margin = new Thickness(0, 0, 0, 12),
         });
 
@@ -88,19 +88,19 @@ public sealed class DependencySearchPanelBuilder(DependencySearchViewModel vm)
 
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(110, 0, 0, 0) };
 
-        var search = ToolsUiFactory.ActionButton("🔍  Buscar", ToolsTheme.Accent);
+        var search = ToolsUiFactory.ActionButton("🔍  Buscar", AppTheme.Primary);
         search.MinWidth = 100;
         search.Command = vm.SearchCommand;
         search.SetBinding(UIElement.IsEnabledProperty, ToolsUiFactory.Bind(nameof(vm.IsBusy), converter: new InverseBoolConverter()));
         buttons.Children.Add(search);
 
-        var cancel = ToolsUiFactory.ActionButton("■  Cancelar", ToolsTheme.Surface2);
+        var cancel = ToolsUiFactory.ActionButton("■  Cancelar", AppTheme.Surface2);
         cancel.Margin = new Thickness(8, 0, 0, 0);
         cancel.Command = vm.CancelCommand;
         cancel.SetBinding(UIElement.IsEnabledProperty, ToolsUiFactory.Bind(nameof(vm.IsBusy)));
         buttons.Children.Add(cancel);
 
-        var export = ToolsUiFactory.ActionButton("⬇  Exportar Excel", ToolsTheme.Surface2);
+        var export = ToolsUiFactory.ActionButton("⬇  Exportar Excel", AppTheme.Surface2);
         export.Margin = new Thickness(8, 0, 0, 0);
         export.Click += (_, _) => Export();
         buttons.Children.Add(export);
@@ -112,7 +112,7 @@ public sealed class DependencySearchPanelBuilder(DependencySearchViewModel vm)
                    "Em ambientes grandes, Campos e Web Resources podem levar alguns minutos.",
             FontSize = 10,
             TextWrapping = TextWrapping.Wrap,
-            Foreground = ToolsTheme.Brush(ToolsTheme.TextMuted),
+            Foreground = AppTheme.Brush(AppTheme.TextMuted),
             Margin = new Thickness(0, 10, 0, 0),
         });
         return panel;
@@ -139,7 +139,7 @@ public sealed class DependencySearchPanelBuilder(DependencySearchViewModel vm)
         {
             Content = text,
             FontSize = 12,
-            Foreground = ToolsTheme.Brush(ToolsTheme.Text),
+            Foreground = AppTheme.Brush(AppTheme.Text),
             Margin = new Thickness(0, 0, 16, 6),
             Cursor = Cursors.Hand,
         };
@@ -149,7 +149,7 @@ public sealed class DependencySearchPanelBuilder(DependencySearchViewModel vm)
 
     private ListView BuildResultsList()
     {
-        var grid = new GridView { ColumnHeaderContainerStyle = ToolsUiFactory.DarkColumnHeader };
+        var grid = new GridView();
         grid.Columns.Add(ToolsUiFactory.GridCol("Tipo", nameof(DependencyHit.Kind), 130));
         grid.Columns.Add(ToolsUiFactory.GridCol("Nome", nameof(DependencyHit.Name), 280));
         grid.Columns.Add(ToolsUiFactory.GridCol("Tabela", nameof(DependencyHit.Entity), 150));
@@ -158,9 +158,9 @@ public sealed class DependencySearchPanelBuilder(DependencySearchViewModel vm)
         var list = new ListView
         {
             View = grid,
-            Background = ToolsTheme.Brush(ToolsTheme.Surface),
-            Foreground = ToolsTheme.Brush(ToolsTheme.Text),
-            BorderBrush = ToolsTheme.Brush(ToolsTheme.Border),
+            Background = AppTheme.Brush(AppTheme.Surface),
+            Foreground = AppTheme.Brush(AppTheme.Text),
+            BorderBrush = AppTheme.Brush(AppTheme.Border),
             BorderThickness = new Thickness(1),
             FontSize = 12,
         };

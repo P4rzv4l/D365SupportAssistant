@@ -6,7 +6,7 @@
 // =============================================================================
 
 using D365Assistant.ViewModels;
-using D365Assistant.Views.Dashboard.Theme;
+using D365Assistant.Views.Theme;
 using D365Assistant.Views.Todo.Components;
 using D365Assistant.Views.Todo.Helpers;
 using System.Windows;
@@ -54,8 +54,8 @@ public sealed class TodoFormBuilder
 
         var panel = new Border
         {
-            Background = DashboardTheme.Brush(DashboardTheme.Surface),
-            BorderBrush = DashboardTheme.Brush(DashboardTheme.Border),
+            Background = AppTheme.Brush(AppTheme.Surface),
+            BorderBrush = AppTheme.Brush(AppTheme.Border),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(12),
             Width = 520,
@@ -89,7 +89,7 @@ public sealed class TodoFormBuilder
     {
         var border = new Border
         {
-            BorderBrush = DashboardTheme.Brush(DashboardTheme.Border),
+            BorderBrush = AppTheme.Brush(AppTheme.Border),
             BorderThickness = new Thickness(0, 0, 0, 1),
             Padding = new Thickness(22, 16, 22, 16),
         };
@@ -103,7 +103,7 @@ public sealed class TodoFormBuilder
         {
             FontSize = 15,
             FontWeight = FontWeights.Bold,
-            Foreground = DashboardTheme.Brush(DashboardTheme.Text),
+            Foreground = AppTheme.Brush(AppTheme.Text),
         };
         titleTb.SetBinding(TextBlock.TextProperty, new System.Windows.Data.Binding("IsEditing")
         {
@@ -117,7 +117,7 @@ public sealed class TodoFormBuilder
             Content = "✕",
             FontSize = 14,
             Background = Brushes.Transparent,
-            Foreground = DashboardTheme.Brush(DashboardTheme.TextSub),
+            Foreground = AppTheme.Brush(AppTheme.TextSub),
             BorderThickness = new Thickness(0),
             Cursor = Cursors.Hand,
             Padding = new Thickness(6),
@@ -135,10 +135,10 @@ public sealed class TodoFormBuilder
     {
         var border = new Border
         {
-            BorderBrush = DashboardTheme.Brush(DashboardTheme.Border),
+            BorderBrush = AppTheme.Brush(AppTheme.Border),
             BorderThickness = new Thickness(0, 1, 0, 0),
             Padding = new Thickness(22, 14, 22, 14),
-            Background = DashboardTheme.Brush(DashboardTheme.Surface2),
+            Background = AppTheme.Brush(AppTheme.Surface2),
         };
 
         var row = new StackPanel
@@ -151,7 +151,7 @@ public sealed class TodoFormBuilder
         ErrorLabel = new TextBlock
         {
             FontSize = 11,
-            Foreground = DashboardTheme.Brush(DashboardTheme.Red),
+            Foreground = AppTheme.Brush(AppTheme.Red),
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(0, 0, 12, 0),
             Visibility = Visibility.Collapsed,
@@ -185,9 +185,9 @@ public sealed class TodoFormBuilder
         body.Children.Add(TodoUiFactory.FormLabel("Descrição"));
         DescBox = new TextBox
         {
-            Background = DashboardTheme.Brush(DashboardTheme.Bg),
-            Foreground = DashboardTheme.Brush(DashboardTheme.Text),
-            BorderBrush = DashboardTheme.Brush(DashboardTheme.Border),
+            Background = AppTheme.Brush(AppTheme.Bg),
+            Foreground = AppTheme.Brush(AppTheme.Text),
+            BorderBrush = AppTheme.Brush(AppTheme.Border),
             BorderThickness = new Thickness(1),
             FontSize = 12,
             Padding = new Thickness(10, 8, 10, 8),
@@ -233,9 +233,9 @@ public sealed class TodoFormBuilder
         dueCol.Children.Add(TodoUiFactory.FormLabel("Vencimento"));
         DuePicker = new DatePicker
         {
-            Background = DashboardTheme.Brush(DashboardTheme.Bg),
-            Foreground = DashboardTheme.Brush(DashboardTheme.Text),
-            BorderBrush = DashboardTheme.Brush(DashboardTheme.Border),
+            Background = AppTheme.Brush(AppTheme.Bg),
+            Foreground = AppTheme.Brush(AppTheme.Text),
+            BorderBrush = AppTheme.Brush(AppTheme.Border),
             FontSize = 12,
             SelectedDateFormat = DatePickerFormat.Short,
         };

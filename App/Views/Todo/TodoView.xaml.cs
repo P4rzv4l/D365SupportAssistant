@@ -5,7 +5,7 @@
 // Nenhuma cor hardcoded, nenhum mapeamento de domínio, nenhum badge aqui.
 //
 // Estrutura:
-//   Theme/         → DashboardTheme.cs         (compartilhado com Dashboard)
+//   Theme/         → AppTheme.cs         (compartilhado com Dashboard)
 //   Helpers/
 //     TodoDisplayMappers.cs                     (mapeamento domínio → exibição)
 //   Components/
@@ -20,7 +20,7 @@
 
 using D365Assistant.Core.Models.Todo;
 using D365Assistant.ViewModels;
-using D365Assistant.Views.Dashboard.Theme;
+using D365Assistant.Views.Theme;
 using D365Assistant.Views.Todo.Components;
 using D365Assistant.Views.Todo.Helpers;
 using D365Assistant.Views.Todo.Sections;
@@ -157,7 +157,7 @@ public partial class TodoView : Page
 
     private UIElement BuildRoot()
     {
-        var root = new Grid { Background = DashboardTheme.Brush(DashboardTheme.Bg) };
+        var root = new Grid { Background = AppTheme.Brush(AppTheme.Bg) };
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -190,21 +190,8 @@ public partial class TodoView : Page
 
     private static UIElement BuildTopBarLeft()
     {
-        var stack = new StackPanel();
-        stack.Children.Add(new TextBlock
-        {
-            Text = "TODO",
-            FontSize = 18,
-            FontWeight = FontWeights.Bold,
-            Foreground = DashboardTheme.Brush(DashboardTheme.Text),
-        });
-        stack.Children.Add(new TextBlock
-        {
-            Text = "Gerencie suas tarefas e atividades pendentes",
-            FontSize = 11,
-            Foreground = DashboardTheme.Brush(DashboardTheme.TextSub),
-        });
-        return stack;
+        // O título da página fica na trilha da janela principal.
+        return new StackPanel();
     }
 
     private UIElement BuildTopBarRight()
@@ -219,7 +206,7 @@ public partial class TodoView : Page
         {
             Text = "Período:",
             FontSize = 12,
-            Foreground = DashboardTheme.Brush(DashboardTheme.TextSub),
+            Foreground = AppTheme.Brush(AppTheme.TextSub),
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(0, 0, 8, 0),
         });
@@ -285,7 +272,7 @@ public partial class TodoView : Page
         if (badge != null)
             stack.Children.Add(new Border
             {
-                Background = DashboardTheme.AlphaBrush(DashboardTheme.Purple, 0x33),
+                Background = AppTheme.AlphaBrush(AppTheme.Purple, 0x33),
                 CornerRadius = new CornerRadius(10),
                 Padding = new Thickness(7, 1, 7, 1),
                 Margin = new Thickness(6, 0, 0, 0),
@@ -294,7 +281,7 @@ public partial class TodoView : Page
                     Text = badge,
                     FontSize = 10,
                     FontWeight = FontWeights.SemiBold,
-                    Foreground = DashboardTheme.Brush(DashboardTheme.Purple),
+                    Foreground = AppTheme.Brush(AppTheme.Purple),
                 },
             });
 
@@ -302,7 +289,7 @@ public partial class TodoView : Page
         {
             Content = stack,
             Background = Brushes.Transparent,
-            Foreground = DashboardTheme.Brush(DashboardTheme.TextSub),
+            Foreground = AppTheme.Brush(AppTheme.TextSub),
             BorderThickness = new Thickness(0, 0, 0, 2),
             BorderBrush = Brushes.Transparent,
             Cursor = Cursors.Hand,
@@ -325,10 +312,10 @@ public partial class TodoView : Page
         {
             var isActive = name == active;
             btn.Foreground = isActive
-                ? DashboardTheme.Brush(DashboardTheme.Accent)
-                : DashboardTheme.Brush(DashboardTheme.TextSub);
+                ? AppTheme.Brush(AppTheme.Accent)
+                : AppTheme.Brush(AppTheme.TextSub);
             btn.BorderBrush = isActive
-                ? DashboardTheme.Brush(DashboardTheme.Accent)
+                ? AppTheme.Brush(AppTheme.Accent)
                 : Brushes.Transparent;
         }
     }
@@ -353,8 +340,8 @@ public partial class TodoView : Page
     {
         var wrap = new Border
         {
-            Background = DashboardTheme.Brush(DashboardTheme.Bg),
-            BorderBrush = DashboardTheme.Brush(DashboardTheme.Border),
+            Background = AppTheme.Brush(AppTheme.Bg),
+            BorderBrush = AppTheme.Brush(AppTheme.Border),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(6),
             Padding = new Thickness(10, 0, 10, 0),
@@ -372,7 +359,7 @@ public partial class TodoView : Page
         {
             Text = "⌕",
             FontSize = 13,
-            Foreground = DashboardTheme.Brush(DashboardTheme.TextSub),
+            Foreground = AppTheme.Brush(AppTheme.TextSub),
             Margin = new Thickness(0, 0, 6, 0),
         });
 
@@ -380,7 +367,7 @@ public partial class TodoView : Page
         {
             Background = Brushes.Transparent,
             BorderThickness = new Thickness(0),
-            Foreground = DashboardTheme.Brush(DashboardTheme.Text),
+            Foreground = AppTheme.Brush(AppTheme.Text),
             FontSize = 12,
             Width = 160,
         };
@@ -403,7 +390,7 @@ public partial class TodoView : Page
         {
             Text = "Status:",
             FontSize = 11,
-            Foreground = DashboardTheme.Brush(DashboardTheme.TextSub),
+            Foreground = AppTheme.Brush(AppTheme.TextSub),
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(0, 0, 6, 0),
         });
@@ -423,7 +410,7 @@ public partial class TodoView : Page
         {
             Text = "Ordenar por:",
             FontSize = 11,
-            Foreground = DashboardTheme.Brush(DashboardTheme.TextSub),
+            Foreground = AppTheme.Brush(AppTheme.TextSub),
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(0, 0, 6, 0),
         });
@@ -443,9 +430,9 @@ public partial class TodoView : Page
         {
             Content = "⊞",
             FontSize = 14,
-            Background = DashboardTheme.Brush(DashboardTheme.Bg),
-            Foreground = DashboardTheme.Brush(DashboardTheme.TextSub),
-            BorderBrush = DashboardTheme.Brush(DashboardTheme.Border),
+            Background = AppTheme.Brush(AppTheme.Bg),
+            Foreground = AppTheme.Brush(AppTheme.TextSub),
+            BorderBrush = AppTheme.Brush(AppTheme.Border),
             BorderThickness = new Thickness(1),
             Cursor = Cursors.Hand,
             Padding = new Thickness(8, 4, 8, 4),
@@ -467,8 +454,8 @@ public partial class TodoView : Page
         {
             _btnToggleView.Content = _viewMode == ViewMode.Kanban ? "☰" : "⊞";
             _btnToggleView.Foreground = _viewMode == ViewMode.Kanban
-                ? DashboardTheme.Brush(DashboardTheme.Accent)
-                : DashboardTheme.Brush(DashboardTheme.TextSub);
+                ? AppTheme.Brush(AppTheme.Accent)
+                : AppTheme.Brush(AppTheme.TextSub);
         }
 
         if (_viewMode == ViewMode.Kanban) ShowKanban();
@@ -542,7 +529,7 @@ public partial class TodoView : Page
 
         var tableWrap = new Border
         {
-            Background = DashboardTheme.Brush(DashboardTheme.Surface),
+            Background = AppTheme.Brush(AppTheme.Surface),
         };
         var tableStack = new DockPanel();
         tableWrap.Child = tableStack;
@@ -579,8 +566,8 @@ public partial class TodoView : Page
     {
         var hdr = new Border
         {
-            Background = DashboardTheme.Brush(DashboardTheme.Surface2),
-            BorderBrush = DashboardTheme.Brush(DashboardTheme.Border),
+            Background = AppTheme.Brush(AppTheme.Surface2),
+            BorderBrush = AppTheme.Brush(AppTheme.Border),
             BorderThickness = new Thickness(0, 0, 0, 1),
         };
         var g = TodoColumnFactory.Create();
@@ -603,7 +590,7 @@ public partial class TodoView : Page
             Text = text,
             FontSize = 11,
             FontWeight = FontWeights.SemiBold,
-            Foreground = DashboardTheme.Brush(DashboardTheme.TextSub),
+            Foreground = AppTheme.Brush(AppTheme.TextSub),
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(leftMargin ? 16 : 0, 10, 8, 10),
         };
@@ -616,8 +603,8 @@ public partial class TodoView : Page
         var panel = new Border
         {
             Width = 320,
-            Background = DashboardTheme.Brush(DashboardTheme.Surface),
-            BorderBrush = DashboardTheme.Brush(DashboardTheme.Border),
+            Background = AppTheme.Brush(AppTheme.Surface),
+            BorderBrush = AppTheme.Brush(AppTheme.Border),
             BorderThickness = new Thickness(1, 0, 0, 0),
             Visibility = Visibility.Collapsed,
         };
@@ -636,8 +623,8 @@ public partial class TodoView : Page
     {
         var bar = new Border
         {
-            Background = DashboardTheme.Brush(DashboardTheme.Surface),
-            BorderBrush = DashboardTheme.Brush(DashboardTheme.Border),
+            Background = AppTheme.Brush(AppTheme.Surface),
+            BorderBrush = AppTheme.Brush(AppTheme.Border),
             BorderThickness = new Thickness(0, 1, 0, 0),
             Padding = new Thickness(16, 8, 16, 8),
         };
@@ -648,7 +635,7 @@ public partial class TodoView : Page
         _totalTb = new TextBlock
         {
             FontSize = 11,
-            Foreground = DashboardTheme.Brush(DashboardTheme.TextSub),
+            Foreground = AppTheme.Brush(AppTheme.TextSub),
             VerticalAlignment = VerticalAlignment.Center,
         };
         Grid.SetColumn(_totalTb, 0);
@@ -673,9 +660,9 @@ public partial class TodoView : Page
         {
             Content = label,
             FontSize = 12,
-            Background = DashboardTheme.Brush(DashboardTheme.Surface),
-            Foreground = DashboardTheme.Brush(DashboardTheme.Text),
-            BorderBrush = DashboardTheme.Brush(DashboardTheme.Border),
+            Background = AppTheme.Brush(AppTheme.Surface),
+            Foreground = AppTheme.Brush(AppTheme.Text),
+            BorderBrush = AppTheme.Brush(AppTheme.Border),
             BorderThickness = new Thickness(1),
             Cursor = Cursors.Hand,
             Padding = new Thickness(8, 4, 8, 4),
@@ -691,7 +678,7 @@ public partial class TodoView : Page
         _pageTb = new TextBlock
         {
             FontSize = 12,
-            Foreground = DashboardTheme.Brush(DashboardTheme.Text),
+            Foreground = AppTheme.Brush(AppTheme.Text),
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(6, 0, 6, 0),
         };
@@ -744,7 +731,7 @@ public partial class TodoView : Page
             {
                 Text = "Nenhuma tarefa encontrada.",
                 FontSize = 13,
-                Foreground = DashboardTheme.Brush(DashboardTheme.TextSub),
+                Foreground = AppTheme.Brush(AppTheme.TextSub),
                 HorizontalAlignment = HorizontalAlignment.Center,
                 Margin = new Thickness(0, 40, 0, 0),
             });
@@ -765,7 +752,7 @@ public partial class TodoView : Page
         // Restore selection highlight
         if (_selected != null && _rowMap.TryGetValue(_selected.Id.ToString(), out var sel))
         {
-            sel.Background = DashboardTheme.Brush(DashboardTheme.RowSelected);
+            sel.Background = AppTheme.Brush(AppTheme.RowSelected);
             sel.Tag = "selected";
         }
     }
@@ -821,12 +808,12 @@ public partial class TodoView : Page
     {
         foreach (var (_, r) in _rowMap)
         {
-            r.Background = DashboardTheme.Brush(DashboardTheme.Surface);
+            r.Background = AppTheme.Brush(AppTheme.Surface);
             r.Tag = null;
         }
 
         _selected = item;
-        row.Background = DashboardTheme.Brush(DashboardTheme.RowSelected);
+        row.Background = AppTheme.Brush(AppTheme.RowSelected);
         row.Tag = "selected";
 
         if (_detailPanel == null || _detailContent == null || _detailBuilder == null) return;
@@ -841,7 +828,7 @@ public partial class TodoView : Page
         _selected = null;
         foreach (var (_, r) in _rowMap)
         {
-            r.Background = DashboardTheme.Brush(DashboardTheme.Surface);
+            r.Background = AppTheme.Brush(AppTheme.Surface);
             r.Tag = null;
         }
         if (_detailPanel != null) _detailPanel.Visibility = Visibility.Collapsed;
@@ -917,8 +904,8 @@ public partial class TodoView : Page
 
     private static Border SurfaceBar(bool bottomBorder, Thickness? padding = null) => new()
     {
-        Background = DashboardTheme.Brush(DashboardTheme.Surface),
-        BorderBrush = DashboardTheme.Brush(DashboardTheme.Border),
+        Background = AppTheme.Brush(AppTheme.Surface),
+        BorderBrush = AppTheme.Brush(AppTheme.Border),
         BorderThickness = bottomBorder ? new Thickness(0, 0, 0, 1) : new Thickness(0),
         Padding = padding ?? new Thickness(0),
     };

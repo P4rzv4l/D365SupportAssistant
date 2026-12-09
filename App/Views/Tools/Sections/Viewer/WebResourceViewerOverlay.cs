@@ -4,7 +4,7 @@
 
 using D365Assistant.Core.Models.WebResource;
 using D365Assistant.Core.Services;
-using D365Assistant.Views.Tools.Theme;
+using D365Assistant.Views.Theme;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text;
@@ -89,8 +89,8 @@ public sealed class WebResourceViewerOverlay
         // ── Header ────────────────────────────────────────────────────────────
         var header = new WpfBorder
         {
-            Background = ToolsTheme.Brush(ToolsTheme.Surface),
-            BorderBrush = ToolsTheme.Brush(ToolsTheme.Border),
+            Background = AppTheme.Brush(AppTheme.Surface),
+            BorderBrush = AppTheme.Brush(AppTheme.Border),
             BorderThickness = new Thickness(0, 0, 0, 1),
             Padding = new Thickness(20, 12, 20, 12),
         };
@@ -110,7 +110,7 @@ public sealed class WebResourceViewerOverlay
         {
             FontSize = 14,
             FontWeight = FontWeights.SemiBold,
-            Foreground = ToolsTheme.Brush(ToolsTheme.Text),
+            Foreground = AppTheme.Brush(AppTheme.Text),
             FontFamily = new FontFamily("Consolas"),
         };
         left.Children.Add(_titleTb);
@@ -118,7 +118,7 @@ public sealed class WebResourceViewerOverlay
         _statusTb = new TextBlock
         {
             FontSize = 11,
-            Foreground = ToolsTheme.Brush(ToolsTheme.TextSub),
+            Foreground = AppTheme.Brush(AppTheme.TextSub),
             Margin = new Thickness(0, 4, 0, 0),
         };
         left.Children.Add(_statusTb);
@@ -159,9 +159,9 @@ public sealed class WebResourceViewerOverlay
     {
         Content = label,
         FontSize = 11,
-        Background = ToolsTheme.Brush(ToolsTheme.Surface2),
-        Foreground = ToolsTheme.Brush(ToolsTheme.TextSub),
-        BorderBrush = ToolsTheme.Brush(ToolsTheme.Border),
+        Background = AppTheme.Brush(AppTheme.Surface2),
+        Foreground = AppTheme.Brush(AppTheme.TextSub),
+        BorderBrush = AppTheme.Brush(AppTheme.Border),
         BorderThickness = new Thickness(1),
         Cursor = Cursors.Hand,
         Padding = new Thickness(12, 6, 12, 6),

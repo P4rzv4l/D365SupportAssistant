@@ -2,7 +2,7 @@
 //  ToolsUiFactory.cs — Primitivos de UI reutilizáveis do ToolsView
 // =============================================================================
 
-using D365Assistant.Views.Tools.Theme;
+using D365Assistant.Views.Theme;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
@@ -29,30 +29,11 @@ public static class ToolsUiFactory
         </ControlTemplate>
         """);
 
-    // Cabeçalho de coluna escuro para ListView/GridView.
-    public static readonly Style DarkColumnHeader = (Style)System.Windows.Markup.XamlReader.Parse("""
-        <Style TargetType="GridViewColumnHeader" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation">
-            <Setter Property="Background" Value="#161B22"/>
-            <Setter Property="Foreground" Value="#8B949E"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="HorizontalContentAlignment" Value="Left"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="GridViewColumnHeader">
-                        <Border Background="{TemplateBinding Background}" BorderBrush="#30363D" BorderThickness="0,0,0,1" Padding="10,8,10,8">
-                            <ContentPresenter HorizontalAlignment="Left"/>
-                        </Border>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-        """);
-
 
     public static Button ActionButton(string text, Color bg) => new()
     {
         Content = text,
-        Background = ToolsTheme.Brush(bg),
+        Background = AppTheme.Brush(bg),
         Foreground = Brushes.White,
         BorderThickness = new Thickness(0),
         FontSize = 13,
@@ -66,10 +47,10 @@ public static class ToolsUiFactory
 
     public static TextBox InputBox() => new()
     {
-        Background = ToolsTheme.Brush(ToolsTheme.Bg),
-        Foreground = ToolsTheme.Brush(ToolsTheme.Text),
-        CaretBrush = ToolsTheme.Brush(ToolsTheme.Text),
-        BorderBrush = ToolsTheme.Brush(ToolsTheme.Border),
+        Background = AppTheme.Brush(AppTheme.Bg),
+        Foreground = AppTheme.Brush(AppTheme.Text),
+        CaretBrush = AppTheme.Brush(AppTheme.Text),
+        BorderBrush = AppTheme.Brush(AppTheme.Border),
         BorderThickness = new Thickness(1),
         FontSize = 13,
         FontFamily = new FontFamily("Consolas"),
@@ -81,7 +62,7 @@ public static class ToolsUiFactory
     {
         Text = text,
         FontSize = 12,
-        Foreground = ToolsTheme.Brush(ToolsTheme.TextSub),
+        Foreground = AppTheme.Brush(AppTheme.TextSub),
         VerticalAlignment = VerticalAlignment.Center,
         Margin = new Thickness(0, 0, 10, 0),
     };
@@ -90,8 +71,8 @@ public static class ToolsUiFactory
 
     public static Border Card(Thickness? margin = null) => new()
     {
-        Background = ToolsTheme.Brush(ToolsTheme.Surface),
-        BorderBrush = ToolsTheme.Brush(ToolsTheme.Border),
+        Background = AppTheme.Brush(AppTheme.Surface),
+        BorderBrush = AppTheme.Brush(AppTheme.Border),
         BorderThickness = new Thickness(1),
         CornerRadius = new CornerRadius(8),
         Padding = new Thickness(20, 16, 20, 16),
@@ -103,7 +84,7 @@ public static class ToolsUiFactory
     public static Border VerticalSeparator() => new()
     {
         Width = 1,
-        Background = ToolsTheme.Brush(ToolsTheme.Surface2),
+        Background = AppTheme.Brush(AppTheme.Surface2),
         Margin = new Thickness(0, 2, 18, 2),
     };
 
@@ -159,7 +140,7 @@ public static class ToolsUiFactory
         var status = new TextBlock
         {
             FontSize = 12,
-            Foreground = ToolsTheme.Brush(ToolsTheme.TextSub),
+            Foreground = AppTheme.Brush(AppTheme.TextSub),
             Margin = new Thickness(2, 0, 0, 10),
             TextWrapping = TextWrapping.Wrap,
         };
@@ -170,14 +151,14 @@ public static class ToolsUiFactory
     /// <summary>ListView escura com as colunas dadas, ligada à coleção itemsBinding.</summary>
     public static ListView DarkList(string itemsBinding, params GridViewColumn[] columns)
     {
-        var grid = new GridView { ColumnHeaderContainerStyle = DarkColumnHeader };
+        var grid = new GridView();
         foreach (var c in columns) grid.Columns.Add(c);
         var list = new ListView
         {
             View = grid,
-            Background = ToolsTheme.Brush(ToolsTheme.Surface),
-            Foreground = ToolsTheme.Brush(ToolsTheme.Text),
-            BorderBrush = ToolsTheme.Brush(ToolsTheme.Border),
+            Background = AppTheme.Brush(AppTheme.Surface),
+            Foreground = AppTheme.Brush(AppTheme.Text),
+            BorderBrush = AppTheme.Brush(AppTheme.Border),
             BorderThickness = new Thickness(1),
             FontSize = 12,
         };

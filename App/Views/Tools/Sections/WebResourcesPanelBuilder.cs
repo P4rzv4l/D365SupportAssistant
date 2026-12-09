@@ -5,7 +5,7 @@
 using D365Assistant.Core.Models.WebResource;
 using D365Assistant.ViewModels;
 using D365Assistant.Views.Tools.Components;
-using D365Assistant.Views.Tools.Theme;
+using D365Assistant.Views.Theme;
 using D365Assistant.Views.Tools.Sections.Viewer;
 using D365Assistant.Views.Tools.Sections.Comparator;
 using D365Assistant.Core.Services;
@@ -128,7 +128,7 @@ public sealed class WebResourcesPanelBuilder
             Text = "Configurar conexão",
             FontSize = 13,
             FontWeight = FontWeights.SemiBold,
-            Foreground = ToolsTheme.Brush(ToolsTheme.Text),
+            Foreground = AppTheme.Brush(AppTheme.Text),
             Margin = new Thickness(0, 0, 0, 12),
         });
 
@@ -172,7 +172,7 @@ public sealed class WebResourcesPanelBuilder
         Grid.SetColumn(filterBox, 4);
         actionRow.Children.Add(filterBox);
 
-        var btnSearch = ToolsUiFactory.ActionButton("🔍  Buscar", ToolsTheme.Accent);
+        var btnSearch = ToolsUiFactory.ActionButton("🔍  Buscar", AppTheme.Primary);
         btnSearch.Margin = new Thickness(10, 0, 6, 0);
         btnSearch.MinWidth = 100;
         btnSearch.Command = _vm.SearchCommand;
@@ -180,7 +180,7 @@ public sealed class WebResourcesPanelBuilder
         Grid.SetColumn(btnSearch, 5);
         actionRow.Children.Add(btnSearch);
 
-        var btnClear = ToolsUiFactory.ActionButton("✕  Limpar", ToolsTheme.Surface2);
+        var btnClear = ToolsUiFactory.ActionButton("✕  Limpar", AppTheme.Surface2);
         btnClear.MinWidth = 76;
         btnClear.Command = _vm.ClearResultsCommand;
         Grid.SetColumn(btnClear, 6);
@@ -191,7 +191,7 @@ public sealed class WebResourcesPanelBuilder
         {
             Text = "ℹ  Use a URL de qualquer ambiente; o login é pedido na primeira busca.",
             FontSize = 10,
-            Foreground = ToolsTheme.Brush(ToolsTheme.TextMuted),
+            Foreground = AppTheme.Brush(AppTheme.TextMuted),
             Margin = new Thickness(0, 8, 0, 0),
         });
 
@@ -202,8 +202,8 @@ public sealed class WebResourcesPanelBuilder
     {
         var border = new WpfBorder
         {
-            Background = ToolsTheme.Brush(ToolsTheme.Surface),
-            BorderBrush = ToolsTheme.Brush(ToolsTheme.Border),
+            Background = AppTheme.Brush(AppTheme.Surface),
+            BorderBrush = AppTheme.Brush(AppTheme.Border),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(6),
             Padding = new Thickness(14, 10, 14, 10),
@@ -213,15 +213,15 @@ public sealed class WebResourcesPanelBuilder
             ToolsUiFactory.Bind("HasResults", converter: new BoolToVisibilityConverter()));
 
         var row = new StackPanel { Orientation = Orientation.Horizontal };
-        row.Children.Add(StatChip("Total", "TotalCount", ToolsTheme.Text, null));
+        row.Children.Add(StatChip("Total", "TotalCount", AppTheme.Text, null));
         row.Children.Add(ToolsUiFactory.VerticalSeparator());
-        row.Children.Add(StatChip("JavaScript", "CountJs", ToolsTheme.Yellow, 3));
+        row.Children.Add(StatChip("JavaScript", "CountJs", AppTheme.Yellow, 3));
         row.Children.Add(ToolsUiFactory.VerticalSeparator());
-        row.Children.Add(StatChip("HTML", "CountHtml", ToolsTheme.Blue, 1));
+        row.Children.Add(StatChip("HTML", "CountHtml", AppTheme.Blue, 1));
         row.Children.Add(ToolsUiFactory.VerticalSeparator());
-        row.Children.Add(StatChip("CSS", "CountCss", ToolsTheme.Purple, 2));
+        row.Children.Add(StatChip("CSS", "CountCss", AppTheme.Purple, 2));
         row.Children.Add(ToolsUiFactory.VerticalSeparator());
-        row.Children.Add(StatChip("Outros", "CountOther", ToolsTheme.Gray, -1));
+        row.Children.Add(StatChip("Outros", "CountOther", AppTheme.Gray, -1));
         border.Child = row;
         return border;
     }
@@ -233,7 +233,7 @@ public sealed class WebResourcesPanelBuilder
             Margin = new Thickness(0, 0, 14, 0),
             Cursor = typeCode != null ? Cursors.Hand : Cursors.Arrow,
         };
-        sp.Children.Add(new TextBlock { Text = label, FontSize = 10, Foreground = ToolsTheme.Brush(ToolsTheme.TextMuted) });
+        sp.Children.Add(new TextBlock { Text = label, FontSize = 10, Foreground = AppTheme.Brush(AppTheme.TextMuted) });
         var num = new TextBlock { FontSize = 18, FontWeight = FontWeights.Bold, Foreground = new SolidColorBrush(color) };
         num.SetBinding(TextBlock.TextProperty, ToolsUiFactory.Bind(bindingPath));
         sp.Children.Add(num);
@@ -255,8 +255,8 @@ public sealed class WebResourcesPanelBuilder
     {
         var border = new WpfBorder
         {
-            Background = ToolsTheme.Brush(ToolsTheme.Surface),
-            BorderBrush = ToolsTheme.Brush(ToolsTheme.Border),
+            Background = AppTheme.Brush(AppTheme.Surface),
+            BorderBrush = AppTheme.Brush(AppTheme.Border),
             BorderThickness = new Thickness(0, 0, 0, 1),
             Padding = new Thickness(12, 8, 12, 8),
         };
@@ -271,8 +271,8 @@ public sealed class WebResourcesPanelBuilder
         // Search box local
         var searchWrap = new WpfBorder
         {
-            Background = ToolsTheme.Brush(ToolsTheme.Bg),
-            BorderBrush = ToolsTheme.Brush(ToolsTheme.Border),
+            Background = AppTheme.Brush(AppTheme.Bg),
+            BorderBrush = AppTheme.Brush(AppTheme.Border),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(6),
             Padding = new Thickness(8, 0, 8, 0),
@@ -281,12 +281,12 @@ public sealed class WebResourcesPanelBuilder
             HorizontalAlignment = HorizontalAlignment.Left,
         };
         var sRow = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-        sRow.Children.Add(new TextBlock { Text = "⌕", FontSize = 12, Foreground = ToolsTheme.Brush(ToolsTheme.TextSub), Margin = new Thickness(0, 0, 6, 0) });
+        sRow.Children.Add(new TextBlock { Text = "⌕", FontSize = 12, Foreground = AppTheme.Brush(AppTheme.TextSub), Margin = new Thickness(0, 0, 6, 0) });
         _localSearchBox = new TextBox
         {
             Background = Brushes.Transparent,
             BorderThickness = new Thickness(0),
-            Foreground = ToolsTheme.Brush(ToolsTheme.Text),
+            Foreground = AppTheme.Brush(AppTheme.Text),
             FontSize = 11,
             Width = 180,
         };
@@ -305,7 +305,7 @@ public sealed class WebResourcesPanelBuilder
         {
             Text = "Solução:",
             FontSize = 11,
-            Foreground = ToolsTheme.Brush(ToolsTheme.TextSub),
+            Foreground = AppTheme.Brush(AppTheme.TextSub),
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(0, 0, 8, 0),
         });
@@ -330,9 +330,9 @@ public sealed class WebResourcesPanelBuilder
     {
         Content = label,
         FontSize = 11,
-        Background = ToolsTheme.Brush(ToolsTheme.Surface2),
-        Foreground = ToolsTheme.Brush(ToolsTheme.TextSub),
-        BorderBrush = ToolsTheme.Brush(ToolsTheme.Border),
+        Background = AppTheme.Brush(AppTheme.Surface2),
+        Foreground = AppTheme.Brush(AppTheme.TextSub),
+        BorderBrush = AppTheme.Brush(AppTheme.Border),
         BorderThickness = new Thickness(1),
         Cursor = Cursors.Hand,
         Padding = new Thickness(10, 4, 10, 4),
@@ -350,9 +350,9 @@ public sealed class WebResourcesPanelBuilder
                 "Não gerenciado" => _managedFilter == false,
                 _ => false,
             };
-            btn.Background = active ? new SolidColorBrush(Color.FromArgb(0x22, ToolsTheme.Accent.R, ToolsTheme.Accent.G, ToolsTheme.Accent.B)) : ToolsTheme.Brush(ToolsTheme.Surface2);
-            btn.Foreground = active ? ToolsTheme.Brush(ToolsTheme.Accent) : ToolsTheme.Brush(ToolsTheme.TextSub);
-            btn.BorderBrush = active ? ToolsTheme.Brush(ToolsTheme.Accent) : ToolsTheme.Brush(ToolsTheme.Border);
+            btn.Background = active ? new SolidColorBrush(Color.FromArgb(0x22, AppTheme.Accent.R, AppTheme.Accent.G, AppTheme.Accent.B)) : AppTheme.Brush(AppTheme.Surface2);
+            btn.Foreground = active ? AppTheme.Brush(AppTheme.Accent) : AppTheme.Brush(AppTheme.TextSub);
+            btn.BorderBrush = active ? AppTheme.Brush(AppTheme.Accent) : AppTheme.Brush(AppTheme.Border);
         }
     }
 
@@ -370,7 +370,7 @@ public sealed class WebResourcesPanelBuilder
         var countTb = new TextBlock
         {
             FontSize = 11,
-            Foreground = ToolsTheme.Brush(ToolsTheme.TextMuted),
+            Foreground = AppTheme.Brush(AppTheme.TextMuted),
             VerticalAlignment = VerticalAlignment.Center,
             HorizontalAlignment = HorizontalAlignment.Right,
         };
@@ -386,7 +386,7 @@ public sealed class WebResourcesPanelBuilder
         {
             Text = "⏳  Buscando...",
             FontSize = 13,
-            Foreground = ToolsTheme.Brush(ToolsTheme.Blue),
+            Foreground = AppTheme.Brush(AppTheme.Blue),
             HorizontalAlignment = HorizontalAlignment.Center,
             Margin = new Thickness(0, 12, 0, 0),
         };
@@ -440,7 +440,7 @@ public sealed class WebResourcesPanelBuilder
         var selectedTb = new TextBlock
         {
             FontSize = 12,
-            Foreground = ToolsTheme.Brush(ToolsTheme.Text),
+            Foreground = AppTheme.Brush(AppTheme.Text),
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(10, 0, 0, 0),
             TextTrimming = TextTrimming.CharacterEllipsis,
@@ -451,7 +451,7 @@ public sealed class WebResourcesPanelBuilder
         {
             Text = "⌄",
             FontSize = 11,
-            Foreground = ToolsTheme.Brush(ToolsTheme.TextSub),
+            Foreground = AppTheme.Brush(AppTheme.TextSub),
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(0, 0, 8, 0),
         };
@@ -464,8 +464,8 @@ public sealed class WebResourcesPanelBuilder
 
         var host = new WpfBorder
         {
-            Background = ToolsTheme.Brush(ToolsTheme.Surface),
-            BorderBrush = ToolsTheme.Brush(ToolsTheme.Border),
+            Background = AppTheme.Brush(AppTheme.Surface),
+            BorderBrush = AppTheme.Brush(AppTheme.Border),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(6),
             Height = 34,
@@ -476,7 +476,7 @@ public sealed class WebResourcesPanelBuilder
         // Popup com lista de itens
         var itemsStack = new StackPanel
         {
-            Background = ToolsTheme.Brush(ToolsTheme.Surface),
+            Background = AppTheme.Brush(AppTheme.Surface),
         };
 
         var popup = new Popup
@@ -488,8 +488,8 @@ public sealed class WebResourcesPanelBuilder
             MinWidth = 180,
             Child = new WpfBorder
             {
-                Background = ToolsTheme.Brush(ToolsTheme.Surface),
-                BorderBrush = ToolsTheme.Brush(ToolsTheme.Border),
+                Background = AppTheme.Brush(AppTheme.Surface),
+                BorderBrush = AppTheme.Brush(AppTheme.Border),
                 BorderThickness = new Thickness(1),
                 CornerRadius = new CornerRadius(0, 0, 6, 6),
                 Effect = new System.Windows.Media.Effects.DropShadowEffect
@@ -512,12 +512,12 @@ public sealed class WebResourcesPanelBuilder
         {
             popup.MinWidth = host.ActualWidth > 0 ? host.ActualWidth : 180;
             arrow.Text = "⌃";
-            host.BorderBrush = ToolsTheme.Brush(ToolsTheme.Accent);
+            host.BorderBrush = AppTheme.Brush(AppTheme.Accent);
         };
         popup.Closed += (_, _) =>
         {
             arrow.Text = "⌄";
-            host.BorderBrush = ToolsTheme.Brush(ToolsTheme.Border);
+            host.BorderBrush = AppTheme.Brush(AppTheme.Border);
         };
 
         // Preenche itens no popup
@@ -533,11 +533,11 @@ public sealed class WebResourcesPanelBuilder
                 {
                     Text = item.ToString(),
                     FontSize = 12,
-                    Foreground = ToolsTheme.Brush(ToolsTheme.Text),
+                    Foreground = AppTheme.Brush(AppTheme.Text),
                 },
             };
             row.MouseEnter += (_, _) =>
-                row.Background = ToolsTheme.Brush(ToolsTheme.Surface2);
+                row.Background = AppTheme.Brush(AppTheme.Surface2);
             row.MouseLeave += (_, _) =>
                 row.Background = Brushes.Transparent;
             row.MouseLeftButtonUp += (_, _) =>

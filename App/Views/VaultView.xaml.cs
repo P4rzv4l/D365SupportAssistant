@@ -6,6 +6,7 @@
 //    • OnRequestCredential: assinatura alinhada com os campos reais de VaultCredential
 // =============================================================================
 
+using D365Assistant.Views.Theme;
 using D365Assistant.Core.Models.Vault;
 using D365Assistant.ViewModels;
 using System.Diagnostics;
@@ -22,12 +23,12 @@ public partial class VaultView : Page
     private string _activeTab = "Credentials";
 
     // ── Paleta de cores ───────────────────────────────────────────────────────
-    private static readonly SolidColorBrush BrushSurface = B("#0B1018");
-    private static readonly SolidColorBrush BrushBorder = B("#0D1825");
-    private static readonly SolidColorBrush BrushTextPri = B("#C8DCF0");
-    private static readonly SolidColorBrush BrushTextSec = B("#3D4E63");
-    private static readonly SolidColorBrush BrushTextMuted = B("#1E2E40");
-    private static readonly SolidColorBrush BrushBlue = B("#1A6CF5");
+    private static readonly SolidColorBrush BrushSurface = B("#0D1117");
+    private static readonly SolidColorBrush BrushBorder = B("#161B22");
+    private static readonly SolidColorBrush BrushTextPri = B("#E6EDF3");
+    private static readonly SolidColorBrush BrushTextSec = B("#3D444D");
+    private static readonly SolidColorBrush BrushTextMuted = B("#1C2128");
+    private static readonly SolidColorBrush BrushBlue = B("#2F81F7");
     private static readonly SolidColorBrush BrushGreen = B("#22C55E");
     private static readonly SolidColorBrush BrushRed = B("#C0392B");
     private static readonly SolidColorBrush BrushAmber = B("#D4830A");
@@ -179,7 +180,7 @@ public partial class VaultView : Page
         var isSelected = _vm.SelectedClient?.Id == client.Id;
         var clientColor = ParseColor(client.Color);
         var bgColor = isSelected
-            ? Color.FromRgb(0x0E, 0x16, 0x21)
+            ? AppTheme.Surface
             : Color.FromRgb(0x0B, 0x10, 0x18);
 
         var row = new Border
@@ -236,7 +237,7 @@ public partial class VaultView : Page
         grid.Children.Add(name);
 
         // Hover
-        row.MouseEnter += (_, _) => { if (!isSelected) row.Background = new SolidColorBrush(Color.FromRgb(0x0E, 0x16, 0x21)); };
+        row.MouseEnter += (_, _) => { if (!isSelected) row.Background = AppTheme.Brush(AppTheme.Surface); };
         row.MouseLeave += (_, _) => { if (!isSelected) row.Background = new SolidColorBrush(bgColor); };
         row.MouseLeftButtonUp += (_, _) => { _vm.SelectClient(client); RefreshClientList(); };
 

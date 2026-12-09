@@ -24,12 +24,12 @@ file static class DH
 
     private static ResourceDictionary BuildRes()
     {
-        var bg = B("#0B1018");
-        var bgDeep = B("#06090E");
-        var border = B("#0D1825");
-        var textPri = B("#C8DCF0");
-        var textSec = B("#3D4E63");
-        var blue = B("#1A6CF5");
+        var bg = B("#0D1117");
+        var bgDeep = B("#0D1117");
+        var border = B("#161B22");
+        var textPri = B("#E6EDF3");
+        var textSec = B("#3D444D");
+        var blue = B("#2F81F7");
         var amber = B("#D4830A");
 
         Style Window() => new Style(typeof(Window))
@@ -110,8 +110,8 @@ file static class DH
         {
             Setters =
             {
-                new Setter(Button.BackgroundProperty,      B("#0F2A5C")),
-                new Setter(Button.ForegroundProperty,      B("#5A9FE0")),
+                new Setter(Button.BackgroundProperty,      B("#1C2D41")),
+                new Setter(Button.ForegroundProperty,      B("#58A6FF")),
                 new Setter(Button.BorderThicknessProperty, new Thickness(0)),
                 new Setter(Button.FontSizeProperty,        12.0),
                 new Setter(Button.FontFamilyProperty,      new FontFamily("Segoe UI Semibold")),
@@ -124,8 +124,8 @@ file static class DH
         {
             Setters =
             {
-                new Setter(Button.BackgroundProperty, B("#12171F")),
-                new Setter(Button.ForegroundProperty, B("#3D4E63")),
+                new Setter(Button.BackgroundProperty, B("#161B22")),
+                new Setter(Button.ForegroundProperty, B("#3D444D")),
             }
         };
 
@@ -188,7 +188,7 @@ file static class DH
         => Styled(new TextBlock { Text = text }, "DlgWarning");
 
     public static TextBox Field(string value = "")
-        => Styled(new TextBox { Text = value, CaretBrush = B("#1A6CF5") }, "DlgField");
+        => Styled(new TextBox { Text = value, CaretBrush = B("#2F81F7") }, "DlgField");
 
     public static PasswordBox PwdBox()
         => Styled(new PasswordBox(), "DlgPassword");
@@ -253,7 +253,7 @@ file static class DH
         {
             Content = "📋",
             Background = Brushes.Transparent,
-            Foreground = B("#3D4E63"),
+            Foreground = B("#3D444D"),
             BorderThickness = new Thickness(0),
             FontSize = 13,
             Padding = new Thickness(4, 0, 4, 0),
@@ -404,7 +404,7 @@ public class VaultClientDialog : Window
         Width = 480;
         Height = 340;
 
-        _selectedColor = existing?.Color ?? "#1A6CF5";
+        _selectedColor = existing?.Color ?? "#2F81F7";
 
         var stack = new StackPanel { Margin = new Thickness(32, 28, 32, 28) };
         stack.Children.Add(DH.Title(existing is null ? "➕  Novo cliente" : "✏  Editar cliente"));
@@ -431,7 +431,7 @@ public class VaultClientDialog : Window
         {
             Text = "Cor do cliente:",
             FontSize = 11,
-            Foreground = DH.B("#3D4E63"),
+            Foreground = DH.B("#3D444D"),
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(0, 0, 10, 0),
         });

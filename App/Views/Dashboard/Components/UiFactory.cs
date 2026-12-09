@@ -5,7 +5,7 @@
 // Cada método retorna um controle autossuficiente, sem referências externas.
 // =============================================================================
 
-using D365Assistant.Views.Dashboard.Theme;
+using D365Assistant.Views.Theme;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -30,8 +30,8 @@ public static class UiFactory
         //var fg = ParseColor(fgHex);
         //return new Border
         //{
-        //    Background = DashboardTheme.Brush(ParseColor(bgHex)),
-        //    BorderBrush = DashboardTheme.AlphaBrush(fg, 0x44),
+        //    Background = AppTheme.Brush(ParseColor(bgHex)),
+        //    BorderBrush = AppTheme.AlphaBrush(fg, 0x44),
         //    BorderThickness = new Thickness(1),
         //    CornerRadius = new CornerRadius(4),
         //    Padding = new Thickness(8, 3, 8, 3),
@@ -41,7 +41,7 @@ public static class UiFactory
         //        Text = text,
         //        FontSize = 10.5,
         //        FontWeight = FontWeights.SemiBold,
-        //        Foreground = DashboardTheme.Brush(fg),
+        //        Foreground = AppTheme.Brush(fg),
         //    }
         //};
 
@@ -68,7 +68,7 @@ public static class UiFactory
             Width = 11,
             Height = 11,
             FontSize = 11,
-            Foreground = DashboardTheme.Brush(fg),
+            Foreground = AppTheme.Brush(fg),
             VerticalAlignment = VerticalAlignment.Center,
             HorizontalAlignment = HorizontalAlignment.Center,
             Margin = new Thickness(0, 0, 5, 0)
@@ -81,7 +81,7 @@ public static class UiFactory
             Text = text,
             FontSize = 10,
             FontWeight = FontWeights.SemiBold,
-            Foreground = DashboardTheme.Brush(fg),
+            Foreground = AppTheme.Brush(fg),
             VerticalAlignment = VerticalAlignment.Center
         };
 
@@ -92,8 +92,8 @@ public static class UiFactory
 
         return new Border
         {
-            Background = DashboardTheme.Brush(ParseColor(bgHex)),
-            BorderBrush = DashboardTheme.AlphaBrush(fg, 0x44),
+            Background = AppTheme.Brush(ParseColor(bgHex)),
+            BorderBrush = AppTheme.AlphaBrush(fg, 0x44),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(4),
             Padding = new Thickness(8, 3, 8, 3),
@@ -108,9 +108,9 @@ public static class UiFactory
     {
         Content = label,
         FontSize = 11,
-        Background = DashboardTheme.Brush(DashboardTheme.Surface2),
-        Foreground = DashboardTheme.Brush(DashboardTheme.Text),
-        BorderBrush = DashboardTheme.Brush(DashboardTheme.Border),
+        Background = AppTheme.Brush(AppTheme.Surface2),
+        Foreground = AppTheme.Brush(AppTheme.Text),
+        BorderBrush = AppTheme.Brush(AppTheme.Border),
         BorderThickness = new Thickness(1),
         Cursor = Cursors.Hand,
         Padding = new Thickness(12, 6, 12, 6),
@@ -122,9 +122,9 @@ public static class UiFactory
     //    Content = label,
     //    FontSize = 11,
     //    FontFamily = new FontFamily("Segoe UI Semibold"),
-    //    Background = DashboardTheme.AlphaBrush(accent, 0x20),
-    //    Foreground = DashboardTheme.Brush(accent),
-    //    BorderBrush = DashboardTheme.AlphaBrush(accent, 0x44),
+    //    Background = AppTheme.AlphaBrush(accent, 0x20),
+    //    Foreground = AppTheme.Brush(accent),
+    //    BorderBrush = AppTheme.AlphaBrush(accent, 0x44),
     //    BorderThickness = new Thickness(1),
     //    Cursor = Cursors.Hand,
     //    Padding = new Thickness(12, 6, 12, 6),
@@ -143,7 +143,7 @@ public static class UiFactory
             Icon = icon,
             Width = 14,
             Height = 14,
-            Foreground = DashboardTheme.Brush(accent),
+            Foreground = AppTheme.Brush(accent),
             VerticalAlignment = VerticalAlignment.Center
         });
 
@@ -153,15 +153,15 @@ public static class UiFactory
             Margin = new Thickness(6, 0, 0, 0),
             FontSize = 11,
             FontFamily = new FontFamily("Segoe UI Semibold"),
-            Foreground = DashboardTheme.Brush(accent),
+            Foreground = AppTheme.Brush(accent),
             VerticalAlignment = VerticalAlignment.Center
         });
 
         return new Button
         {
             Content = content,
-            Background = DashboardTheme.AlphaBrush(accent, 0x20),
-            BorderBrush = DashboardTheme.AlphaBrush(accent, 0x44),
+            Background = AppTheme.AlphaBrush(accent, 0x20),
+            BorderBrush = AppTheme.AlphaBrush(accent, 0x44),
             BorderThickness = new Thickness(1),
             Cursor = Cursors.Hand,
             Padding = new Thickness(12, 6, 12, 6)
@@ -173,7 +173,7 @@ public static class UiFactory
         Content = label,
         FontSize = 10,
         Background = Brushes.Transparent,
-        Foreground = DashboardTheme.Brush(DashboardTheme.Accent),
+        Foreground = AppTheme.Brush(AppTheme.Accent),
         BorderThickness = new Thickness(0),
         Cursor = Cursors.Hand,
         Padding = new Thickness(0),
@@ -186,9 +186,9 @@ public static class UiFactory
         Content = text,
         FontSize = 12,
         MinWidth = 30,
-        Background = DashboardTheme.Brush(DashboardTheme.Surface2),
-        Foreground = DashboardTheme.Brush(DashboardTheme.Text),
-        BorderBrush = DashboardTheme.Brush(DashboardTheme.Border),
+        Background = AppTheme.Brush(AppTheme.Surface2),
+        Foreground = AppTheme.Brush(AppTheme.Text),
+        BorderBrush = AppTheme.Brush(AppTheme.Border),
         BorderThickness = new Thickness(1),
         Cursor = Cursors.Hand,
         Padding = new Thickness(7, 4, 7, 4),
@@ -202,7 +202,7 @@ public static class UiFactory
         Text = text,
         FontSize = 10,
         FontWeight = FontWeights.SemiBold,
-        Foreground = DashboardTheme.Brush(DashboardTheme.TextSub),
+        Foreground = AppTheme.Brush(AppTheme.TextSub),
         Margin = new Thickness(0, 0, 0, 5),
     };
 
@@ -211,7 +211,7 @@ public static class UiFactory
     public static Border HorizontalDivider(Thickness? margin = null) => new()
     {
         Height = 1,
-        Background = DashboardTheme.Brush(DashboardTheme.Border),
+        Background = AppTheme.Brush(AppTheme.Border),
         Margin = margin ?? new Thickness(0, 4, 0, 14),
     };
 
@@ -234,7 +234,7 @@ public static class UiFactory
         var selectedTb = new TextBlock
         {
             FontSize = 11,
-            Foreground = DashboardTheme.Brush(DashboardTheme.Text),
+            Foreground = AppTheme.Brush(AppTheme.Text),
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(10, 0, 0, 0),
             TextTrimming = TextTrimming.CharacterEllipsis,
@@ -244,7 +244,7 @@ public static class UiFactory
         {
             Text = "⌄",
             FontSize = 11,
-            Foreground = DashboardTheme.Brush(DashboardTheme.TextSub),
+            Foreground = AppTheme.Brush(AppTheme.TextSub),
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(0, 0, 8, 0),
         };
@@ -255,8 +255,8 @@ public static class UiFactory
 
         var host = new Border
         {
-            Background = DashboardTheme.Brush(DashboardTheme.Surface2),
-            BorderBrush = DashboardTheme.Brush(DashboardTheme.Border),
+            Background = AppTheme.Brush(AppTheme.Surface2),
+            BorderBrush = AppTheme.Brush(AppTheme.Border),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(6),
             Height = 32,
@@ -264,8 +264,8 @@ public static class UiFactory
             Child = innerGrid,
         };
 
-        host.MouseEnter += (_, _) => host.Background = DashboardTheme.Brush(DashboardTheme.Surface3);
-        host.MouseLeave += (_, _) => host.Background = DashboardTheme.Brush(DashboardTheme.Surface2);
+        host.MouseEnter += (_, _) => host.Background = AppTheme.Brush(AppTheme.Surface3);
+        host.MouseLeave += (_, _) => host.Background = AppTheme.Brush(AppTheme.Surface2);
         host.MouseLeftButtonUp += (_, _) =>
         {
             RebuildPopup();
@@ -278,7 +278,7 @@ public static class UiFactory
 
             var list = new StackPanel
             {
-                Background = DashboardTheme.Brush(DashboardTheme.Surface),
+                Background = AppTheme.Brush(AppTheme.Surface),
             };
 
             for (int i = 0; i < items.Count; i++)
@@ -291,12 +291,12 @@ public static class UiFactory
                 rowBorder.MouseEnter += (_, _) =>
                 {
                     if (idx != selectedIdx)
-                        rowBorder.Background = DashboardTheme.AlphaBrush(DashboardTheme.Purple, 0x18);
+                        rowBorder.Background = AppTheme.AlphaBrush(AppTheme.Purple, 0x18);
                 };
                 rowBorder.MouseLeave += (_, _) =>
                 {
                     rowBorder.Background = idx == selectedIdx
-                        ? DashboardTheme.AlphaBrush(DashboardTheme.Purple, 0x30)
+                        ? AppTheme.AlphaBrush(AppTheme.Purple, 0x30)
                         : Brushes.Transparent;
                 };
                 rowBorder.MouseLeftButtonUp += (_, _) =>
@@ -313,7 +313,7 @@ public static class UiFactory
                     list.Children.Add(new Border
                     {
                         Height = 1,
-                        Background = DashboardTheme.Brush(DashboardTheme.Border),
+                        Background = AppTheme.Brush(AppTheme.Border),
                     });
             }
 
@@ -322,8 +322,8 @@ public static class UiFactory
                 Child = new Border
                 {
                     Child = list,
-                    Background = DashboardTheme.Brush(DashboardTheme.Surface),
-                    BorderBrush = DashboardTheme.Brush(DashboardTheme.Border2),
+                    Background = AppTheme.Brush(AppTheme.Surface),
+                    BorderBrush = AppTheme.Brush(AppTheme.Border2),
                     BorderThickness = new Thickness(1),
                     CornerRadius = new CornerRadius(8),
                     Effect = new DropShadowEffect
@@ -343,12 +343,12 @@ public static class UiFactory
 
             popup.Opened += (_, _) =>
             {
-                host.BorderBrush = DashboardTheme.Brush(DashboardTheme.Accent);
+                host.BorderBrush = AppTheme.Brush(AppTheme.Accent);
                 arrow.Text = "⌃";
             };
             popup.Closed += (_, _) =>
             {
-                host.BorderBrush = DashboardTheme.Brush(DashboardTheme.Border);
+                host.BorderBrush = AppTheme.Brush(AppTheme.Border);
                 arrow.Text = "⌄";
             };
         }
@@ -378,7 +378,7 @@ public static class UiFactory
     {
         Padding = new Thickness(12, 8, 12, 8),
         Background = isSelected
-            ? DashboardTheme.AlphaBrush(DashboardTheme.Purple, 0x30)
+            ? AppTheme.AlphaBrush(AppTheme.Purple, 0x30)
             : Brushes.Transparent,
         Cursor = Cursors.Hand,
         Child = new TextBlock
@@ -386,8 +386,8 @@ public static class UiFactory
             Text = text,
             FontSize = 11,
             Foreground = isSelected
-                ? DashboardTheme.Brush(DashboardTheme.Purple)
-                : DashboardTheme.Brush(DashboardTheme.Text),
+                ? AppTheme.Brush(AppTheme.Purple)
+                : AppTheme.Brush(AppTheme.Text),
         },
     };
 

@@ -7,7 +7,7 @@
 
 using D365Assistant.Core.Models.Todo;
 using D365Assistant.ViewModels;
-using D365Assistant.Views.Dashboard.Theme;
+using D365Assistant.Views.Theme;
 using D365Assistant.Views.Todo.Components;
 using System.Windows;
 using System.Windows.Controls;
@@ -71,7 +71,7 @@ public sealed class TodoKanbanView
         {
             HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
             VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
-            Background = DashboardTheme.Brush(DashboardTheme.Bg),
+            Background = AppTheme.Brush(AppTheme.Bg),
         };
         _boardScroll = scroll;
 
@@ -210,7 +210,7 @@ public sealed class TodoKanbanView
         };
         var countBadge = new WpfBorder
         {
-            Background = DashboardTheme.AlphaBrush(
+            Background = AppTheme.AlphaBrush(
                                (Color)ColorConverter.ConvertFromString(meta.FgHex), 0x22),
             CornerRadius = new CornerRadius(10),
             Padding = new Thickness(7, 1, 7, 1),
@@ -525,8 +525,8 @@ public sealed class TodoKanbanView
 
         var dialog = new WpfBorder
         {
-            Background = DashboardTheme.Brush(DashboardTheme.Surface),
-            BorderBrush = DashboardTheme.Brush(DashboardTheme.Border),
+            Background = AppTheme.Brush(AppTheme.Surface),
+            BorderBrush = AppTheme.Brush(AppTheme.Border),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(10),
             Padding = new Thickness(24, 20, 24, 20),
@@ -544,7 +544,7 @@ public sealed class TodoKanbanView
             Text = "✓  Concluir Tarefa",
             FontSize = 15,
             FontWeight = FontWeights.Bold,
-            Foreground = DashboardTheme.Brush(DashboardTheme.Green),
+            Foreground = AppTheme.Brush(AppTheme.Green),
             Margin = new Thickness(0, 0, 0, 10),
         });
 
@@ -552,15 +552,15 @@ public sealed class TodoKanbanView
         {
             Text = "Deseja marcar a tarefa como concluída?",
             FontSize = 12,
-            Foreground = DashboardTheme.Brush(DashboardTheme.TextSub),
+            Foreground = AppTheme.Brush(AppTheme.TextSub),
             TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(0, 0, 0, 6),
         });
 
         stack.Children.Add(new WpfBorder
         {
-            Background = DashboardTheme.AlphaBrush(DashboardTheme.Green, 0x15),
-            BorderBrush = DashboardTheme.AlphaBrush(DashboardTheme.Green, 0x30),
+            Background = AppTheme.AlphaBrush(AppTheme.Green, 0x15),
+            BorderBrush = AppTheme.AlphaBrush(AppTheme.Green, 0x30),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(6),
             Padding = new Thickness(10, 7, 10, 7),
@@ -570,7 +570,7 @@ public sealed class TodoKanbanView
                 Text = item.Title,
                 FontSize = 12,
                 FontWeight = FontWeights.SemiBold,
-                Foreground = DashboardTheme.Brush(DashboardTheme.Text),
+                Foreground = AppTheme.Brush(AppTheme.Text),
                 TextWrapping = TextWrapping.Wrap,
             },
         });

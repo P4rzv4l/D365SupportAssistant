@@ -4,14 +4,14 @@
       xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
       xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
       mc:Ignorable="d"
-      Background="#070B10">
+      Background="#0D1117">
 
     <Page.Resources>
 
         <!-- ── Botão primário (azul) ──────────────────────────────────────── -->
         <Style x:Key="PrimaryBtn" TargetType="Button">
-            <Setter Property="Background"      Value="#0F2A5C"/>
-            <Setter Property="Foreground"      Value="#5A9FE0"/>
+            <Setter Property="Background"      Value="#1C2D41"/>
+            <Setter Property="Foreground"      Value="#58A6FF"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="FontSize"        Value="12"/>
             <Setter Property="FontFamily"      Value="Segoe UI Semibold"/>
@@ -26,10 +26,10 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#1A3F80"/>
+                                <Setter TargetName="Bd" Property="Background" Value="#1F6FEB"/>
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#0A1E40"/>
+                                <Setter TargetName="Bd" Property="Background" Value="#1C2D41"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -40,19 +40,19 @@
         <!-- ── Botão verde ───────────────────────────────────────────────── -->
         <Style x:Key="GreenBtn" TargetType="Button" BasedOn="{StaticResource PrimaryBtn}">
             <Setter Property="Background" Value="#0A2A14"/>
-            <Setter Property="Foreground" Value="#6EDFA0"/>
+            <Setter Property="Foreground" Value="#3FB950"/>
         </Style>
 
         <!-- ── Botão perigo (vermelho sutil) ─────────────────────────────── -->
         <Style x:Key="DangerBtn" TargetType="Button" BasedOn="{StaticResource PrimaryBtn}">
             <Setter Property="Background" Value="#2A0A0A"/>
-            <Setter Property="Foreground" Value="#F08080"/>
+            <Setter Property="Foreground" Value="#F85149"/>
         </Style>
 
         <!-- ── Botão ghost (transparente) ────────────────────────────────── -->
         <Style x:Key="GhostBtn" TargetType="Button">
             <Setter Property="Background"      Value="Transparent"/>
-            <Setter Property="Foreground"      Value="#3D4E63"/>
+            <Setter Property="Foreground"      Value="#3D444D"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="FontSize"        Value="12"/>
             <Setter Property="FontFamily"      Value="Segoe UI"/>
@@ -67,8 +67,8 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#0E1621"/>
-                                <Setter Property="Foreground" Value="#7A9BBF"/>
+                                <Setter TargetName="Bd" Property="Background" Value="#161B22"/>
+                                <Setter Property="Foreground" Value="#8B949E"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -79,7 +79,7 @@
         <!-- ── Tab button inativo ────────────────────────────────────────── -->
         <Style x:Key="TabBtn" TargetType="Button">
             <Setter Property="Background"      Value="Transparent"/>
-            <Setter Property="Foreground"      Value="#3D4E63"/>
+            <Setter Property="Foreground"      Value="#3D444D"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="FontSize"        Value="12"/>
             <Setter Property="FontFamily"      Value="Segoe UI"/>
@@ -95,7 +95,7 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter Property="Foreground" Value="#7A9BBF"/>
+                                <Setter Property="Foreground" Value="#8B949E"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -105,13 +105,13 @@
 
         <!-- ── Tab button ATIVO ──────────────────────────────────────────── -->
         <Style x:Key="TabBtnActive" TargetType="Button" BasedOn="{StaticResource TabBtn}">
-            <Setter Property="Foreground" Value="#C8DCF0"/>
+            <Setter Property="Foreground" Value="#E6EDF3"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
                         <Border x:Name="Bd" Background="Transparent"
-                                BorderBrush="#1A6CF5" BorderThickness="0,0,0,2"
+                                BorderBrush="#2F81F7" BorderThickness="0,0,0,2"
                                 Padding="{TemplateBinding Padding}">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
@@ -122,21 +122,21 @@
 
         <!-- ── TextBox estilizado ─────────────────────────────────────────── -->
         <Style x:Key="VaultInput" TargetType="TextBox">
-            <Setter Property="Background"      Value="#06090E"/>
-            <Setter Property="Foreground"      Value="#C8DCF0"/>
-            <Setter Property="BorderBrush"     Value="#0D1825"/>
+            <Setter Property="Background"      Value="#0D1117"/>
+            <Setter Property="Foreground"      Value="#E6EDF3"/>
+            <Setter Property="BorderBrush"     Value="#161B22"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="FontSize"        Value="12"/>
             <Setter Property="FontFamily"      Value="Segoe UI"/>
             <Setter Property="Padding"         Value="10,7,10,7"/>
-            <Setter Property="CaretBrush"      Value="#1A6CF5"/>
-            <Setter Property="SelectionBrush"  Value="#0F2A5C"/>
+            <Setter Property="CaretBrush"      Value="#2F81F7"/>
+            <Setter Property="SelectionBrush"  Value="#1C2D41"/>
         </Style>
 
         <!-- ── Card de item (credencial / link) ──────────────────────────── -->
         <Style x:Key="ItemCard" TargetType="Border">
-            <Setter Property="Background"      Value="#0B1018"/>
-            <Setter Property="BorderBrush"     Value="#0D1825"/>
+            <Setter Property="Background"      Value="#0D1117"/>
+            <Setter Property="BorderBrush"     Value="#161B22"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="CornerRadius"    Value="8"/>
             <Setter Property="Padding"         Value="16,14,16,14"/>
@@ -153,36 +153,6 @@
             <Setter Property="VerticalAlignment" Value="Center"/>
         </Style>
 
-        <!-- ── Slim scrollbar ─────────────────────────────────────────────── -->
-        <Style TargetType="ScrollBar">
-            <Setter Property="Width"      Value="3"/>
-            <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="ScrollBar">
-                        <Grid>
-                            <Track x:Name="PART_Track" IsDirectionReversed="True">
-                                <Track.DecreaseRepeatButton>
-                                    <RepeatButton Opacity="0" Command="ScrollBar.PageUpCommand"/>
-                                </Track.DecreaseRepeatButton>
-                                <Track.Thumb>
-                                    <Thumb>
-                                        <Thumb.Template>
-                                            <ControlTemplate TargetType="Thumb">
-                                                <Border Background="#1E3A5F" CornerRadius="2" Margin="0,1,0,1"/>
-                                            </ControlTemplate>
-                                        </Thumb.Template>
-                                    </Thumb>
-                                </Track.Thumb>
-                                <Track.IncreaseRepeatButton>
-                                    <RepeatButton Opacity="0" Command="ScrollBar.PageDownCommand"/>
-                                </Track.IncreaseRepeatButton>
-                            </Track>
-                        </Grid>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
 
     </Page.Resources>
 
@@ -197,7 +167,7 @@
         </Grid.RowDefinitions>
 
         <!-- ══ HEADER ════════════════════════════════════════════════════════ -->
-        <Border Grid.Row="0" Background="#0B1018" Padding="22,15,22,15">
+        <Border Grid.Row="0" Background="#0D1117" Padding="22,15,22,15">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
@@ -209,7 +179,7 @@
                     <TextBlock Text="🔐" FontSize="18" VerticalAlignment="Center" Margin="0,0,10,0"/>
                     <TextBlock Text="Cofre de Credenciais"
                                FontSize="15" FontWeight="SemiBold"
-                               Foreground="#C8DCF0"
+                               Foreground="#E6EDF3"
                                VerticalAlignment="Center"/>
                     <!-- Badge de estado do vault -->
                     <Border x:Name="LockBadge"
@@ -221,13 +191,13 @@
                         <TextBlock x:Name="LockBadgeText"
                                    Text="🔒  Bloqueado"
                                    FontSize="11" FontWeight="SemiBold"
-                                   Foreground="#F08080"/>
+                                   Foreground="#F85149"/>
                     </Border>
                     <!-- Mensagem de erro/status inline -->
                     <TextBlock x:Name="StatusMsg"
                                Text=""
                                FontSize="11"
-                               Foreground="#F08080"
+                               Foreground="#F85149"
                                VerticalAlignment="Center"
                                Margin="14,0,0,0"
                                Visibility="Collapsed"/>
@@ -249,7 +219,7 @@
             </Grid>
         </Border>
 
-        <Border Grid.Row="1" Background="#0D1825" Height="1"/>
+        <Border Grid.Row="1" Background="#161B22" Height="1"/>
 
         <!-- ══ BODY ══════════════════════════════════════════════════════════ -->
         <Grid Grid.Row="2">
@@ -263,12 +233,12 @@
             </Grid.ColumnDefinitions>
 
             <!-- ── Painel esquerdo: Clientes ─────────────────────────────── -->
-            <DockPanel Grid.Column="0" Background="#0B1018">
+            <DockPanel Grid.Column="0" Background="#0D1117">
 
                 <!-- Busca -->
                 <Border DockPanel.Dock="Top"
-                        Background="#06090E"
-                        BorderBrush="#0D1825"
+                        Background="#0D1117"
+                        BorderBrush="#161B22"
                         BorderThickness="0,0,0,1"
                         Padding="10,8,10,8">
                     <Grid>
@@ -278,17 +248,17 @@
                         </Grid.ColumnDefinitions>
                         <TextBlock Grid.Column="0"
                                    Text="⌕" FontSize="14"
-                                   Foreground="#1E2E40"
+                                   Foreground="#1C2128"
                                    VerticalAlignment="Center"
                                    Margin="0,0,6,0"/>
                         <TextBox Grid.Column="1"
                                  x:Name="SearchBox"
                                  Background="Transparent"
-                                 Foreground="#C8DCF0"
+                                 Foreground="#E6EDF3"
                                  BorderThickness="0"
                                  FontSize="12" FontFamily="Segoe UI"
                                  Padding="0,4,0,4"
-                                 CaretBrush="#1A6CF5"
+                                 CaretBrush="#2F81F7"
                                  TextChanged="SearchBox_TextChanged"/>
                     </Grid>
                 </Border>
@@ -301,32 +271,32 @@
             </DockPanel>
 
             <!-- Divisor vertical -->
-            <Border Grid.Column="1" Background="#0D1825"/>
+            <Border Grid.Column="1" Background="#161B22"/>
 
             <!-- ── Painel direito: Detalhe ────────────────────────────────── -->
             <Grid Grid.Column="2">
 
                 <!-- Estado: vault bloqueado ou sem seleção -->
                 <Border x:Name="EmptyPanel"
-                        Background="#070B10"
+                        Background="#0D1117"
                         Visibility="Visible">
                     <TextBlock x:Name="EmptyMsg"
                                Text="← Selecione um cliente"
                                FontSize="14"
-                               Foreground="#162030"
+                               Foreground="#1C2128"
                                HorizontalAlignment="Center"
                                VerticalAlignment="Center"/>
                 </Border>
 
                 <!-- Detalhe do cliente selecionado -->
                 <DockPanel x:Name="DetailPanel"
-                           Background="#070B10"
+                           Background="#0D1117"
                            Visibility="Collapsed">
 
                     <!-- Header do cliente -->
                     <Border DockPanel.Dock="Top"
-                            Background="#0B1018"
-                            BorderBrush="#0D1825"
+                            Background="#0D1117"
+                            BorderBrush="#161B22"
                             BorderThickness="0,0,0,1">
                         <Grid Margin="0">
                             <Grid.ColumnDefinitions>
@@ -341,7 +311,7 @@
                             <!-- Barra de cor do cliente -->
                             <Border x:Name="ClientColorBar"
                                     Grid.Column="0"
-                                    Background="#1A6CF5"/>
+                                    Background="#2F81F7"/>
 
                             <!-- Info -->
                             <StackPanel Grid.Column="1"
@@ -350,11 +320,11 @@
                                 <TextBlock x:Name="ClientNameText"
                                            Text=""
                                            FontSize="15" FontWeight="SemiBold"
-                                           Foreground="#C8DCF0"/>
+                                           Foreground="#E6EDF3"/>
                                 <TextBlock x:Name="ClientUrlText"
                                            Text=""
                                            FontSize="11"
-                                           Foreground="#1A6CF5"
+                                           Foreground="#2F81F7"
                                            Cursor="Hand"
                                            MouseLeftButtonUp="ClientUrl_Click"
                                            Visibility="Collapsed"/>
@@ -379,8 +349,8 @@
 
                     <!-- Tab bar -->
                     <Border DockPanel.Dock="Top"
-                            Background="#0B1018"
-                            BorderBrush="#0D1825"
+                            Background="#0D1117"
+                            BorderBrush="#161B22"
                             BorderThickness="0,0,0,1">
                         <StackPanel Orientation="Horizontal">
                             <Button x:Name="TabBtnCreds"
@@ -402,8 +372,8 @@
                     <DockPanel x:Name="TabCredentials" Visibility="Visible">
                         <!-- Barra de ação -->
                         <Border DockPanel.Dock="Top"
-                                Background="#0B1018"
-                                BorderBrush="#0D1825"
+                                Background="#0D1117"
+                                BorderBrush="#161B22"
                                 BorderThickness="0,0,0,1"
                                 Padding="22,10,22,10">
                             <Grid>
@@ -414,7 +384,7 @@
                                 <TextBlock Grid.Column="0"
                                            Text="Credenciais salvas"
                                            FontSize="11" FontFamily="Segoe UI Semibold"
-                                           Foreground="#2A3D52"
+                                           Foreground="#30363D"
                                            VerticalAlignment="Center"/>
                                 <Button Grid.Column="1"
                                         Content="➕  Adicionar"
@@ -440,8 +410,8 @@
                     <!-- Tab: Links ───────────────────────────────────────── -->
                     <DockPanel x:Name="TabLinks" Visibility="Collapsed">
                         <Border DockPanel.Dock="Top"
-                                Background="#0B1018"
-                                BorderBrush="#0D1825"
+                                Background="#0D1117"
+                                BorderBrush="#161B22"
                                 BorderThickness="0,0,0,1"
                                 Padding="22,10,22,10">
                             <Grid>
@@ -452,7 +422,7 @@
                                 <TextBlock Grid.Column="0"
                                            Text="Ambientes e links"
                                            FontSize="11" FontFamily="Segoe UI Semibold"
-                                           Foreground="#2A3D52"
+                                           Foreground="#30363D"
                                            VerticalAlignment="Center"/>
                                 <Button Grid.Column="1"
                                         Content="➕  Adicionar"
@@ -477,14 +447,14 @@
                         <TextBox x:Name="NotesBox"
                                  TextWrapping="Wrap"
                                  AcceptsReturn="True"
-                                 Background="#0B1018"
-                                 Foreground="#C8DCF0"
-                                 BorderBrush="#0D1825"
+                                 Background="#0D1117"
+                                 Foreground="#E6EDF3"
+                                 BorderBrush="#161B22"
                                  BorderThickness="1"
                                  FontSize="13" FontFamily="Segoe UI"
                                  Padding="14"
                                  VerticalScrollBarVisibility="Auto"
-                                 CaretBrush="#1A6CF5"/>
+                                 CaretBrush="#2F81F7"/>
                     </DockPanel>
 
                 </DockPanel>

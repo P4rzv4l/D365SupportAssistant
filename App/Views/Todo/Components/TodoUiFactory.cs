@@ -2,10 +2,10 @@
 //  TodoUiFactory.cs — Primitivos de UI do TodoView
 // =============================================================================
 // Sem lógica de negócio. Só forma, cor, cursor, layout.
-// Reutiliza DashboardTheme como fonte única de cores.
+// Reutiliza AppTheme como fonte única de cores.
 // =============================================================================
 
-using D365Assistant.Views.Dashboard.Theme;
+using D365Assistant.Views.Theme;
 using D365Assistant.Views.Todo.Helpers;
 using System.Windows;
 using System.Windows.Controls;
@@ -25,8 +25,8 @@ public static class TodoUiFactory
         Content = label,
         FontSize = 12,
         FontWeight = FontWeights.SemiBold,
-        Background = DashboardTheme.Brush(DashboardTheme.Purple),
-        Foreground = DashboardTheme.Brush(Color.FromRgb(0x0F, 0x08, 0x20)),
+        Background = AppTheme.Brush(AppTheme.Primary),
+        Foreground = Brushes.White,
         BorderThickness = new Thickness(0),
         Cursor = Cursors.Hand,
         Padding = new Thickness(16, 8, 16, 8),
@@ -36,9 +36,9 @@ public static class TodoUiFactory
     {
         Content = label,
         FontSize = 12,
-        Background = DashboardTheme.Brush(DashboardTheme.Surface2),
-        Foreground = DashboardTheme.Brush(DashboardTheme.Text),
-        BorderBrush = DashboardTheme.Brush(DashboardTheme.Border2),
+        Background = AppTheme.Brush(AppTheme.Surface2),
+        Foreground = AppTheme.Brush(AppTheme.Text),
+        BorderBrush = AppTheme.Brush(AppTheme.Border2),
         BorderThickness = new Thickness(1),
         Cursor = Cursors.Hand,
         Padding = new Thickness(14, 7, 14, 7),
@@ -49,7 +49,7 @@ public static class TodoUiFactory
         Content = label,
         FontSize = 11,
         Background = Brushes.Transparent,
-        Foreground = DashboardTheme.Brush(color ?? DashboardTheme.Accent),
+        Foreground = AppTheme.Brush(color ?? AppTheme.Accent),
         BorderThickness = new Thickness(0),
         Cursor = Cursors.Hand,
         Padding = new Thickness(6, 4, 6, 4),
@@ -81,9 +81,9 @@ public static class TodoUiFactory
 
     public static TextBox FormInput(string placeholder = "") => new()
     {
-        Background = DashboardTheme.Brush(DashboardTheme.Bg),
-        Foreground = DashboardTheme.Brush(DashboardTheme.Text),
-        BorderBrush = DashboardTheme.Brush(DashboardTheme.Border),
+        Background = AppTheme.Brush(AppTheme.Bg),
+        Foreground = AppTheme.Brush(AppTheme.Text),
+        BorderBrush = AppTheme.Brush(AppTheme.Border),
         BorderThickness = new Thickness(1),
         FontSize = 12,
         Padding = new Thickness(10, 8, 10, 8),
@@ -95,7 +95,7 @@ public static class TodoUiFactory
         Text = text,
         FontSize = 11,
         FontWeight = FontWeights.SemiBold,
-        Foreground = DashboardTheme.Brush(DashboardTheme.TextSub),
+        Foreground = AppTheme.Brush(AppTheme.TextSub),
         Margin = new Thickness(0, 0, 0, 5),
     };
 
@@ -108,10 +108,10 @@ public static class TodoUiFactory
         CornerRadius = new CornerRadius(3),
         BorderThickness = new Thickness(1.5),
         BorderBrush = done
-            ? DashboardTheme.Brush(DashboardTheme.Green)
-            : new SolidColorBrush(Color.FromRgb(0xD1, 0xD5, 0xDB)),
+            ? AppTheme.Brush(AppTheme.Green)
+            : AppTheme.Brush(AppTheme.Text),
         Background = done
-            ? DashboardTheme.AlphaBrush(DashboardTheme.Green, 0x20)
+            ? AppTheme.AlphaBrush(AppTheme.Green, 0x20)
             : Brushes.Transparent,
         Margin = new Thickness(0, 0, 10, 0),
         Cursor = Cursors.Hand,
@@ -120,7 +120,7 @@ public static class TodoUiFactory
             Text = "✓",
             FontSize = 9,
             FontWeight = FontWeights.Bold,
-            Foreground = DashboardTheme.Brush(DashboardTheme.Green),
+            Foreground = AppTheme.Brush(AppTheme.Green),
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
         } : null,
@@ -141,7 +141,7 @@ public static class TodoUiFactory
         var selectedTb = new TextBlock
         {
             FontSize = 12,
-            Foreground = DashboardTheme.Brush(DashboardTheme.Text),
+            Foreground = AppTheme.Brush(AppTheme.Text),
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(10, 0, 0, 0),
             TextTrimming = TextTrimming.CharacterEllipsis,
@@ -151,7 +151,7 @@ public static class TodoUiFactory
         {
             Text = "⌄",
             FontSize = 11,
-            Foreground = DashboardTheme.Brush(DashboardTheme.TextSub),
+            Foreground = AppTheme.Brush(AppTheme.TextSub),
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(0, 0, 8, 0),
         };
@@ -164,8 +164,8 @@ public static class TodoUiFactory
 
         var host = new Border
         {
-            Background = DashboardTheme.Brush(DashboardTheme.Surface2),
-            BorderBrush = DashboardTheme.Brush(DashboardTheme.Border),
+            Background = AppTheme.Brush(AppTheme.Surface2),
+            BorderBrush = AppTheme.Brush(AppTheme.Border),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(6),
             Height = 34,
@@ -173,14 +173,14 @@ public static class TodoUiFactory
             Child = innerGrid,
         };
 
-        host.MouseEnter += (_, _) => host.Background = DashboardTheme.Brush(DashboardTheme.Surface3);
-        host.MouseLeave += (_, _) => host.Background = DashboardTheme.Brush(DashboardTheme.Surface2);
+        host.MouseEnter += (_, _) => host.Background = AppTheme.Brush(AppTheme.Surface3);
+        host.MouseLeave += (_, _) => host.Background = AppTheme.Brush(AppTheme.Surface2);
         host.MouseLeftButtonUp += (_, _) => { RebuildPopup(); popup!.IsOpen = !popup.IsOpen; };
 
         void RebuildPopup()
         {
             popup?.Let(p => p.IsOpen = false);
-            var list = new StackPanel { Background = DashboardTheme.Brush(DashboardTheme.Surface) };
+            var list = new StackPanel { Background = AppTheme.Brush(AppTheme.Surface) };
 
             for (int i = 0; i < items.Count; i++)
             {
@@ -191,7 +191,7 @@ public static class TodoUiFactory
                 {
                     Padding = new Thickness(12, 8, 12, 8),
                     Background = idx == selectedIdx
-                        ? DashboardTheme.AlphaBrush(DashboardTheme.Purple, 0x30)
+                        ? AppTheme.AlphaBrush(AppTheme.Purple, 0x30)
                         : Brushes.Transparent,
                     Cursor = Cursors.Hand,
                     Child = new TextBlock
@@ -199,20 +199,20 @@ public static class TodoUiFactory
                         Text = item,
                         FontSize = 12,
                         Foreground = idx == selectedIdx
-                            ? DashboardTheme.Brush(DashboardTheme.Purple)
-                            : DashboardTheme.Brush(DashboardTheme.Text),
+                            ? AppTheme.Brush(AppTheme.Purple)
+                            : AppTheme.Brush(AppTheme.Text),
                     },
                 };
 
                 row.MouseEnter += (_, _) =>
                 {
                     if (idx != selectedIdx)
-                        row.Background = DashboardTheme.AlphaBrush(DashboardTheme.Purple, 0x18);
+                        row.Background = AppTheme.AlphaBrush(AppTheme.Purple, 0x18);
                 };
                 row.MouseLeave += (_, _) =>
                 {
                     row.Background = idx == selectedIdx
-                        ? DashboardTheme.AlphaBrush(DashboardTheme.Purple, 0x30)
+                        ? AppTheme.AlphaBrush(AppTheme.Purple, 0x30)
                         : Brushes.Transparent;
                 };
                 row.MouseLeftButtonUp += (_, _) =>
@@ -228,7 +228,7 @@ public static class TodoUiFactory
                     list.Children.Add(new Border
                     {
                         Height = 1,
-                        Background = DashboardTheme.Brush(DashboardTheme.Border),
+                        Background = AppTheme.Brush(AppTheme.Border),
                     });
             }
 
@@ -237,8 +237,8 @@ public static class TodoUiFactory
                 Child = new Border
                 {
                     Child = list,
-                    Background = DashboardTheme.Brush(DashboardTheme.Surface),
-                    BorderBrush = DashboardTheme.Brush(DashboardTheme.Border2),
+                    Background = AppTheme.Brush(AppTheme.Surface),
+                    BorderBrush = AppTheme.Brush(AppTheme.Border2),
                     BorderThickness = new Thickness(1),
                     CornerRadius = new CornerRadius(8),
                     Effect = new DropShadowEffect
@@ -258,12 +258,12 @@ public static class TodoUiFactory
 
             popup.Opened += (_, _) =>
             {
-                host.BorderBrush = DashboardTheme.Brush(DashboardTheme.Accent);
+                host.BorderBrush = AppTheme.Brush(AppTheme.Accent);
                 arrow.Text = "⌃";
             };
             popup.Closed += (_, _) =>
             {
-                host.BorderBrush = DashboardTheme.Brush(DashboardTheme.Border);
+                host.BorderBrush = AppTheme.Brush(AppTheme.Border);
                 arrow.Text = "⌄";
             };
         }
@@ -301,7 +301,7 @@ public static class TodoUiFactory
     public static Border HorizontalDivider() => new()
     {
         Height = 1,
-        Background = DashboardTheme.Brush(DashboardTheme.Border),
+        Background = AppTheme.Brush(AppTheme.Border),
     };
 }
 

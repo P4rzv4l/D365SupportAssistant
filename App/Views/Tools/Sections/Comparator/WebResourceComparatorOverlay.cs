@@ -11,7 +11,7 @@ using D365Assistant.Core.Models.Vault;
 using D365Assistant.Core.Models.WebResource;
 using D365Assistant.Core.Services;
 using D365Assistant.ViewModels;
-using D365Assistant.Views.Tools.Theme;
+using D365Assistant.Views.Theme;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text;
@@ -126,8 +126,8 @@ public sealed class WebResourceComparatorOverlay
     {
         var bar = new WpfBorder
         {
-            Background = ToolsTheme.Brush(ToolsTheme.Surface),
-            BorderBrush = ToolsTheme.Brush(ToolsTheme.Border),
+            Background = AppTheme.Brush(AppTheme.Surface),
+            BorderBrush = AppTheme.Brush(AppTheme.Border),
             BorderThickness = new Thickness(0, 0, 0, 1),
             Padding = new Thickness(20, 12, 20, 12),
         };
@@ -146,13 +146,13 @@ public sealed class WebResourceComparatorOverlay
             Text = "🔍 Comparador de Ambientes",
             FontSize = 13,
             FontWeight = FontWeights.SemiBold,
-            Foreground = ToolsTheme.Brush(ToolsTheme.Text),
+            Foreground = AppTheme.Brush(AppTheme.Text),
         });
 
         _resourceNameTb = new TextBlock
         {
             FontSize = 11,
-            Foreground = ToolsTheme.Brush(ToolsTheme.TextSub),
+            Foreground = AppTheme.Brush(AppTheme.TextSub),
             FontFamily = new FontFamily("Consolas"),
             Margin = new Thickness(0, 4, 0, 0),
         };
@@ -172,8 +172,8 @@ public sealed class WebResourceComparatorOverlay
     {
         var bar = new WpfBorder
         {
-            Background = ToolsTheme.Brush(ToolsTheme.Surface),
-            BorderBrush = ToolsTheme.Brush(ToolsTheme.Border),
+            Background = AppTheme.Brush(AppTheme.Surface),
+            BorderBrush = AppTheme.Brush(AppTheme.Border),
             BorderThickness = new Thickness(0, 0, 0, 1),
             Padding = new Thickness(20, 12, 20, 12),
         };
@@ -194,7 +194,7 @@ public sealed class WebResourceComparatorOverlay
         var sep = new WpfBorder
         {
             Width = 1,
-            Background = ToolsTheme.Brush(ToolsTheme.Border),
+            Background = AppTheme.Brush(AppTheme.Border),
             Margin = new Thickness(16, 0, 16, 0),
             VerticalAlignment = VerticalAlignment.Stretch,
         };
@@ -212,7 +212,7 @@ public sealed class WebResourceComparatorOverlay
             Content = "⚖ Comparar",
             FontSize = 12,
             FontWeight = FontWeights.SemiBold,
-            Background = ToolsTheme.Brush(ToolsTheme.Accent),
+            Background = AppTheme.Brush(AppTheme.Accent),
             Foreground = Brushes.White,
             BorderThickness = new Thickness(0),
             Cursor = Cursors.Hand,
@@ -259,7 +259,7 @@ public sealed class WebResourceComparatorOverlay
             Text = title,
             FontSize = 10,
             FontWeight = FontWeights.SemiBold,
-            Foreground = ToolsTheme.Brush(ToolsTheme.TextSub),
+            Foreground = AppTheme.Brush(AppTheme.TextSub),
             Margin = new Thickness(0, 0, 0, 6),
         });
 
@@ -268,7 +268,7 @@ public sealed class WebResourceComparatorOverlay
         {
             Text = "Cliente:",
             FontSize = 11,
-            Foreground = ToolsTheme.Brush(ToolsTheme.TextSub),
+            Foreground = AppTheme.Brush(AppTheme.TextSub),
             Margin = new Thickness(0, 0, 0, 4),
         };
         panel.Children.Add(clientLabel);
@@ -279,7 +279,7 @@ public sealed class WebResourceComparatorOverlay
         {
             Text = "Ambiente:",
             FontSize = 11,
-            Foreground = ToolsTheme.Brush(ToolsTheme.TextSub),
+            Foreground = AppTheme.Brush(AppTheme.TextSub),
             Margin = new Thickness(0, 6, 0, 4),
         };
 
@@ -287,7 +287,7 @@ public sealed class WebResourceComparatorOverlay
         var selectionTb = new TextBlock
         {
             FontSize = 11,
-            Foreground = ToolsTheme.Brush(ToolsTheme.TextMuted),
+            Foreground = AppTheme.Brush(AppTheme.TextMuted),
             FontStyle = FontStyles.Italic,
             Text = "Nenhum ambiente selecionado",
             Margin = new Thickness(0, 4, 0, 0),
@@ -329,7 +329,7 @@ public sealed class WebResourceComparatorOverlay
                 {
                     Text = $"Ambientes de {c.Name}:",
                     FontSize = 10,
-                    Foreground = ToolsTheme.Brush(ToolsTheme.TextSub),
+                    Foreground = AppTheme.Brush(AppTheme.TextSub),
                     Margin = new Thickness(0, 4, 0, 4),
                 });
 
@@ -344,7 +344,7 @@ public sealed class WebResourceComparatorOverlay
                     {
                         Text = "Nenhum ambiente cadastrado para este cliente.",
                         FontSize = 10,
-                        Foreground = ToolsTheme.Brush(ToolsTheme.TextMuted),
+                        Foreground = AppTheme.Brush(AppTheme.TextMuted),
                     });
                     return;
                 }
@@ -359,9 +359,9 @@ public sealed class WebResourceComparatorOverlay
                     {
                         Content = lnk.EnvName,
                         FontSize = 11,
-                        Background = ToolsTheme.Brush(ToolsTheme.Surface2),
-                        Foreground = ToolsTheme.Brush(ToolsTheme.TextSub),
-                        BorderBrush = ToolsTheme.Brush(ToolsTheme.Border),
+                        Background = AppTheme.Brush(AppTheme.Surface2),
+                        Foreground = AppTheme.Brush(AppTheme.TextSub),
+                        BorderBrush = AppTheme.Brush(AppTheme.Border),
                         BorderThickness = new Thickness(1),
                         Cursor = Cursors.Hand,
                         Padding = new Thickness(10, 4, 10, 4),
@@ -373,22 +373,22 @@ public sealed class WebResourceComparatorOverlay
                         // Deselect siblings
                         foreach (Button b in linksWrap.Children)
                         {
-                            b.Background = ToolsTheme.Brush(ToolsTheme.Surface2);
-                            b.Foreground = ToolsTheme.Brush(ToolsTheme.TextSub);
-                            b.BorderBrush = ToolsTheme.Brush(ToolsTheme.Border);
+                            b.Background = AppTheme.Brush(AppTheme.Surface2);
+                            b.Foreground = AppTheme.Brush(AppTheme.TextSub);
+                            b.BorderBrush = AppTheme.Brush(AppTheme.Border);
                         }
                         btnL.Background = new SolidColorBrush(Color.FromArgb(0x33,
-                                               ToolsTheme.Accent.R,
-                                               ToolsTheme.Accent.G,
-                                               ToolsTheme.Accent.B));
-                        btnL.Foreground = ToolsTheme.Brush(ToolsTheme.Accent);
-                        btnL.BorderBrush = ToolsTheme.Brush(ToolsTheme.Accent);
+                                               AppTheme.Accent.R,
+                                               AppTheme.Accent.G,
+                                               AppTheme.Accent.B));
+                        btnL.Foreground = AppTheme.Brush(AppTheme.Accent);
+                        btnL.BorderBrush = AppTheme.Brush(AppTheme.Accent);
 
                         if (side == "left") { _envLeft = lnk; }
                         else { _envRight = lnk; }
 
                         selectionTb.Text = $"{c.Name} / {lnk.EnvName}";
-                        selectionTb.Foreground = ToolsTheme.Brush(ToolsTheme.Text);
+                        selectionTb.Foreground = AppTheme.Brush(AppTheme.Text);
                         selectionTb.FontStyle = FontStyles.Normal;
                     };
                     linksWrap.Children.Add(btnL);
@@ -405,8 +405,8 @@ public sealed class WebResourceComparatorOverlay
     {
         var bar = new WpfBorder
         {
-            Background = ToolsTheme.Brush(ToolsTheme.Surface),
-            BorderBrush = ToolsTheme.Brush(ToolsTheme.Border),
+            Background = AppTheme.Brush(AppTheme.Surface),
+            BorderBrush = AppTheme.Brush(AppTheme.Border),
             BorderThickness = new Thickness(0, 0, 0, 1),
             Padding = new Thickness(20, 8, 20, 8),
             Visibility = Visibility.Collapsed,
@@ -415,9 +415,9 @@ public sealed class WebResourceComparatorOverlay
         var row = new StackPanel { Orientation = Orientation.Horizontal };
         bar.Child = row;
 
-        _statsLeft = StatLabel("", ToolsTheme.TextSub);
-        _statsRight = StatLabel("", ToolsTheme.TextSub);
-        _statsDiff = StatLabel("", ToolsTheme.Yellow);
+        _statsLeft = StatLabel("", AppTheme.TextSub);
+        _statsRight = StatLabel("", AppTheme.TextSub);
+        _statsDiff = StatLabel("", AppTheme.Yellow);
 
         row.Children.Add(_statsLeft);
         row.Children.Add(Separator());
@@ -425,7 +425,7 @@ public sealed class WebResourceComparatorOverlay
         row.Children.Add(Separator());
         row.Children.Add(_statsDiff);
 
-        _statusTb = StatLabel("", ToolsTheme.TextMuted);
+        _statusTb = StatLabel("", AppTheme.TextMuted);
         row.Children.Add(Separator());
         row.Children.Add(_statusTb);
 
@@ -498,8 +498,8 @@ public sealed class WebResourceComparatorOverlay
         _diffArea.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         _diffArea.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
-        var leftPanel = new StackPanel { Background = new SolidColorBrush(Color.FromRgb(0x0D, 0x11, 0x17)) };
-        var rightPanel = new StackPanel { Background = new SolidColorBrush(Color.FromRgb(0x0D, 0x11, 0x17)) };
+        var leftPanel = new StackPanel { Background = AppTheme.Brush(AppTheme.Bg) };
+        var rightPanel = new StackPanel { Background = AppTheme.Brush(AppTheme.Bg) };
 
         var leftScroll = new ScrollViewer
         {
@@ -535,7 +535,7 @@ public sealed class WebResourceComparatorOverlay
         var divider = new WpfBorder
         {
             Width = 1,
-            Background = ToolsTheme.Brush(ToolsTheme.Border),
+            Background = AppTheme.Brush(AppTheme.Border),
             HorizontalAlignment = HorizontalAlignment.Right,
         };
         Grid.SetColumn(divider, 0);
@@ -553,19 +553,19 @@ public sealed class WebResourceComparatorOverlay
     {
         var (leftBg, rightBg) = line.Status switch
         {
-            DiffStatus.Removed => (Color.FromArgb(0x33, 0xEF, 0x44, 0x44), Color.FromRgb(0x0D, 0x11, 0x17)),
-            DiffStatus.Added => (Color.FromRgb(0x0D, 0x11, 0x17), Color.FromArgb(0x33, 0x22, 0xC5, 0x5E)),
-            _ => (Color.FromRgb(0x0D, 0x11, 0x17), Color.FromRgb(0x0D, 0x11, 0x17)),
+            DiffStatus.Removed => (Color.FromArgb(0x33, 0xEF, 0x44, 0x44), AppTheme.Bg),
+            DiffStatus.Added => (AppTheme.Bg, Color.FromArgb(0x33, 0x22, 0xC5, 0x5E)),
+            _ => (AppTheme.Bg, AppTheme.Bg),
         };
 
         var (leftFg, rightFg) = line.Status switch
         {
-            DiffStatus.Removed => (Color.FromRgb(0xFF, 0x99, 0x99), ToolsTheme.TextSub),
-            DiffStatus.Added => (ToolsTheme.TextSub, Color.FromRgb(0x86, 0xEF, 0xAC)),
-            _ => (ToolsTheme.TextSub, ToolsTheme.TextSub),
+            DiffStatus.Removed => (Color.FromRgb(0xFF, 0x99, 0x99), AppTheme.TextSub),
+            DiffStatus.Added => (AppTheme.TextSub, Color.FromRgb(0x86, 0xEF, 0xAC)),
+            _ => (AppTheme.TextSub, AppTheme.TextSub),
         };
 
-        var lineNumColor = Color.FromRgb(0x37, 0x41, 0x51);
+        var lineNumColor = AppTheme.Border;
 
         UIElement MakeRow(string? lineNum, string text, Color bg, Color fg) => new Grid
         {
@@ -615,8 +615,8 @@ public sealed class WebResourceComparatorOverlay
         var rightNum = line.LineNumberRight?.ToString() ?? "";
 
         return (
-            MakeRow(leftNum, leftText, leftBg, line.Status == DiffStatus.Removed ? leftFg : ToolsTheme.Text),
-            MakeRow(rightNum, rightText, rightBg, line.Status == DiffStatus.Added ? rightFg : ToolsTheme.Text)
+            MakeRow(leftNum, leftText, leftBg, line.Status == DiffStatus.Removed ? leftFg : AppTheme.Text),
+            MakeRow(rightNum, rightText, rightBg, line.Status == DiffStatus.Added ? rightFg : AppTheme.Text)
         );
     }
 
@@ -673,7 +673,7 @@ public sealed class WebResourceComparatorOverlay
     private static WpfBorder Separator() => new()
     {
         Width = 1,
-        Background = ToolsTheme.Brush(ToolsTheme.Border),
+        Background = AppTheme.Brush(AppTheme.Border),
         Margin = new Thickness(0, 2, 12, 2),
     };
 
@@ -681,9 +681,9 @@ public sealed class WebResourceComparatorOverlay
     {
         Content = label,
         FontSize = 11,
-        Background = ToolsTheme.Brush(ToolsTheme.Surface2),
-        Foreground = ToolsTheme.Brush(ToolsTheme.TextSub),
-        BorderBrush = ToolsTheme.Brush(ToolsTheme.Border),
+        Background = AppTheme.Brush(AppTheme.Surface2),
+        Foreground = AppTheme.Brush(AppTheme.TextSub),
+        BorderBrush = AppTheme.Brush(AppTheme.Border),
         BorderThickness = new Thickness(1),
         Cursor = Cursors.Hand,
         Padding = new Thickness(12, 6, 12, 6),
@@ -697,7 +697,7 @@ public sealed class WebResourceComparatorOverlay
         {
             Text = "🔒 Vault bloqueado.",
             FontSize = 12,
-            Foreground = ToolsTheme.Brush(ToolsTheme.Yellow),
+            Foreground = AppTheme.Brush(AppTheme.Yellow),
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(0, 0, 10, 0),
         });
@@ -706,7 +706,7 @@ public sealed class WebResourceComparatorOverlay
         {
             Content = "🔓 Desbloquear Vault",
             FontSize = 11,
-            Background = ToolsTheme.Brush(ToolsTheme.Accent),
+            Background = AppTheme.Brush(AppTheme.Accent),
             Foreground = Brushes.White,
             BorderThickness = new Thickness(0),
             Cursor = Cursors.Hand,
@@ -725,7 +725,7 @@ public sealed class WebResourceComparatorOverlay
     {
         Text = "Nenhum cliente cadastrado no Vault.",
         FontSize = 12,
-        Foreground = ToolsTheme.Brush(ToolsTheme.TextMuted),
+        Foreground = AppTheme.Brush(AppTheme.TextMuted),
     };
 
     private static void AddRow(Grid g, UIElement el, int row)
@@ -739,6 +739,6 @@ public sealed class WebResourceComparatorOverlay
     private static Color ParseColor(string hex)
     {
         try { return (Color)ColorConverter.ConvertFromString(hex); }
-        catch { return ToolsTheme.Accent; }
+        catch { return AppTheme.Accent; }
     }
 }

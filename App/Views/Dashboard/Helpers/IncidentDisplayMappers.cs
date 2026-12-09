@@ -5,7 +5,7 @@
 // Testáveis em xUnit sem abrir janela alguma.
 // =============================================================================
 
-using D365Assistant.Views.Dashboard.Theme;
+using D365Assistant.Views.Theme;
 using FontAwesome.Sharp;
 using System.Windows.Media;
 
@@ -101,15 +101,15 @@ public static BadgeInfo Status(int code) => code switch
     public static ColoredLabel SlaDetail(int? bzStatusKpiFirst, bool bzFirstResponseDate)
     {
         if (bzStatusKpiFirst == 419500000 && bzFirstResponseDate)
-            return new("Cumprido", DashboardTheme.Green, IconChar.Check);
+            return new("Cumprido", AppTheme.Green, IconChar.Check);
 
         if (!bzFirstResponseDate)
-            return new("Ag. 1ª Comunicação", DashboardTheme.Orange, IconChar.Clock);
+            return new("Ag. 1ª Comunicação", AppTheme.Orange, IconChar.Clock);
 
         if (bzStatusKpiFirst == 419500002 && bzFirstResponseDate)
-            return new("Expirado", DashboardTheme.Red, IconChar.HourglassHalf);
+            return new("Expirado", AppTheme.Red, IconChar.HourglassHalf);
 
-        return new("— N/D", DashboardTheme.TextSub, IconChar.Question);
+        return new("— N/D", AppTheme.TextSub, IconChar.Question);
     }
 
     // ── Customer Satisfaction ─────────────────────────────────────────────────
@@ -126,12 +126,12 @@ public static BadgeInfo Status(int code) => code switch
 
     public static ColoredLabel SatisfactionDetail(int? code) => code switch
     {
-        5 => new("Muito Satisfeito", DashboardTheme.Green, IconChar.FaceLaugh),
+        5 => new("Muito Satisfeito", AppTheme.Green, IconChar.FaceLaugh),
         4 => new("Satisfeito", Color.FromRgb(0x6E, 0xE7, 0xB7), IconChar.FaceSmile),
-        3 => new("Neutro", DashboardTheme.Yellow, IconChar.FaceMeh),
+        3 => new("Neutro", AppTheme.Yellow, IconChar.FaceMeh),
         2 => new("Insatisfeito", Color.FromRgb(0xFC, 0xA5, 0xA5), IconChar.FaceFrown),
-        1 => new("Muito Insatisfeito", DashboardTheme.Red, IconChar.FaceAngry),
-        _ => new("Sem resposta de satisfação", DashboardTheme.TextSub, IconChar.Question),
+        1 => new("Muito Insatisfeito", AppTheme.Red, IconChar.FaceAngry),
+        _ => new("Sem resposta de satisfação", AppTheme.TextSub, IconChar.Question),
     };
 
     // ── Idle time ─────────────────────────────────────────────────────────────
@@ -142,7 +142,7 @@ public static BadgeInfo Status(int code) => code switch
                       : $"{hours / 24:F0}d atrás";
 
     public static Color IdleColor(double hours) =>
-        hours > 48 ? DashboardTheme.Red
-        : hours > 8 ? DashboardTheme.Yellow
-        : DashboardTheme.TextSub;
+        hours > 48 ? AppTheme.Red
+        : hours > 8 ? AppTheme.Yellow
+        : AppTheme.TextSub;
 }

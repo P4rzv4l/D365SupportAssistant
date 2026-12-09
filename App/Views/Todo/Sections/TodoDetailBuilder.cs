@@ -5,7 +5,7 @@
 // =============================================================================
 
 using D365Assistant.Core.Models.Todo;
-using D365Assistant.Views.Dashboard.Theme;
+using D365Assistant.Views.Theme;
 using D365Assistant.Views.Todo.Components;
 using D365Assistant.Views.Todo.Helpers;
 using System.Windows;
@@ -46,8 +46,8 @@ public sealed class TodoDetailBuilder
     {
         var border = new Border
         {
-            Background = DashboardTheme.Brush(DashboardTheme.Surface),
-            BorderBrush = DashboardTheme.Brush(DashboardTheme.Border),
+            Background = AppTheme.Brush(AppTheme.Surface),
+            BorderBrush = AppTheme.Brush(AppTheme.Border),
             BorderThickness = new Thickness(0, 0, 0, 1),
             Padding = new Thickness(16, 12, 16, 12),
         };
@@ -62,7 +62,7 @@ public sealed class TodoDetailBuilder
             Text = "Detalhes da Tarefa",
             FontSize = 13,
             FontWeight = FontWeights.SemiBold,
-            Foreground = DashboardTheme.Brush(DashboardTheme.Text),
+            Foreground = AppTheme.Brush(AppTheme.Text),
             VerticalAlignment = VerticalAlignment.Center,
         });
 
@@ -82,12 +82,12 @@ public sealed class TodoDetailBuilder
         panel.Children.Add(btnEdit);
 
         var toggleLabel = item.Done ? "↩ Reabrir" : "✓ Concluir";
-        var toggleColor = item.Done ? DashboardTheme.TextSub : DashboardTheme.Green;
+        var toggleColor = item.Done ? AppTheme.TextSub : AppTheme.Green;
         var btnToggle = TodoUiFactory.LinkButton(toggleLabel, toggleColor);
         btnToggle.Click += (_, _) => _onToggle(item);
         panel.Children.Add(btnToggle);
 
-        var btnDelete = TodoUiFactory.LinkButton("🗑 Excluir", DashboardTheme.Red);
+        var btnDelete = TodoUiFactory.LinkButton("🗑 Excluir", AppTheme.Red);
         btnDelete.Click += (_, _) => _onDelete(item);
         panel.Children.Add(btnDelete);
 
@@ -104,15 +104,15 @@ public sealed class TodoDetailBuilder
             Content = "✕",
             FontSize = 13,
             Background = Brushes.Transparent,
-            Foreground = DashboardTheme.Brush(DashboardTheme.TextSub),
+            Foreground = AppTheme.Brush(AppTheme.TextSub),
             BorderThickness = new Thickness(0),
             Cursor = Cursors.Hand,
             Padding = new Thickness(6, 4, 6, 4),
             Margin = new Thickness(6, 0, 0, 0),
             ToolTip = "Fechar detalhes",
         };
-        btn.MouseEnter += (_, _) => btn.Foreground = DashboardTheme.Brush(DashboardTheme.Text);
-        btn.MouseLeave += (_, _) => btn.Foreground = DashboardTheme.Brush(DashboardTheme.TextSub);
+        btn.MouseEnter += (_, _) => btn.Foreground = AppTheme.Brush(AppTheme.Text);
+        btn.MouseLeave += (_, _) => btn.Foreground = AppTheme.Brush(AppTheme.TextSub);
         btn.Click += (_, _) => _onClose();
         return btn;
     }
@@ -128,7 +128,7 @@ public sealed class TodoDetailBuilder
             Text = item.Title,
             FontSize = 12,
             FontWeight = FontWeights.SemiBold,
-            Foreground = DashboardTheme.Brush(DashboardTheme.Text),
+            Foreground = AppTheme.Brush(AppTheme.Text),
             TextWrapping = TextWrapping.Wrap,
         });
 
@@ -137,7 +137,7 @@ public sealed class TodoDetailBuilder
             {
                 Text = item.Description,
                 FontSize = 11,
-                Foreground = DashboardTheme.Brush(DashboardTheme.TextSub),
+                Foreground = AppTheme.Brush(AppTheme.TextSub),
                 TextWrapping = TextWrapping.Wrap,
             });
 
@@ -146,7 +146,7 @@ public sealed class TodoDetailBuilder
             {
                 Text = item.TicketId,
                 FontSize = 11,
-                Foreground = DashboardTheme.Brush(DashboardTheme.Accent),
+                Foreground = AppTheme.Brush(AppTheme.Accent),
                 TextDecorations = TextDecorations.Underline,
                 Cursor = Cursors.Hand,
             });
@@ -155,7 +155,7 @@ public sealed class TodoDetailBuilder
         {
             Text = item.Category,
             FontSize = 11,
-            Foreground = DashboardTheme.Brush(DashboardTheme.Text),
+            Foreground = AppTheme.Brush(AppTheme.Text),
         });
 
         DetailRow(body, "Prioridade", TodoUiFactory.Badge(TodoDisplayMappers.Priority(item.Priority)));
@@ -166,7 +166,7 @@ public sealed class TodoDetailBuilder
             {
                 Text = $"📅 {item.DueDate.Value:dd/MM/yyyy HH:mm}",
                 FontSize = 11,
-                Foreground = DashboardTheme.Brush(
+                Foreground = AppTheme.Brush(
                                  TodoDisplayMappers.DueColor(item.IsOverdue, item.IsDueToday)),
             });
 
@@ -174,7 +174,7 @@ public sealed class TodoDetailBuilder
         {
             Text = $"🕐 {item.CreatedAt:dd/MM/yyyy HH:mm}",
             FontSize = 11,
-            Foreground = DashboardTheme.Brush(DashboardTheme.TextSub),
+            Foreground = AppTheme.Brush(AppTheme.TextSub),
         });
 
         if (item.Done && item.DoneAt.HasValue)
@@ -182,7 +182,7 @@ public sealed class TodoDetailBuilder
             {
                 Text = $"✓ {item.DoneAt.Value:dd/MM/yyyy HH:mm}",
                 FontSize = 11,
-                Foreground = DashboardTheme.Brush(DashboardTheme.Green),
+                Foreground = AppTheme.Brush(AppTheme.Green),
             });
 
         return body;
@@ -198,7 +198,7 @@ public sealed class TodoDetailBuilder
         {
             Text = label,
             FontSize = 11,
-            Foreground = DashboardTheme.Brush(DashboardTheme.TextSub),
+            Foreground = AppTheme.Brush(AppTheme.TextSub),
             VerticalAlignment = VerticalAlignment.Top,
             Margin = new Thickness(0, 2, 0, 0),
         });

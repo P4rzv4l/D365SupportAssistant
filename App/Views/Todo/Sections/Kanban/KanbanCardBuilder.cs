@@ -3,7 +3,7 @@
 // =============================================================================
 
 using D365Assistant.Core.Models.Todo;
-using D365Assistant.Views.Dashboard.Theme;
+using D365Assistant.Views.Theme;
 using D365Assistant.Views.Todo.Components;
 using D365Assistant.Views.Todo.Helpers;
 using System.Windows;
@@ -23,8 +23,8 @@ public static class KanbanCardBuilder
     {
         var card = new WpfBorder
         {
-            Background = DashboardTheme.Brush(DashboardTheme.Surface2),
-            BorderBrush = DashboardTheme.Brush(DashboardTheme.Border),
+            Background = AppTheme.Brush(AppTheme.Surface2),
+            BorderBrush = AppTheme.Brush(AppTheme.Border),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(8),
             Padding = new Thickness(12, 10, 12, 10),
@@ -34,9 +34,9 @@ public static class KanbanCardBuilder
         };
 
         card.MouseEnter += (_, _) =>
-            card.Background = DashboardTheme.Brush(DashboardTheme.Surface3);
+            card.Background = AppTheme.Brush(AppTheme.Surface3);
         card.MouseLeave += (_, _) =>
-            card.Background = DashboardTheme.Brush(DashboardTheme.Surface2);
+            card.Background = AppTheme.Brush(AppTheme.Surface2);
         card.MouseLeftButtonDown += onMouseDown;
         card.MouseLeftButtonUp += (_, _) => onClick(item);
 
@@ -60,8 +60,8 @@ public static class KanbanCardBuilder
             Text = item.Title,
             FontSize = 12,
             FontWeight = FontWeights.SemiBold,
-            Foreground = DashboardTheme.Brush(
-                                  item.Done ? DashboardTheme.TextSub : DashboardTheme.Text),
+            Foreground = AppTheme.Brush(
+                                  item.Done ? AppTheme.TextSub : AppTheme.Text),
             TextWrapping = TextWrapping.Wrap,
             TextDecorations = item.Done ? TextDecorations.Strikethrough : null,
             Margin = new Thickness(0, 0, 0, 6),
@@ -75,7 +75,7 @@ public static class KanbanCardBuilder
                                    ? item.Description[..80] + "…"
                                    : item.Description,
                 FontSize = 10.5,
-                Foreground = DashboardTheme.Brush(DashboardTheme.TextSub),
+                Foreground = AppTheme.Brush(AppTheme.TextSub),
                 TextWrapping = TextWrapping.Wrap,
                 Margin = new Thickness(0, 0, 0, 8),
             });
@@ -93,7 +93,7 @@ public static class KanbanCardBuilder
             {
                 Text = $"📅 {item.DueDate.Value:dd/MM/yy}",
                 FontSize = 10,
-                Foreground = DashboardTheme.Brush(
+                Foreground = AppTheme.Brush(
                                         TodoDisplayMappers.DueColor(item.IsOverdue, item.IsDueToday)),
                 VerticalAlignment = VerticalAlignment.Center,
             };

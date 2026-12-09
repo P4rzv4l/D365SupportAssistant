@@ -3,7 +3,7 @@
 // =============================================================================
 
 using D365Assistant.Core.Models.Flows;
-using D365Assistant.Views.Dashboard.Theme;
+using D365Assistant.Views.Theme;
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
@@ -31,8 +31,8 @@ public sealed class FlowDetailPanel
         _panel = new WpfBorder
         {
             Width = 340,
-            Background = DashboardTheme.Brush(DashboardTheme.Surface),
-            BorderBrush = DashboardTheme.Brush(DashboardTheme.Border),
+            Background = AppTheme.Brush(AppTheme.Surface),
+            BorderBrush = AppTheme.Brush(AppTheme.Border),
             BorderThickness = new Thickness(1, 0, 0, 0),
             Visibility = Visibility.Collapsed,
             Child = new ScrollViewer
@@ -63,8 +63,8 @@ public sealed class FlowDetailPanel
     {
         var border = new WpfBorder
         {
-            Background = DashboardTheme.Brush(DashboardTheme.Surface),
-            BorderBrush = DashboardTheme.Brush(DashboardTheme.Border),
+            Background = AppTheme.Brush(AppTheme.Surface),
+            BorderBrush = AppTheme.Brush(AppTheme.Border),
             BorderThickness = new Thickness(0, 0, 0, 1),
             Padding = new Thickness(16, 14, 16, 14),
         };
@@ -93,7 +93,7 @@ public sealed class FlowDetailPanel
             Text = item.Name,
             FontSize = 12,
             FontWeight = FontWeights.SemiBold,
-            Foreground = DashboardTheme.Brush(DashboardTheme.Text),
+            Foreground = AppTheme.Brush(AppTheme.Text),
             TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(0, 8, 0, 0),
         });
@@ -104,14 +104,14 @@ public sealed class FlowDetailPanel
             Content = "✕",
             FontSize = 13,
             Background = Brushes.Transparent,
-            Foreground = DashboardTheme.Brush(DashboardTheme.TextSub),
+            Foreground = AppTheme.Brush(AppTheme.TextSub),
             BorderThickness = new Thickness(0),
             Cursor = Cursors.Hand,
             Padding = new Thickness(6, 4, 6, 4),
             VerticalAlignment = VerticalAlignment.Top,
         };
-        btnClose.MouseEnter += (_, _) => btnClose.Foreground = DashboardTheme.Brush(DashboardTheme.Text);
-        btnClose.MouseLeave += (_, _) => btnClose.Foreground = DashboardTheme.Brush(DashboardTheme.TextSub);
+        btnClose.MouseEnter += (_, _) => btnClose.Foreground = AppTheme.Brush(AppTheme.Text);
+        btnClose.MouseLeave += (_, _) => btnClose.Foreground = AppTheme.Brush(AppTheme.TextSub);
         btnClose.Click += (_, _) => _onClose();
         Grid.SetColumn(btnClose, 1);
         g.Children.Add(btnClose);
@@ -155,7 +155,7 @@ public sealed class FlowDetailPanel
         body.Children.Add(new WpfBorder
         {
             Height = 1,
-            Background = DashboardTheme.Brush(DashboardTheme.Border),
+            Background = AppTheme.Brush(AppTheme.Border),
             Margin = new Thickness(0, 0, 0, 14),
         });
 
@@ -166,7 +166,7 @@ public sealed class FlowDetailPanel
         InfoRow(body, "Proprietário", item.OwnerName);
 
         if (item.HasHttpsTrigger)
-            InfoRow(body, "Gatilho", "⚡ HTTP (Instant)", valueColor: DashboardTheme.Yellow);
+            InfoRow(body, "Gatilho", "⚡ HTTP (Instant)", valueColor: AppTheme.Yellow);
 
         return body;
     }
@@ -187,7 +187,7 @@ public sealed class FlowDetailPanel
             Text = label,
             FontSize = 10,
             FontWeight = FontWeights.SemiBold,
-            Foreground = DashboardTheme.Brush(DashboardTheme.TextSub),
+            Foreground = AppTheme.Brush(AppTheme.TextSub),
             VerticalAlignment = VerticalAlignment.Top,
             Margin = new Thickness(0, 2, 0, 0),
         });
@@ -196,7 +196,7 @@ public sealed class FlowDetailPanel
         {
             Text = value,
             FontSize = 11,
-            Foreground = DashboardTheme.Brush(valueColor ?? DashboardTheme.Text),
+            Foreground = AppTheme.Brush(valueColor ?? AppTheme.Text),
             TextWrapping = TextWrapping.Wrap,
         };
         if (mono) valTb.FontFamily = new FontFamily("Consolas");
@@ -210,9 +210,9 @@ public sealed class FlowDetailPanel
     {
         Content = label,
         FontSize = 11,
-        Background = DashboardTheme.Brush(DashboardTheme.Surface2),
-        Foreground = DashboardTheme.Brush(DashboardTheme.TextSub),
-        BorderBrush = DashboardTheme.Brush(DashboardTheme.Border),
+        Background = AppTheme.Brush(AppTheme.Surface2),
+        Foreground = AppTheme.Brush(AppTheme.TextSub),
+        BorderBrush = AppTheme.Brush(AppTheme.Border),
         BorderThickness = new Thickness(1),
         Cursor = Cursors.Hand,
         Padding = new Thickness(10, 5, 10, 5),

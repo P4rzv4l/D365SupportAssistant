@@ -2,7 +2,7 @@
 //  ToolsConverters.cs — Conversores de valor do ToolsView
 // =============================================================================
 
-using D365Assistant.Views.Tools.Theme;
+using D365Assistant.Views.Theme;
 using System;
 using System.Globalization;
 using System.Windows;
@@ -32,9 +32,9 @@ public class ColorStringToBrushConverter : IValueConverter
     public object Convert(object v, Type t, object p, CultureInfo c)
     {
         if (v is string hex)
-            try { return ToolsTheme.Brush(hex); }
+            try { return AppTheme.Brush(hex); }
             catch { }
-        return ToolsTheme.Brush(ToolsTheme.TextSub);
+        return AppTheme.Brush(AppTheme.TextSub);
     }
     public object ConvertBack(object v, Type t, object p, CultureInfo c)
         => throw new NotImplementedException();

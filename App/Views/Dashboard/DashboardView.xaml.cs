@@ -6,7 +6,7 @@
 //
 // Estrutura de arquivos do namespace:
 //   Theme/
-//     DashboardTheme.cs          — paleta de cores
+//     AppTheme.cs          — paleta de cores
 //   Helpers/
 //     IncidentDisplayMappers.cs  — mapeamento domínio → exibição (puro)
 //   Components/
@@ -24,7 +24,7 @@ using D365Assistant.ViewModels;
 using D365Assistant.Views.Dashboard.Components;
 using D365Assistant.Views.Dashboard.Helpers;
 using D365Assistant.Views.Dashboard.Sections;
-using D365Assistant.Views.Dashboard.Theme;
+using D365Assistant.Views.Theme;
 using Microsoft.Extensions.DependencyInjection;
 using System.Collections.Specialized;
 using System.ComponentModel;
@@ -132,7 +132,7 @@ public partial class DashboardView : Page
 
     private UIElement BuildRoot()
     {
-        var root = new Grid { Background = DashboardTheme.Brush(DashboardTheme.Bg) };
+        var root = new Grid { Background = AppTheme.Brush(AppTheme.Bg) };
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
@@ -165,21 +165,8 @@ public partial class DashboardView : Page
 
     private UIElement BuildTopBarLeft()
     {
-        var left = new StackPanel();
-        left.Children.Add(new TextBlock
-        {
-            Text = "Chamados",
-            FontSize = 18,
-            FontWeight = FontWeights.Bold,
-            Foreground = DashboardTheme.Brush(DashboardTheme.Text),
-        });
-        left.Children.Add(new TextBlock
-        {
-            Text = "Gerencie e acompanhe os chamados de suporte",
-            FontSize = 11,
-            Foreground = DashboardTheme.Brush(DashboardTheme.TextSub),
-        });
-        return left;
+        // O título da página fica na trilha da janela principal.
+        return new StackPanel();
     }
 
     private UIElement BuildTopBarRight()
@@ -193,7 +180,7 @@ public partial class DashboardView : Page
         _lastUpdTb = new TextBlock
         {
             FontSize = 10,
-            Foreground = DashboardTheme.Brush(DashboardTheme.TextSub),
+            Foreground = AppTheme.Brush(AppTheme.TextSub),
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(0, 0, 16, 0),
             Text = _vm.LastUpdated,
@@ -247,7 +234,7 @@ public partial class DashboardView : Page
         Content = label,
         FontSize = 12,
         Background = Brushes.Transparent,
-        Foreground = DashboardTheme.Brush(DashboardTheme.TextSub),
+        Foreground = AppTheme.Brush(AppTheme.TextSub),
         BorderThickness = new Thickness(0, 0, 0, 2),
         BorderBrush = Brushes.Transparent,
         Cursor = Cursors.Hand,
@@ -261,10 +248,10 @@ public partial class DashboardView : Page
         {
             var isActive = name == active;
             btn.Foreground = isActive
-                ? DashboardTheme.Brush(DashboardTheme.Accent)
-                : DashboardTheme.Brush(DashboardTheme.TextSub);
+                ? AppTheme.Brush(AppTheme.Accent)
+                : AppTheme.Brush(AppTheme.TextSub);
             btn.BorderBrush = isActive
-                ? DashboardTheme.Brush(DashboardTheme.Accent)
+                ? AppTheme.Brush(AppTheme.Accent)
                 : Brushes.Transparent;
         }
     }
@@ -291,8 +278,8 @@ public partial class DashboardView : Page
     {
         var sidebar = new Border
         {
-            Background = DashboardTheme.Brush(DashboardTheme.Surface),
-            BorderBrush = DashboardTheme.Brush(DashboardTheme.Border),
+            Background = AppTheme.Brush(AppTheme.Surface),
+            BorderBrush = AppTheme.Brush(AppTheme.Border),
             BorderThickness = new Thickness(0, 0, 1, 0),
         };
         var sv = new ScrollViewer
@@ -356,7 +343,7 @@ public partial class DashboardView : Page
             Text = "Filtros",
             FontSize = 13,
             FontWeight = FontWeights.SemiBold,
-            Foreground = DashboardTheme.Brush(DashboardTheme.Text),
+            Foreground = AppTheme.Brush(AppTheme.Text),
         });
 
         var btnClear = UiFactory.GhostButton("Limpar");
@@ -371,8 +358,8 @@ public partial class DashboardView : Page
     {
         var border = new Border
         {
-            Background = DashboardTheme.Brush(DashboardTheme.Bg),
-            BorderBrush = DashboardTheme.Brush(DashboardTheme.Border),
+            Background = AppTheme.Brush(AppTheme.Bg),
+            BorderBrush = AppTheme.Brush(AppTheme.Border),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(6),
             Padding = new Thickness(8, 0, 8, 0),
@@ -388,7 +375,7 @@ public partial class DashboardView : Page
         {
             Text = "⌕",
             FontSize = 12,
-            Foreground = DashboardTheme.Brush(DashboardTheme.TextSub),
+            Foreground = AppTheme.Brush(AppTheme.TextSub),
             Margin = new Thickness(0, 0, 5, 0),
         });
 
@@ -396,7 +383,7 @@ public partial class DashboardView : Page
         {
             Background = Brushes.Transparent,
             BorderThickness = new Thickness(0),
-            Foreground = DashboardTheme.Brush(DashboardTheme.Text),
+            Foreground = AppTheme.Brush(AppTheme.Text),
             FontSize = 11,
             Width = 130,
         };
@@ -416,7 +403,7 @@ public partial class DashboardView : Page
             Text = "FILTROS SALVOS",
             FontSize = 9,
             FontWeight = FontWeights.Bold,
-            Foreground = DashboardTheme.Brush(Color.FromRgb(0x37, 0x41, 0x51)),
+            Foreground = AppTheme.Brush(AppTheme.Border),
             Margin = new Thickness(0, 0, 0, 8),
         });
 
@@ -437,13 +424,13 @@ public partial class DashboardView : Page
                 FontSize = 11,
                 HorizontalContentAlignment = HorizontalAlignment.Left,
                 Background = Brushes.Transparent,
-                Foreground = DashboardTheme.Brush(DashboardTheme.TextSub),
+                Foreground = AppTheme.Brush(AppTheme.TextSub),
                 BorderThickness = new Thickness(0),
                 Cursor = Cursors.Hand,
                 Padding = new Thickness(0, 6, 0, 6),
             };
-            btn.MouseEnter += (_, _) => btn.Foreground = DashboardTheme.Brush(DashboardTheme.Accent);
-            btn.MouseLeave += (_, _) => btn.Foreground = DashboardTheme.Brush(DashboardTheme.TextSub);
+            btn.MouseEnter += (_, _) => btn.Foreground = AppTheme.Brush(AppTheme.Accent);
+            btn.MouseLeave += (_, _) => btn.Foreground = AppTheme.Brush(AppTheme.TextSub);
             btn.Click += (_, _) => act();
             stack.Children.Add(btn);
         }
@@ -485,8 +472,8 @@ public partial class DashboardView : Page
     {
         var bar = new Border
         {
-            Background = DashboardTheme.Brush(DashboardTheme.Surface2),
-            BorderBrush = DashboardTheme.Brush(DashboardTheme.Border),
+            Background = AppTheme.Brush(AppTheme.Surface2),
+            BorderBrush = AppTheme.Brush(AppTheme.Border),
             BorderThickness = new Thickness(0, 0, 0, 1),
             Padding = new Thickness(16, 8, 16, 8),
         };
@@ -498,7 +485,7 @@ public partial class DashboardView : Page
         _totalTb = new TextBlock
         {
             FontSize = 11,
-            Foreground = DashboardTheme.Brush(DashboardTheme.TextSub),
+            Foreground = AppTheme.Brush(AppTheme.TextSub),
             VerticalAlignment = VerticalAlignment.Center,
         };
         Grid.SetColumn(_totalTb, 0);
@@ -523,7 +510,7 @@ public partial class DashboardView : Page
         {
             Text = "Ordenar por:",
             FontSize = 11,
-            Foreground = DashboardTheme.Brush(DashboardTheme.TextSub),
+            Foreground = AppTheme.Brush(AppTheme.TextSub),
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(0, 0, 8, 0),
         });
@@ -552,8 +539,8 @@ public partial class DashboardView : Page
     {
         _hdrBorder = new Border
         {
-            Background = DashboardTheme.Brush(DashboardTheme.Surface2),
-            BorderBrush = DashboardTheme.Brush(DashboardTheme.Border),
+            Background = AppTheme.Brush(AppTheme.Surface2),
+            BorderBrush = AppTheme.Brush(AppTheme.Border),
             BorderThickness = new Thickness(0, 0, 0, 1),
         };
         RebuildColumnHeaders();
@@ -596,7 +583,7 @@ public partial class DashboardView : Page
             Text = text,
             FontSize = 10,
             FontWeight = FontWeights.SemiBold,
-            Foreground = DashboardTheme.Brush(DashboardTheme.TextSub),
+            Foreground = AppTheme.Brush(AppTheme.TextSub),
             VerticalAlignment = VerticalAlignment.Center,
             Margin = margin,
         };
@@ -610,7 +597,7 @@ public partial class DashboardView : Page
         {
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
-            Background = DashboardTheme.Brush(DashboardTheme.Bg),
+            Background = AppTheme.Brush(AppTheme.Bg),
         };
         sv.PreviewMouseWheel += (_, e) =>
         {
@@ -626,8 +613,8 @@ public partial class DashboardView : Page
     {
         var bar = new Border
         {
-            Background = DashboardTheme.Brush(DashboardTheme.Surface),
-            BorderBrush = DashboardTheme.Brush(DashboardTheme.Border),
+            Background = AppTheme.Brush(AppTheme.Surface),
+            BorderBrush = AppTheme.Brush(AppTheme.Border),
             BorderThickness = new Thickness(0, 1, 0, 0),
             Padding = new Thickness(16, 8, 16, 8),
         };
@@ -639,7 +626,7 @@ public partial class DashboardView : Page
         _pageTb = new TextBlock
         {
             FontSize = 11,
-            Foreground = DashboardTheme.Brush(DashboardTheme.TextSub),
+            Foreground = AppTheme.Brush(AppTheme.TextSub),
             VerticalAlignment = VerticalAlignment.Center,
         };
         Grid.SetColumn(_pageTb, 0);
@@ -685,8 +672,8 @@ public partial class DashboardView : Page
         _detailPanel = new Border
         {
             Width = 380,
-            Background = DashboardTheme.Brush(DashboardTheme.Surface),
-            BorderBrush = DashboardTheme.Brush(DashboardTheme.Border),
+            Background = AppTheme.Brush(AppTheme.Surface),
+            BorderBrush = AppTheme.Brush(AppTheme.Border),
             BorderThickness = new Thickness(1, 0, 0, 0),
             Visibility = Visibility.Collapsed,
         };
@@ -736,7 +723,7 @@ public partial class DashboardView : Page
 
         // Restore selection highlight
         if (_selected != null && _rowMap.TryGetValue(_selected.TicketNumber, out var sel))
-            sel.Background = DashboardTheme.Brush(DashboardTheme.RowSelected);
+            sel.Background = AppTheme.Brush(AppTheme.RowSelected);
     }
 
     /// <summary>Applies sorting, paging and returns the slice.</summary>
@@ -781,7 +768,7 @@ public partial class DashboardView : Page
     {
         Text = "Nenhum chamado encontrado.",
         FontSize = 13,
-        Foreground = DashboardTheme.Brush(DashboardTheme.TextSub),
+        Foreground = AppTheme.Brush(AppTheme.TextSub),
         HorizontalAlignment = HorizontalAlignment.Center,
         Margin = new Thickness(0, 48, 0, 0),
     };
@@ -793,12 +780,12 @@ public partial class DashboardView : Page
         // Clear previous selection
         foreach (var (_, r) in _rowMap)
         {
-            r.Background = DashboardTheme.Brush(DashboardTheme.Surface);
+            r.Background = AppTheme.Brush(AppTheme.Surface);
             r.Tag = null;
         }
 
         _selected = snap;
-        row.Background = DashboardTheme.Brush(DashboardTheme.RowSelected);
+        row.Background = AppTheme.Brush(AppTheme.RowSelected);
         row.Tag = "selected";
 
         if (_detailPanel == null || _detailContent == null || _detailBuilder == null) return;
@@ -813,7 +800,7 @@ public partial class DashboardView : Page
         _selected = null;
         foreach (var (_, r) in _rowMap)
         {
-            r.Background = DashboardTheme.Brush(DashboardTheme.Surface);
+            r.Background = AppTheme.Brush(AppTheme.Surface);
             r.Tag = null;
         }
         if (_detailPanel != null) _detailPanel.Visibility = Visibility.Collapsed;
@@ -857,8 +844,8 @@ public partial class DashboardView : Page
 
     private static Border SurfaceBar(bool bottomBorder, Thickness? padding = null) => new()
     {
-        Background = DashboardTheme.Brush(DashboardTheme.Surface),
-        BorderBrush = DashboardTheme.Brush(DashboardTheme.Border),
+        Background = AppTheme.Brush(AppTheme.Surface),
+        BorderBrush = AppTheme.Brush(AppTheme.Border),
         BorderThickness = bottomBorder ? new Thickness(0, 0, 0, 1) : new Thickness(0),
         Padding = padding ?? new Thickness(0),
     };

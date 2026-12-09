@@ -6,7 +6,7 @@
 // =============================================================================
 
 using D365Assistant.Core.Models.Todo;
-using D365Assistant.Views.Dashboard.Theme;
+using D365Assistant.Views.Theme;
 using D365Assistant.Views.Todo.Components;
 using D365Assistant.Views.Todo.Helpers;
 using System.Windows;
@@ -53,8 +53,8 @@ public sealed class TodoRowBuilder
     {
         var row = new WpfBorder
         {
-            Background = DashboardTheme.Brush(DashboardTheme.Surface),
-            BorderBrush = DashboardTheme.Brush(DashboardTheme.Border),
+            Background = AppTheme.Brush(AppTheme.Surface),
+            BorderBrush = AppTheme.Brush(AppTheme.Border),
             BorderThickness = new Thickness(0, 0, 0, 1),
             Padding = new Thickness(0, 2, 0, 2),
             Cursor = Cursors.Hand,
@@ -70,13 +70,13 @@ public sealed class TodoRowBuilder
     private static void OnMouseEnter(WpfBorder row, TodoItem item)
     {
         if (row.Tag is not "selected")
-            row.Background = DashboardTheme.Brush(DashboardTheme.RowHover);
+            row.Background = AppTheme.Brush(AppTheme.RowHover);
     }
 
     private static void OnMouseLeave(WpfBorder row, TodoItem item)
     {
         if (row.Tag is not "selected")
-            row.Background = DashboardTheme.Brush(DashboardTheme.Surface);
+            row.Background = AppTheme.Brush(AppTheme.Surface);
     }
 
     // ── Cells ─────────────────────────────────────────────────────────────────
@@ -111,7 +111,7 @@ public sealed class TodoRowBuilder
             Text = item.Title,
             FontSize = 12,
             FontWeight = FontWeights.SemiBold,
-            Foreground = DashboardTheme.Brush(item.Done ? DashboardTheme.TextSub : DashboardTheme.Text),
+            Foreground = AppTheme.Brush(item.Done ? AppTheme.TextSub : AppTheme.Text),
             TextDecorations = item.Done ? TextDecorations.Strikethrough : null,
             TextTrimming = TextTrimming.CharacterEllipsis,
             MaxWidth = 260,
@@ -124,7 +124,7 @@ public sealed class TodoRowBuilder
                                 ? item.Description[..55] + "…"
                                 : item.Description,
                 FontSize = 10.5,
-                Foreground = DashboardTheme.Brush(DashboardTheme.TextSub),
+                Foreground = AppTheme.Brush(AppTheme.TextSub),
                 TextTrimming = TextTrimming.CharacterEllipsis,
                 MaxWidth = 260,
             });
@@ -140,8 +140,8 @@ public sealed class TodoRowBuilder
             Text = item.TicketId ?? "—",
             FontSize = 11,
             Foreground = hasTicket
-                ? DashboardTheme.Brush(DashboardTheme.Accent)
-                : new SolidColorBrush(Color.FromRgb(0xD1, 0xD5, 0xDB)),
+                ? AppTheme.Brush(AppTheme.Accent)
+                : AppTheme.Brush(AppTheme.Text),
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(0, 0, 8, 0),
         };
@@ -154,7 +154,7 @@ public sealed class TodoRowBuilder
         {
             Text = item.Category,
             FontSize = 11,
-            Foreground = DashboardTheme.Brush(DashboardTheme.TextSub),
+            Foreground = AppTheme.Brush(AppTheme.TextSub),
             VerticalAlignment = VerticalAlignment.Center,
         };
         Set(grid, tb, TodoColumnFactory.ColCategory);
@@ -175,7 +175,7 @@ public sealed class TodoRowBuilder
                                 ? item.DueDate.Value.ToString("dd/MM/yyyy HH:mm")
                                 : "—",
             FontSize = 11,
-            Foreground = DashboardTheme.Brush(
+            Foreground = AppTheme.Brush(
                                     TodoDisplayMappers.DueColor(item.IsOverdue, item.IsDueToday)),
             VerticalAlignment = VerticalAlignment.Center,
         };

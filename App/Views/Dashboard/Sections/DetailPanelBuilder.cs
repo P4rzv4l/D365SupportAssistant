@@ -9,7 +9,7 @@ using D365Assistant.Core.Models.Incident;
 using D365Assistant.Core.Services;
 using D365Assistant.Views.Dashboard.Components;
 using D365Assistant.Views.Dashboard.Helpers;
-using D365Assistant.Views.Dashboard.Theme;
+using D365Assistant.Views.Theme;
 using FontAwesome.Sharp;
 using System.Windows;
 using System.Windows.Controls;
@@ -52,7 +52,7 @@ public sealed class DetailPanelBuilder
 
     private UIElement BuildHeader(IncidentSnapshot snap)
     {
-        var section = SectionBorder(DashboardTheme.Surface2, bottomBorder: true);
+        var section = SectionBorder(AppTheme.Surface2, bottomBorder: true);
         var stack = new StackPanel();
         section.Child = stack;
 
@@ -104,13 +104,13 @@ public sealed class DetailPanelBuilder
             Content = "✕",
             FontSize = 13,
             Background = Brushes.Transparent,
-            Foreground = DashboardTheme.Brush(DashboardTheme.TextSub),
+            Foreground = AppTheme.Brush(AppTheme.TextSub),
             BorderThickness = new Thickness(0),
             Cursor = Cursors.Hand,
             Padding = new Thickness(6, 4, 6, 4),
         };
-        btn.MouseEnter += (_, _) => btn.Foreground = DashboardTheme.Brush(DashboardTheme.Text);
-        btn.MouseLeave += (_, _) => btn.Foreground = DashboardTheme.Brush(DashboardTheme.TextSub);
+        btn.MouseEnter += (_, _) => btn.Foreground = AppTheme.Brush(AppTheme.Text);
+        btn.MouseLeave += (_, _) => btn.Foreground = AppTheme.Brush(AppTheme.TextSub);
         btn.Click += (_, _) => _onClose(ticketNumber);
         return btn;
     }
@@ -120,7 +120,7 @@ public sealed class DetailPanelBuilder
         Text = snap.Title,
         FontSize = 12,
         FontWeight = FontWeights.SemiBold,
-        Foreground = DashboardTheme.Brush(DashboardTheme.Text),
+        Foreground = AppTheme.Brush(AppTheme.Text),
         TextWrapping = TextWrapping.Wrap,
         Margin = new Thickness(0, 0, 0, 10),
     };
@@ -129,15 +129,15 @@ public sealed class DetailPanelBuilder
     {
         var row = new StackPanel { Orientation = Orientation.Horizontal };
 
-        var btnTimer = UiFactory.ActionButton(IconChar.Play, "Iniciar Tempo", DashboardTheme.Green);
+        var btnTimer = UiFactory.ActionButton(IconChar.Play, "Iniciar Tempo", AppTheme.Green);
         btnTimer.Click += (_, _) => _onStartTimer(snap.TicketNumber, snap.Title);
         row.Children.Add(btnTimer);
 
-        var btnPause = UiFactory.ActionButton(IconChar.Pause, "Pausar", DashboardTheme.TextSub);
+        var btnPause = UiFactory.ActionButton(IconChar.Pause, "Pausar", AppTheme.TextSub);
         btnPause.Margin = new Thickness(6, 0, 0, 0);
         row.Children.Add(btnPause);
 
-        var btnFinish = UiFactory.ActionButton(IconChar.Stop, "Finalizar", DashboardTheme.Red);
+        var btnFinish = UiFactory.ActionButton(IconChar.Stop, "Finalizar", AppTheme.Red);
         btnFinish.Margin = new Thickness(6, 0, 0, 0);
         row.Children.Add(btnFinish);
 
@@ -152,7 +152,7 @@ public sealed class DetailPanelBuilder
             Text = $"Tempo Total  {ts.Hours:D2}:{ts.Minutes:D2}:{ts.Seconds:D2}",
             FontSize = 11,
             FontFamily = new FontFamily("Consolas"),
-            Foreground = DashboardTheme.Brush(DashboardTheme.Purple),
+            Foreground = AppTheme.Brush(AppTheme.Purple),
             Margin = new Thickness(0, 8, 0, 0),
         };
     }
@@ -163,7 +163,7 @@ public sealed class DetailPanelBuilder
 
     private static UIElement BuildInfoGrid(IncidentSnapshot snap)
     {
-        var section = SectionBorder(DashboardTheme.Surface, bottomBorder: true);
+        var section = SectionBorder(AppTheme.Surface, bottomBorder: true);
 
         var g = new Grid();
         g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -183,7 +183,7 @@ public sealed class DetailPanelBuilder
         InfoItem(left, "SLA 1º Atendimento", sla.Text, sla.Color);
 
         if (!string.IsNullOrEmpty(snap.Description))
-            InfoItem(left, "Descrição", snap.Description, DashboardTheme.TextSub);
+            InfoItem(left, "Descrição", snap.Description, AppTheme.TextSub);
 
         // Right column
         InfoItem(right, "Última Atualização",
@@ -193,7 +193,7 @@ public sealed class DetailPanelBuilder
         InfoItem(right, "Satisfação do Cliente", sat.Text, sat.Color);
 
         if (!string.IsNullOrEmpty(snap.BzMotivoStatus))
-            InfoItem(right, "Observações", snap.BzMotivoStatus, DashboardTheme.TextSub);
+            InfoItem(right, "Observações", snap.BzMotivoStatus, AppTheme.TextSub);
 
         return section;
     }
@@ -206,14 +206,14 @@ public sealed class DetailPanelBuilder
             Text = label,
             FontSize = 9,
             FontWeight = FontWeights.Bold,
-            Foreground = DashboardTheme.Brush(DashboardTheme.TextSub),
+            Foreground = AppTheme.Brush(AppTheme.TextSub),
             Margin = new Thickness(0, 0, 0, 2),
         });
         parent.Children.Add(new TextBlock
         {
             Text = value,
             FontSize = 11,
-            Foreground = DashboardTheme.Brush(valueColor ?? DashboardTheme.Text),
+            Foreground = AppTheme.Brush(valueColor ?? AppTheme.Text),
             Margin = new Thickness(0, 0, 0, 10),
             TextWrapping = TextWrapping.Wrap,
         });
@@ -225,7 +225,7 @@ public sealed class DetailPanelBuilder
 
     private static UIElement BuildTimeline(IncidentSnapshot snap)
     {
-        var section = SectionBorder(DashboardTheme.Surface, bottomBorder: false,
+        var section = SectionBorder(AppTheme.Surface, bottomBorder: false,
                                     padding: new Thickness(16, 12, 16, 16));
         var stack = new StackPanel();
         section.Child = stack;
@@ -248,7 +248,7 @@ public sealed class DetailPanelBuilder
             Text = "Linha do Tempo",
             FontSize = 12,
             FontWeight = FontWeights.SemiBold,
-            Foreground = DashboardTheme.Brush(DashboardTheme.Text),
+            Foreground = AppTheme.Brush(AppTheme.Text),
         });
 
         var btnFilter = UiFactory.GhostButton("Filtrar");
@@ -262,8 +262,8 @@ public sealed class DetailPanelBuilder
     {
         var border = new Border
         {
-            Background = DashboardTheme.Brush(DashboardTheme.Surface2),
-            BorderBrush = DashboardTheme.Brush(DashboardTheme.Border),
+            Background = AppTheme.Brush(AppTheme.Surface2),
+            BorderBrush = AppTheme.Brush(AppTheme.Border),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(8),
             Padding = new Thickness(10, 8, 10, 8),
@@ -277,7 +277,7 @@ public sealed class DetailPanelBuilder
         {
             Background = Brushes.Transparent,
             BorderThickness = new Thickness(0),
-            Foreground = DashboardTheme.Brush(DashboardTheme.TextSub),
+            Foreground = AppTheme.Brush(AppTheme.TextSub),
             FontSize = 11,
             Text = "Adicionar comentário...",
         });
@@ -286,9 +286,9 @@ public sealed class DetailPanelBuilder
         {
             Content = "▶",
             FontSize = 11,
-            Background = DashboardTheme.AlphaBrush(DashboardTheme.Purple, 0x22),
-            Foreground = DashboardTheme.Brush(DashboardTheme.Purple),
-            BorderBrush = DashboardTheme.AlphaBrush(DashboardTheme.Purple, 0x44),
+            Background = AppTheme.AlphaBrush(AppTheme.Purple, 0x22),
+            Foreground = AppTheme.Brush(AppTheme.Purple),
+            BorderBrush = AppTheme.AlphaBrush(AppTheme.Purple, 0x44),
             BorderThickness = new Thickness(1),
             Cursor = Cursors.Hand,
             Padding = new Thickness(8, 4, 8, 4),
@@ -303,14 +303,14 @@ public sealed class DetailPanelBuilder
         BuildTimelineEvents(IncidentSnapshot snap)
     {
         yield return (snap.CreatedOn.ToLocalTime(), "Sistema",
-                      "Criação", "Chamado criado", DashboardTheme.TextSub);
+                      "Criação", "Chamado criado", AppTheme.TextSub);
 
         yield return (snap.ModifiedOn.ToLocalTime(), snap.OwnerName ?? "Sistema",
-                      "Comentário", "Última atualização", DashboardTheme.Accent);
+                      "Comentário", "Última atualização", AppTheme.Accent);
 
         if (!snap.FirstResponseSent)
             yield return (snap.CreatedOn.ToLocalTime().AddMinutes(5), "Sistema",
-                          "Status", "Status alterado para Em Atendimento", DashboardTheme.Yellow);
+                          "Status", "Status alterado para Em Atendimento", AppTheme.Yellow);
     }
 
     private static UIElement TimelineEventRow(
@@ -331,7 +331,7 @@ public sealed class DetailPanelBuilder
             Text = actor,
             FontSize = 11,
             FontWeight = FontWeights.SemiBold,
-            Foreground = DashboardTheme.Brush(DashboardTheme.Text),
+            Foreground = AppTheme.Brush(AppTheme.Text),
             VerticalAlignment = VerticalAlignment.Center,
         });
 
@@ -339,7 +339,7 @@ public sealed class DetailPanelBuilder
         {
             Text = dt.ToString("dd/MM/yyyy HH:mm"),
             FontSize = 10,
-            Foreground = DashboardTheme.Brush(DashboardTheme.TextSub),
+            Foreground = AppTheme.Brush(AppTheme.TextSub),
             VerticalAlignment = VerticalAlignment.Center,
         };
         Grid.SetColumn(dateTb, 1);
@@ -350,7 +350,7 @@ public sealed class DetailPanelBuilder
         {
             Text = msg,
             FontSize = 11,
-            Foreground = DashboardTheme.Brush(DashboardTheme.TextSub),
+            Foreground = AppTheme.Brush(AppTheme.TextSub),
             TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(0, 3, 0, 0),
         });
@@ -368,7 +368,7 @@ public sealed class DetailPanelBuilder
             Width = 28,
             Height = 28,
             CornerRadius = new CornerRadius(14),
-            Background = DashboardTheme.AlphaBrush(color, 0x25),
+            Background = AppTheme.AlphaBrush(color, 0x25),
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Top,
             Margin = new Thickness(0, 2, 0, 0),
@@ -377,7 +377,7 @@ public sealed class DetailPanelBuilder
                 Text = initials.ToUpper(),
                 FontSize = 9,
                 FontWeight = FontWeights.Bold,
-                Foreground = DashboardTheme.Brush(color),
+                Foreground = AppTheme.Brush(color),
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center,
             },
@@ -396,8 +396,8 @@ public sealed class DetailPanelBuilder
 
     private static Border SectionBorder(Color bg, bool bottomBorder, Thickness? padding = null) => new()
     {
-        Background = DashboardTheme.Brush(bg),
-        BorderBrush = DashboardTheme.Brush(DashboardTheme.Border),
+        Background = AppTheme.Brush(bg),
+        BorderBrush = AppTheme.Brush(AppTheme.Border),
         BorderThickness = bottomBorder ? new Thickness(0, 0, 0, 1) : new Thickness(0),
         Padding = padding ?? new Thickness(16, 12, 16, 12),
     };
@@ -417,7 +417,7 @@ public sealed class DetailPanelBuilder
         FontSize = 13,
         FontWeight = FontWeights.Bold,
         FontFamily = new FontFamily("Consolas"),
-        Foreground = DashboardTheme.Brush(DashboardTheme.Accent),
+        Foreground = AppTheme.Brush(AppTheme.Accent),
         VerticalAlignment = VerticalAlignment.Center,
         Margin = new Thickness(0, 0, 8, 0),
     };

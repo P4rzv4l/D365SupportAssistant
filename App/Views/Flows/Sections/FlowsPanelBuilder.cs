@@ -4,7 +4,7 @@
 
 using D365Assistant.Core.Models.Flows;
 using D365Assistant.ViewModels;
-using D365Assistant.Views.Dashboard.Theme;
+using D365Assistant.Views.Theme;
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
@@ -150,7 +150,7 @@ public sealed class FlowsPanelBuilder
         {
             Text = "Pesquisar:",
             FontSize = 11,
-            Foreground = DashboardTheme.Brush(DashboardTheme.TextSub),
+            Foreground = AppTheme.Brush(AppTheme.TextSub),
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(0, 0, 8, 0),
         });
@@ -165,9 +165,9 @@ public sealed class FlowsPanelBuilder
             FontSize = 11,
             Width = 36,
             Height = 28,
-            Background = DashboardTheme.AlphaBrush(DashboardTheme.Accent, 0x22),
-            Foreground = DashboardTheme.Brush(DashboardTheme.Accent),
-            BorderBrush = DashboardTheme.AlphaBrush(DashboardTheme.Accent, 0x44),
+            Background = AppTheme.AlphaBrush(AppTheme.Accent, 0x22),
+            Foreground = AppTheme.Brush(AppTheme.Accent),
+            BorderBrush = AppTheme.AlphaBrush(AppTheme.Accent, 0x44),
             BorderThickness = new Thickness(1),
             Cursor = Cursors.Hand,
             Margin = new Thickness(6, 0, 6, 0),
@@ -178,11 +178,11 @@ public sealed class FlowsPanelBuilder
             _vm.SearchAnd = !_vm.SearchAnd;
             toggleAnd.Content = _vm.SearchAnd ? "E" : "OU";
             toggleAnd.Background = _vm.SearchAnd
-                ? DashboardTheme.AlphaBrush(DashboardTheme.Accent, 0x22)
-                : DashboardTheme.AlphaBrush(DashboardTheme.Purple, 0x22);
+                ? AppTheme.AlphaBrush(AppTheme.Accent, 0x22)
+                : AppTheme.AlphaBrush(AppTheme.Purple, 0x22);
             toggleAnd.Foreground = _vm.SearchAnd
-                ? DashboardTheme.Brush(DashboardTheme.Accent)
-                : DashboardTheme.Brush(DashboardTheme.Purple);
+                ? AppTheme.Brush(AppTheme.Accent)
+                : AppTheme.Brush(AppTheme.Purple);
         };
         row.Children.Add(toggleAnd);
 
@@ -206,7 +206,7 @@ public sealed class FlowsPanelBuilder
         {
             Content = "Só HTTPS",
             FontSize = 11,
-            Foreground = DashboardTheme.Brush(DashboardTheme.TextSub),
+            Foreground = AppTheme.Brush(AppTheme.TextSub),
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(16, 0, 0, 0),
             Cursor = Cursors.Hand,
@@ -237,8 +237,8 @@ public sealed class FlowsPanelBuilder
     {
         var bar = new WpfBorder
         {
-            Background = DashboardTheme.Brush(DashboardTheme.Surface),
-            BorderBrush = DashboardTheme.Brush(DashboardTheme.Border),
+            Background = AppTheme.Brush(AppTheme.Surface),
+            BorderBrush = AppTheme.Brush(AppTheme.Border),
             BorderThickness = new Thickness(0, 0, 0, 1),
             Padding = new Thickness(16, 6, 16, 6),
         };
@@ -249,7 +249,7 @@ public sealed class FlowsPanelBuilder
         _totalTb = new TextBlock
         {
             FontSize = 11,
-            Foreground = DashboardTheme.Brush(DashboardTheme.TextSub),
+            Foreground = AppTheme.Brush(AppTheme.TextSub),
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(0, 0, 16, 0),
         };
@@ -265,7 +265,7 @@ public sealed class FlowsPanelBuilder
         row.Children.Add(new WpfBorder
         {
             Width = 1,
-            Background = DashboardTheme.Brush(DashboardTheme.Border),
+            Background = AppTheme.Brush(AppTheme.Border),
             Margin = new Thickness(16, 2, 16, 2),
         });
 
@@ -276,7 +276,7 @@ public sealed class FlowsPanelBuilder
             {
                 Text = label,
                 FontSize = 10,
-                Foreground = DashboardTheme.Brush(DashboardTheme.TextSub),
+                Foreground = AppTheme.Brush(AppTheme.TextSub),
                 Margin = new Thickness(0, 0, 4, 0),
                 VerticalAlignment = VerticalAlignment.Center,
             });
@@ -298,11 +298,11 @@ public sealed class FlowsPanelBuilder
             row.Children.Add(sp);
         }
 
-        StatChip("Ativos:", () => _vm.CountActive, DashboardTheme.Green);
-        StatChip("Inativos:", () => _vm.CountInactive, DashboardTheme.TextSub);
-        StatChip("Cloud:", () => _vm.CountCloud, DashboardTheme.Accent);
-        StatChip("Clássicos:", () => _vm.CountClassic, DashboardTheme.Yellow);
-        StatChip("Regras:", () => _vm.CountRules, DashboardTheme.Purple);
+        StatChip("Ativos:", () => _vm.CountActive, AppTheme.Green);
+        StatChip("Inativos:", () => _vm.CountInactive, AppTheme.TextSub);
+        StatChip("Cloud:", () => _vm.CountCloud, AppTheme.Accent);
+        StatChip("Clássicos:", () => _vm.CountClassic, AppTheme.Yellow);
+        StatChip("Regras:", () => _vm.CountRules, AppTheme.Purple);
 
         return bar;
     }
@@ -313,8 +313,8 @@ public sealed class FlowsPanelBuilder
     {
         var hdr = new WpfBorder
         {
-            Background = DashboardTheme.Brush(DashboardTheme.Surface),
-            BorderBrush = DashboardTheme.Brush(DashboardTheme.Border),
+            Background = AppTheme.Brush(AppTheme.Surface),
+            BorderBrush = AppTheme.Brush(AppTheme.Border),
             BorderThickness = new Thickness(0, 0, 0, 1),
         };
         var g = ColGrid();
@@ -327,7 +327,7 @@ public sealed class FlowsPanelBuilder
                 Text = text,
                 FontSize = 10,
                 FontWeight = FontWeights.SemiBold,
-                Foreground = DashboardTheme.Brush(DashboardTheme.TextSub),
+                Foreground = AppTheme.Brush(AppTheme.TextSub),
                 VerticalAlignment = VerticalAlignment.Center,
                 Margin = new Thickness(left ? 16 : 0, 9, 8, 9),
             };
@@ -351,7 +351,7 @@ public sealed class FlowsPanelBuilder
         {
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
-            Background = DashboardTheme.Brush(DashboardTheme.Bg),
+            Background = AppTheme.Brush(AppTheme.Bg),
         };
         sv.PreviewMouseWheel += (_, e) =>
         {
@@ -379,7 +379,7 @@ public sealed class FlowsPanelBuilder
             {
                 Text = _vm.IsBusy ? "⏳ Buscando..." : "Nenhum fluxo encontrado.",
                 FontSize = 13,
-                Foreground = DashboardTheme.Brush(DashboardTheme.TextSub),
+                Foreground = AppTheme.Brush(AppTheme.TextSub),
                 HorizontalAlignment = HorizontalAlignment.Center,
                 Margin = new Thickness(0, 48, 0, 0),
             });
@@ -406,7 +406,7 @@ public sealed class FlowsPanelBuilder
 
         if (_selected != null && _rowMap.TryGetValue(_selected.WorkflowId, out var sel))
         {
-            sel.Background = DashboardTheme.Brush(DashboardTheme.RowSelected);
+            sel.Background = AppTheme.Brush(AppTheme.RowSelected);
             sel.Tag = "selected";
         }
 
@@ -417,11 +417,11 @@ public sealed class FlowsPanelBuilder
     {
         foreach (var (_, r) in _rowMap)
         {
-            r.Background = DashboardTheme.Brush(DashboardTheme.Surface);
+            r.Background = AppTheme.Brush(AppTheme.Surface);
             r.Tag = null;
         }
         _selected = item;
-        row.Background = DashboardTheme.Brush(DashboardTheme.RowSelected);
+        row.Background = AppTheme.Brush(AppTheme.RowSelected);
         row.Tag = "selected";
         _detail?.Show(item);
     }
@@ -431,7 +431,7 @@ public sealed class FlowsPanelBuilder
         _selected = null;
         foreach (var (_, r) in _rowMap)
         {
-            r.Background = DashboardTheme.Brush(DashboardTheme.Surface);
+            r.Background = AppTheme.Brush(AppTheme.Surface);
             r.Tag = null;
         }
         _detail?.Hide();
@@ -469,10 +469,10 @@ public sealed class FlowsPanelBuilder
 
     private static TextBox DarkTextBox(string placeholder, double width = 260, double height = 34) => new()
     {
-        Background = DashboardTheme.Brush(DashboardTheme.Bg),
-        Foreground = DashboardTheme.Brush(DashboardTheme.Text),
-        CaretBrush = DashboardTheme.Brush(DashboardTheme.Accent),
-        BorderBrush = DashboardTheme.Brush(DashboardTheme.Border),
+        Background = AppTheme.Brush(AppTheme.Bg),
+        Foreground = AppTheme.Brush(AppTheme.Text),
+        CaretBrush = AppTheme.Brush(AppTheme.Accent),
+        BorderBrush = AppTheme.Brush(AppTheme.Border),
         BorderThickness = new Thickness(1),
         FontSize = 12,
         Padding = new Thickness(10, 0, 10, 0),
@@ -486,7 +486,7 @@ public sealed class FlowsPanelBuilder
         Content = label,
         FontSize = 12,
         FontWeight = FontWeights.SemiBold,
-        Background = DashboardTheme.Brush(DashboardTheme.Accent),
+        Background = AppTheme.Brush(AppTheme.Primary),
         Foreground = Brushes.White,
         BorderThickness = new Thickness(0),
         Cursor = Cursors.Hand,
@@ -499,9 +499,9 @@ public sealed class FlowsPanelBuilder
     {
         Content = label,
         FontSize = 11,
-        Background = DashboardTheme.Brush(DashboardTheme.Surface2),
-        Foreground = DashboardTheme.Brush(DashboardTheme.TextSub),
-        BorderBrush = DashboardTheme.Brush(DashboardTheme.Border),
+        Background = AppTheme.Brush(AppTheme.Surface2),
+        Foreground = AppTheme.Brush(AppTheme.TextSub),
+        BorderBrush = AppTheme.Brush(AppTheme.Border),
         BorderThickness = new Thickness(1),
         Cursor = Cursors.Hand,
         Padding = new Thickness(10, 0, 10, 0),
@@ -511,8 +511,8 @@ public sealed class FlowsPanelBuilder
 
     private static WpfBorder SurfaceBar(bool bottomBorder, Thickness? padding = null) => new()
     {
-        Background = DashboardTheme.Brush(DashboardTheme.Surface),
-        BorderBrush = DashboardTheme.Brush(DashboardTheme.Border),
+        Background = AppTheme.Brush(AppTheme.Surface),
+        BorderBrush = AppTheme.Brush(AppTheme.Border),
         BorderThickness = bottomBorder ? new Thickness(0, 0, 0, 1) : new Thickness(0),
         Padding = padding ?? new Thickness(0),
     };
@@ -526,7 +526,7 @@ public sealed class FlowsPanelBuilder
         var selectedTb = new TextBlock
         {
             FontSize = 11,
-            Foreground = DashboardTheme.Brush(DashboardTheme.Text),
+            Foreground = AppTheme.Brush(AppTheme.Text),
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(10, 0, 0, 0),
             TextTrimming = TextTrimming.CharacterEllipsis,
@@ -535,7 +535,7 @@ public sealed class FlowsPanelBuilder
         {
             Text = "⌄",
             FontSize = 11,
-            Foreground = DashboardTheme.Brush(DashboardTheme.TextSub),
+            Foreground = AppTheme.Brush(AppTheme.TextSub),
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(0, 0, 8, 0),
         };
@@ -547,8 +547,8 @@ public sealed class FlowsPanelBuilder
 
         var host = new WpfBorder
         {
-            Background = DashboardTheme.Brush(DashboardTheme.Surface2),
-            BorderBrush = DashboardTheme.Brush(DashboardTheme.Border),
+            Background = AppTheme.Brush(AppTheme.Surface2),
+            BorderBrush = AppTheme.Brush(AppTheme.Border),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(6),
             Height = 34,
@@ -556,29 +556,29 @@ public sealed class FlowsPanelBuilder
             Child = ig,
         };
 
-        host.MouseEnter += (_, _) => host.Background = DashboardTheme.Brush(DashboardTheme.Surface3);
-        host.MouseLeave += (_, _) => host.Background = DashboardTheme.Brush(DashboardTheme.Surface2);
+        host.MouseEnter += (_, _) => host.Background = AppTheme.Brush(AppTheme.Surface3);
+        host.MouseLeave += (_, _) => host.Background = AppTheme.Brush(AppTheme.Surface2);
         host.MouseLeftButtonUp += (_, _) =>
         {
             popup?.Let(p => p.IsOpen = false);
-            var list = new StackPanel { Background = DashboardTheme.Brush(DashboardTheme.Surface) };
+            var list = new StackPanel { Background = AppTheme.Brush(AppTheme.Surface) };
             for (int i = 0; i < items.Count; i++)
             {
                 var idx = i; var item = items[i];
                 var r = new WpfBorder
                 {
                     Padding = new Thickness(12, 8, 12, 8),
-                    Background = idx == selectedIdx ? DashboardTheme.AlphaBrush(DashboardTheme.Purple, 0x30) : Brushes.Transparent,
+                    Background = idx == selectedIdx ? AppTheme.AlphaBrush(AppTheme.Purple, 0x30) : Brushes.Transparent,
                     Cursor = Cursors.Hand,
                     Child = new TextBlock
                     {
                         Text = item,
                         FontSize = 11,
-                        Foreground = idx == selectedIdx ? DashboardTheme.Brush(DashboardTheme.Purple) : DashboardTheme.Brush(DashboardTheme.Text),
+                        Foreground = idx == selectedIdx ? AppTheme.Brush(AppTheme.Purple) : AppTheme.Brush(AppTheme.Text),
                     },
                 };
-                r.MouseEnter += (_, _) => { if (idx != selectedIdx) r.Background = DashboardTheme.AlphaBrush(DashboardTheme.Purple, 0x18); };
-                r.MouseLeave += (_, _) => { r.Background = idx == selectedIdx ? DashboardTheme.AlphaBrush(DashboardTheme.Purple, 0x30) : Brushes.Transparent; };
+                r.MouseEnter += (_, _) => { if (idx != selectedIdx) r.Background = AppTheme.AlphaBrush(AppTheme.Purple, 0x18); };
+                r.MouseLeave += (_, _) => { r.Background = idx == selectedIdx ? AppTheme.AlphaBrush(AppTheme.Purple, 0x30) : Brushes.Transparent; };
                 r.MouseLeftButtonUp += (_, _) => { selectedIdx = idx; selectedTb.Text = item; popup?.Let(p => p.IsOpen = false); onSelected?.Invoke(item); };
                 list.Children.Add(r);
             }
@@ -587,8 +587,8 @@ public sealed class FlowsPanelBuilder
                 Child = new WpfBorder
                 {
                     Child = list,
-                    Background = DashboardTheme.Brush(DashboardTheme.Surface),
-                    BorderBrush = DashboardTheme.Brush(DashboardTheme.Border2),
+                    Background = AppTheme.Brush(AppTheme.Surface),
+                    BorderBrush = AppTheme.Brush(AppTheme.Border2),
                     BorderThickness = new Thickness(1),
                     CornerRadius = new CornerRadius(8),
                     Effect = new System.Windows.Media.Effects.DropShadowEffect { Color = Colors.Black, BlurRadius = 12, Opacity = 0.4, ShadowDepth = 4 },
@@ -599,8 +599,8 @@ public sealed class FlowsPanelBuilder
                 AllowsTransparency = true,
                 MinWidth = host.ActualWidth > 0 ? host.ActualWidth : 140,
             };
-            popup.Opened += (_, _) => { host.BorderBrush = DashboardTheme.Brush(DashboardTheme.Accent); arrow.Text = "⌃"; };
-            popup.Closed += (_, _) => { host.BorderBrush = DashboardTheme.Brush(DashboardTheme.Border); arrow.Text = "⌄"; };
+            popup.Opened += (_, _) => { host.BorderBrush = AppTheme.Brush(AppTheme.Accent); arrow.Text = "⌃"; };
+            popup.Closed += (_, _) => { host.BorderBrush = AppTheme.Brush(AppTheme.Border); arrow.Text = "⌄"; };
             popup.IsOpen = true;
         };
 

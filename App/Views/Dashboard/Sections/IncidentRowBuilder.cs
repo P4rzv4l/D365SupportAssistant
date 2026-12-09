@@ -9,7 +9,7 @@
 using D365Assistant.Core.Models.Incident;
 using D365Assistant.Views.Dashboard.Components;
 using D365Assistant.Views.Dashboard.Helpers;
-using D365Assistant.Views.Dashboard.Theme;
+using D365Assistant.Views.Theme;
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
@@ -58,8 +58,8 @@ public sealed class IncidentRowBuilder
     {
         var row = new Border
         {
-            Background = DashboardTheme.Brush(DashboardTheme.Surface),
-            BorderBrush = DashboardTheme.Brush(DashboardTheme.Border),
+            Background = AppTheme.Brush(AppTheme.Surface),
+            BorderBrush = AppTheme.Brush(AppTheme.Border),
             BorderThickness = new Thickness(0, 0, 0, 1),
             Padding = new Thickness(0, 10, 0, 10),   // padding vertical uniforme para todas as células
             Cursor = Cursors.Hand,
@@ -77,13 +77,13 @@ public sealed class IncidentRowBuilder
     private static void OnRowMouseEnter(Border row, IncidentSnapshot snap)
     {
         if (row.Tag is not "selected")
-            row.Background = DashboardTheme.Brush(DashboardTheme.RowHover);
+            row.Background = AppTheme.Brush(AppTheme.RowHover);
     }
 
     private static void OnRowMouseLeave(Border row, IncidentSnapshot snap)
     {
         if (row.Tag is not "selected")
-            row.Background = DashboardTheme.Brush(DashboardTheme.Surface);
+            row.Background = AppTheme.Brush(AppTheme.Surface);
     }
 
     // ── Cells ─────────────────────────────────────────────────────────────────
@@ -91,7 +91,7 @@ public sealed class IncidentRowBuilder
     private static void AddIdCell(Grid grid, IncidentSnapshot snap)
     {
         var hasUrl = !string.IsNullOrEmpty(snap.BzpUrl);
-        var idColor = hasUrl ? DashboardTheme.Accent : DashboardTheme.TextSub;
+        var idColor = hasUrl ? AppTheme.Accent : AppTheme.TextSub;
 
         var tb = new TextBlock
         {
@@ -99,7 +99,7 @@ public sealed class IncidentRowBuilder
             FontSize = 11,
             FontWeight = FontWeights.SemiBold,
             FontFamily = new FontFamily("Consolas"),
-            Foreground = DashboardTheme.Brush(idColor),
+            Foreground = AppTheme.Brush(idColor),
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(16, 0, 12, 0),  // só horizontal; row tem padding vertical
             Cursor = hasUrl ? Cursors.Hand : Cursors.Arrow,
@@ -127,7 +127,7 @@ public sealed class IncidentRowBuilder
         {
             Text = snap.Title,
             FontSize = 12,
-            Foreground = DashboardTheme.Brush(DashboardTheme.Text),
+            Foreground = AppTheme.Brush(AppTheme.Text),
             TextTrimming = TextTrimming.CharacterEllipsis,
         });
 
@@ -140,7 +140,7 @@ public sealed class IncidentRowBuilder
         {
             Text = snap.CustomerDisplayName,
             FontSize = 11,
-            Foreground = DashboardTheme.Brush(DashboardTheme.TextSub),
+            Foreground = AppTheme.Brush(AppTheme.TextSub),
             TextTrimming = TextTrimming.CharacterEllipsis,
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(0, 0, 12, 0),
@@ -181,14 +181,14 @@ public sealed class IncidentRowBuilder
         {
             Text = snap.CreatedOn.ToLocalTime().ToString("dd/MM/yy HH:mm"),
             FontSize = 10.5,
-            Foreground = DashboardTheme.Brush(DashboardTheme.TextSub),
+            Foreground = AppTheme.Brush(AppTheme.TextSub),
         });
 
         stack.Children.Add(new TextBlock
         {
             Text = IncidentDisplayMappers.IdleLabel(idleH),
             FontSize = 9.5,
-            Foreground = DashboardTheme.Brush(IncidentDisplayMappers.IdleColor(idleH)),
+            Foreground = AppTheme.Brush(IncidentDisplayMappers.IdleColor(idleH)),
         });
 
         Set(grid, stack, TableColumnFactory.ColDate);

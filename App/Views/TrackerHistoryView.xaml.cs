@@ -3,6 +3,7 @@
 //  Filtros: Dia / Semana / Mês / Ano + Exportar XLSX
 // =============================================================================
 
+using D365Assistant.Views.Theme;
 using D365Assistant.ViewModels;
 using System.Windows;
 using System.Windows.Controls;
@@ -18,14 +19,14 @@ public partial class TrackerHistoryView : Page
 
     // ── Palette ───────────────────────────────────────────────────────────────
     private static readonly Color CBackground = Color.FromRgb(0x08, 0x0C, 0x12);
-    private static readonly Color CSurface = Color.FromRgb(0x0F, 0x15, 0x20);
-    private static readonly Color CBorder = Color.FromRgb(0x1E, 0x26, 0x33);
-    private static readonly Color CText = Color.FromRgb(0xE2, 0xE8, 0xF0);
-    private static readonly Color CMuted = Color.FromRgb(0x4B, 0x55, 0x63);
-    private static readonly Color CAccent = Color.FromRgb(0xA7, 0x8B, 0xFA);
+    private static readonly Color CSurface = AppTheme.Surface;
+    private static readonly Color CBorder = AppTheme.Surface2;
+    private static readonly Color CText = AppTheme.Text;
+    private static readonly Color CMuted = AppTheme.TextMuted;
+    private static readonly Color CAccent = AppTheme.Accent;
     private static readonly Color CAccentDim = Color.FromArgb(0x22, 0xA7, 0x8B, 0xFA);
-    private static readonly Color CGreen = Color.FromRgb(0x22, 0xC5, 0x5E);
-    private static readonly Color CBlue = Color.FromRgb(0x3B, 0x82, 0xF6);
+    private static readonly Color CGreen = AppTheme.Green;
+    private static readonly Color CBlue = AppTheme.Accent;
 
     // Panels updated on refresh
     private StackPanel? _groupsPanel;
@@ -400,7 +401,7 @@ public partial class TrackerHistoryView : Page
         {
             Text = titleTxt.Length > 80 ? titleTxt[..80] + "…" : titleTxt,
             FontSize = 12,
-            Foreground = new SolidColorBrush(Color.FromRgb(0x9C, 0xA3, 0xAF)),
+            Foreground = AppTheme.Brush(AppTheme.TextSub),
             VerticalAlignment = VerticalAlignment.Center,
         };
         Grid.SetColumn(titleBlk, 1);
@@ -444,9 +445,9 @@ public partial class TrackerHistoryView : Page
         Content = label,
         FontFamily = new FontFamily("Segoe UI"),
         FontSize = 12,
-        Background = new SolidColorBrush(Color.FromRgb(0x0F, 0x15, 0x20)),
-        Foreground = new SolidColorBrush(Color.FromRgb(0x4B, 0x55, 0x63)),
-        BorderBrush = new SolidColorBrush(Color.FromRgb(0x1E, 0x26, 0x33)),
+        Background = AppTheme.Brush(AppTheme.Surface),
+        Foreground = AppTheme.Brush(AppTheme.TextMuted),
+        BorderBrush = AppTheme.Brush(AppTheme.Surface2),
         BorderThickness = new Thickness(1),
         Padding = new Thickness(8, 4, 8, 4),
         Cursor = Cursors.Hand,
@@ -457,9 +458,9 @@ public partial class TrackerHistoryView : Page
         Content = label,
         FontFamily = new FontFamily("Segoe UI Semibold"),
         FontSize = 11,
-        Background = new SolidColorBrush(Color.FromRgb(0x0F, 0x15, 0x20)),
-        Foreground = new SolidColorBrush(Color.FromRgb(0x4B, 0x55, 0x63)),
-        BorderBrush = new SolidColorBrush(Color.FromRgb(0x1E, 0x26, 0x33)),
+        Background = AppTheme.Brush(AppTheme.Surface),
+        Foreground = AppTheme.Brush(AppTheme.TextMuted),
+        BorderBrush = AppTheme.Brush(AppTheme.Surface2),
         BorderThickness = new Thickness(1),
         Padding = new Thickness(14, 5, 14, 5),
         Margin = new Thickness(0, 0, 6, 0),
@@ -473,14 +474,14 @@ public partial class TrackerHistoryView : Page
             if (kind == active)
             {
                 btn.Background = new SolidColorBrush(Color.FromArgb(0x22, 0xA7, 0x8B, 0xFA));
-                btn.Foreground = new SolidColorBrush(Color.FromRgb(0xA7, 0x8B, 0xFA));
+                btn.Foreground = AppTheme.Brush(AppTheme.Purple);
                 btn.BorderBrush = new SolidColorBrush(Color.FromArgb(0x55, 0xA7, 0x8B, 0xFA));
             }
             else
             {
-                btn.Background = new SolidColorBrush(Color.FromRgb(0x0F, 0x15, 0x20));
-                btn.Foreground = new SolidColorBrush(Color.FromRgb(0x4B, 0x55, 0x63));
-                btn.BorderBrush = new SolidColorBrush(Color.FromRgb(0x1E, 0x26, 0x33));
+                btn.Background = AppTheme.Brush(AppTheme.Surface);
+                btn.Foreground = AppTheme.Brush(AppTheme.TextMuted);
+                btn.BorderBrush = AppTheme.Brush(AppTheme.Surface2);
             }
         }
     }
