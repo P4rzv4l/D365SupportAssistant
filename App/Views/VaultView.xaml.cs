@@ -23,16 +23,16 @@ public partial class VaultView : Page
     private string _activeTab = "Credentials";
 
     // ── Paleta de cores ───────────────────────────────────────────────────────
-    private static readonly SolidColorBrush BrushSurface = B("#262624");
-    private static readonly SolidColorBrush BrushBorder = B("#2C2C2A");
+    private static readonly SolidColorBrush BrushSurface = B("#2C2C2A");
+    private static readonly SolidColorBrush BrushBorder = B("#3B3B38");
     private static readonly SolidColorBrush BrushTextPri = B("#ECEBE6");
-    private static readonly SolidColorBrush BrushTextSec = B("#4A4A46");
-    private static readonly SolidColorBrush BrushTextMuted = B("#32322F");
+    private static readonly SolidColorBrush BrushTextSec = B("#A6A49C");
+    private static readonly SolidColorBrush BrushTextMuted = B("#7F7D76");
     private static readonly SolidColorBrush BrushBlue = B("#7AA2F7");
-    private static readonly SolidColorBrush BrushGreen = B("#22C55E");
-    private static readonly SolidColorBrush BrushRed = B("#C0392B");
-    private static readonly SolidColorBrush BrushAmber = B("#D4830A");
-    private static readonly SolidColorBrush BrushPurple = B("#7C3AED");
+    private static readonly SolidColorBrush BrushGreen = B("#3FB950");
+    private static readonly SolidColorBrush BrushRed = B("#F85149");
+    private static readonly SolidColorBrush BrushAmber = B("#D29922");
+    private static readonly SolidColorBrush BrushPurple = B("#A371F7");
 
     public VaultView(VaultViewModel vm)
     {
@@ -78,19 +78,19 @@ public partial class VaultView : Page
         if (_vm.IsUnlocked)
         {
             LockBadge.Background = new SolidColorBrush(Color.FromArgb(0x30, 0x22, 0xC5, 0x5E));
-            LockBadgeText.Text = "🔓  Desbloqueado";
+            LockBadgeText.Text = "Desbloqueado";
             LockBadgeText.Foreground = BrushGreen;
-            BtnToggleLock.Content = "🔒  Bloquear";
+            BtnToggleLock.Content = "Bloquear";
             BtnAddClient.Visibility = Visibility.Visible;
         }
         else
         {
             LockBadge.Background = new SolidColorBrush(Color.FromArgb(0x30, 0xC0, 0x39, 0x2B));
-            LockBadgeText.Text = "🔒  Bloqueado";
+            LockBadgeText.Text = "Bloqueado";
             LockBadgeText.Foreground = BrushRed;
-            BtnToggleLock.Content = "🔓  Desbloquear";
+            BtnToggleLock.Content = "Desbloquear";
             BtnAddClient.Visibility = Visibility.Collapsed;
-            EmptyMsg.Text = "🔒  Vault bloqueado\nClique em Desbloquear para acessar.";
+            EmptyMsg.Text = "Cofre bloqueado\nClique em Desbloquear para acessar.";
             EmptyPanel.Visibility = Visibility.Visible;
             DetailPanel.Visibility = Visibility.Collapsed;
         }
@@ -115,7 +115,7 @@ public partial class VaultView : Page
     {
         if (_vm.SelectedClient is null)
         {
-            EmptyMsg.Text = "← Selecione um cliente";
+            EmptyMsg.Text = "Selecione um cliente na lista";
             EmptyPanel.Visibility = Visibility.Visible;
             DetailPanel.Visibility = Visibility.Collapsed;
             return;
@@ -179,26 +179,24 @@ public partial class VaultView : Page
     {
         var isSelected = _vm.SelectedClient?.Id == client.Id;
         var clientColor = ParseColor(client.Color);
-        var bgColor = isSelected
-            ? AppTheme.Surface
-            : Color.FromRgb(0x0B, 0x10, 0x18);
+        var bgColor = isSelected ? AppTheme.Surface3 : Colors.Transparent;
 
         var row = new Border
         {
             Background = new SolidColorBrush(bgColor),
-            BorderBrush = BrushBorder,
-            BorderThickness = new Thickness(0, 0, 0, 1),
+            CornerRadius = new CornerRadius(10),
+            Margin = new Thickness(8, 1, 8, 1),
             Cursor = Cursors.Hand,
         };
 
-        var grid = new Grid { Margin = new Thickness(0, 8, 10, 8) };
+        var grid = new Grid { Margin = new Thickness(0, 7, 10, 7) };
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(4) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         row.Child = grid;
 
         // Barra de cor
-        var bar = new Border { Background = new SolidColorBrush(clientColor) };
+        var bar = new Border();
         Grid.SetColumn(bar, 0);
         grid.Children.Add(bar);
 
@@ -237,7 +235,7 @@ public partial class VaultView : Page
         grid.Children.Add(name);
 
         // Hover
-        row.MouseEnter += (_, _) => { if (!isSelected) row.Background = AppTheme.Brush(AppTheme.Surface); };
+        row.MouseEnter += (_, _) => { if (!isSelected) row.Background = AppTheme.Brush(AppTheme.RowHover); };
         row.MouseLeave += (_, _) => { if (!isSelected) row.Background = new SolidColorBrush(bgColor); };
         row.MouseLeftButtonUp += (_, _) => { _vm.SelectClient(client); RefreshClientList(); };
 
@@ -600,7 +598,7 @@ public partial class VaultView : Page
     {
         Text = text,
         FontSize = 12,
-        Foreground = new SolidColorBrush(Color.FromRgb(0x1E, 0x2E, 0x40)),
+        Foreground = AppTheme.Brush(AppTheme.TextMuted),
         HorizontalAlignment = HorizontalAlignment.Center,
         TextAlignment = TextAlignment.Center,
         Margin = new Thickness(0, 40, 0, 0),
