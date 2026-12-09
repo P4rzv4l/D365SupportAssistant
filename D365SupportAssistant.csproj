@@ -7,7 +7,10 @@
 		<UseWPF>true</UseWPF>
 		<RootNamespace>D365Assistant</RootNamespace>
 		<AssemblyName>D365SupportAssistant</AssemblyName>
-		<ApplicationIcon>App\Assets\logo-roxo.ico</ApplicationIcon>
+		<ApplicationIcon>App\Assets\grimorio.ico</ApplicationIcon>
+		<!-- Nome exibido. AssemblyName e a pasta de dados ficam: trocá-los quebraria a atualização. -->
+		<Product>Grimório</Product>
+		<AssemblyTitle>Grimório</AssemblyTitle>
 	</PropertyGroup>
 	<ItemGroup>
 	  <Compile Remove="tests\**" />
@@ -31,15 +34,8 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<Content Include="App\Assets\logo-roxo.ico">
-			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-		</Content>
-		<Content Include="App\Assets\logo-branco.ico">
-			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-		</Content>
-		<Content Include="App\Assets\logo-preto.ico">
-			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-		</Content>
+		<Resource Include="App\Assets\grimorio.ico" />
+		<Resource Include="App\Assets\grimorio.png" />
 	</ItemGroup>
 
 	<ItemGroup>

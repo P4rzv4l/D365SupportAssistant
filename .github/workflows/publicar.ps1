@@ -1,5 +1,5 @@
 # =============================================================================
-#  publicar.ps1 — Script para publicar nova versão do D365 Support Assistant
+#  publicar.ps1 — Script para publicar nova versão do Grimório
 #
 #  USO:
 #    .\publicar.ps1 -Versao "1.2.0" -Mensagem "Corrige bug no timer"
@@ -34,7 +34,7 @@ function Write-Fail  ($msg) { Write-Host "`n✗ $msg" -ForegroundColor Red; exit
 # ── Banner ────────────────────────────────────────────────────────────────────
 Write-Host ""
 Write-Host "╔══════════════════════════════════════════════╗" -ForegroundColor Magenta
-Write-Host "║   D365 Support Assistant — Publicar v$Versao" -ForegroundColor Magenta
+Write-Host "║   Grimório — Publicar v$Versao" -ForegroundColor Magenta
 Write-Host "╚══════════════════════════════════════════════╝" -ForegroundColor Magenta
 Write-Host ""
 

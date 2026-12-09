@@ -54,14 +54,6 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     {
         InitializeComponent();
 
-        try
-        {
-            var iconPath = System.IO.Path.Combine(AppContext.BaseDirectory, "App", "Assets", "logo-roxo.ico");
-            if (System.IO.File.Exists(iconPath))
-                Icon = new System.Windows.Media.Imaging.BitmapImage(new Uri(iconPath));
-        }
-        catch { }
-
         DataContext = this;
         _vm = vm;
         _dashVm = dashVm;
@@ -266,7 +258,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
                 $"Digite este código na página:\n\n" +
                 $"          {e.UserCode}\n\n" +
                 $"(URL: {e.VerificationUrl})",
-                "Autenticação — D365 Support Assistant",
+                "Autenticação — Grimório",
                 MessageBoxButton.OK,
                 MessageBoxImage.Information);
         });

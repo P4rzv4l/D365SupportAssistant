@@ -3,7 +3,7 @@
 #  Estratégia: MSIX + AppInstaller via GitHub Pages
 # =============================================================================
 
-name: Publicar D365 Support Assistant
+name: Publicar Grimório
 
 on:
   push:
@@ -127,9 +127,9 @@ jobs:
           $xml += "`n    Version=`"$version`""
           $xml += "`n    ProcessorArchitecture=`"x64`" />"
           $xml += "`n  <Properties>"
-          $xml += "`n    <DisplayName>D365 Support Assistant</DisplayName>"
+          $xml += "`n    <DisplayName>Grimório</DisplayName>"
           $xml += "`n    <PublisherDisplayName>p4rzv4l</PublisherDisplayName>"
-          $xml += "`n    <Logo>Assets\logo-roxo.png</Logo>"
+          $xml += "`n    <Logo>Assets\grimorio.png</Logo>"
           $xml += "`n  </Properties>"
           $xml += "`n  <Dependencies>"
           $xml += "`n    <TargetDeviceFamily Name=`"Windows.Desktop`" MinVersion=`"10.0.17763.0`" MaxVersionTested=`"10.0.22621.0`" />"
@@ -140,13 +140,13 @@ jobs:
           $xml += "`n  <Applications>"
           $xml += "`n    <Application Id=`"D365SupportAssistant`" Executable=`"D365SupportAssistant.exe`" EntryPoint=`"Windows.FullTrustApplication`">"
           $xml += "`n      <uap:VisualElements"
-          $xml += "`n        DisplayName=`"D365 Support Assistant`""
-          $xml += "`n        Description=`"Monitor de chamados para Microsoft Dynamics 365`""
+          $xml += "`n        DisplayName=`"Grimório`""
+          $xml += "`n        Description=`"Ferramentas para Dataverse e Dynamics 365`""
           $xml += "`n        BackgroundColor=`"transparent`""
-          $xml += "`n        Square150x150Logo=`"Assets\logo-roxo.png`""
-          $xml += "`n        Square44x44Logo=`"Assets\logo-roxo.png`">"
+          $xml += "`n        Square150x150Logo=`"Assets\grimorio.png`""
+          $xml += "`n        Square44x44Logo=`"Assets\grimorio.png`">"
           $xml += "`n        <uap:DefaultTile />"
-          $xml += "`n        <uap:SplashScreen Image=`"Assets\logo-roxo.png`" />"
+          $xml += "`n        <uap:SplashScreen Image=`"Assets\grimorio.png`" />"
           $xml += "`n      </uap:VisualElements>"
           $xml += "`n    </Application>"
           $xml += "`n  </Applications>"
@@ -157,34 +157,12 @@ jobs:
           [System.IO.File]::WriteAllText("${{ github.workspace }}\Package.appxmanifest", $xml, [System.Text.Encoding]::UTF8)
           Write-Host "✓ Package.appxmanifest gerado"
 
-      # ── Converter ICO para PNG (necessário para MSIX) ─────────────────────
-      - name: Gerar Assets PNG
+      # ── Logo do pacote MSIX (PNG versionado no repositório) ───────────────
+      - name: Copiar logo PNG
         shell: pwsh
         run: |
-          $assetsDir = "${{ github.workspace }}\bin-out\Assets"
-          New-Item -ItemType Directory -Force -Path $assetsDir | Out-Null
-          Add-Type -AssemblyName System.Drawing
-          $icoPath = "${{ github.workspace }}\App\Assets\logo-roxo.ico"
-          if (Test-Path $icoPath) {
-            $icon = [System.Drawing.Icon]::ExtractAssociatedIcon($icoPath)
-            $bmp  = $icon.ToBitmap()
-            foreach ($size in @(44, 150)) {
-              $resized = New-Object System.Drawing.Bitmap($size, $size)
-              $g = [System.Drawing.Graphics]::FromImage($resized)
-              $g.DrawImage($bmp, 0, 0, $size, $size)
-              $g.Dispose()
-              $resized.Save("$assetsDir\logo-roxo.png", [System.Drawing.Imaging.ImageFormat]::Png)
-              $resized.Dispose()
-            }
-            $bmp.Dispose()
-            Write-Host "✓ Assets PNG gerados"
-          } else {
-            $bmp = New-Object System.Drawing.Bitmap(150, 150)
-            $bmp.Save("$assetsDir\logo-roxo.png", [System.Drawing.Imaging.ImageFormat]::Png)
-            $bmp.Dispose()
-            Write-Host "⚠ ICO não encontrado, usando PNG placeholder"
-          }
-          Copy-Item "$assetsDir\logo-roxo.png" "${{ github.workspace }}\bin-out\logo-roxo.png" -Force
+          Copy-Item "${{ github.workspace }}\App\Assets\grimorio.png" "${{ github.workspace }}\bin-out\grimorio.png" -Force
+          Write-Host "✓ Logo copiada"
 
       # ── Empacotar MSIX com MakeAppx ───────────────────────────────────────
       - name: Empacotar MSIX
@@ -197,7 +175,7 @@ jobs:
           Copy-Item "${{ github.workspace }}\Package.appxmanifest" "$binDir\AppxManifest.xml" -Force
           $pkgAssets = "$binDir\Assets"
           New-Item -ItemType Directory -Force -Path $pkgAssets | Out-Null
-          Copy-Item "$binDir\logo-roxo.png" "$pkgAssets\logo-roxo.png" -Force
+          Copy-Item "$binDir\grimorio.png" "$pkgAssets\grimorio.png" -Force
           $makeAppx = Get-ChildItem -Recurse "C:\Program Files (x86)\Windows Kits\10\bin" `
                         -Filter "makeappx.exe" -ErrorAction SilentlyContinue |
                       Where-Object { $_.FullName -match "x64" } |
@@ -280,7 +258,7 @@ jobs:
           $html += '<html lang="pt-BR"><head>'
           $html += '<meta charset="UTF-8">'
           $html += '<meta name="viewport" content="width=device-width, initial-scale=1.0">'
-          $html += '<title>D365 Support Assistant</title>'
+          $html += '<title>Grimório</title>'
           $html += '<style>'
           $html += '*{box-sizing:border-box;margin:0;padding:0}'
           $html += "body{font-family:'Segoe UI',sans-serif;background:#0D1117;color:#E6EDF3;"
@@ -306,10 +284,10 @@ jobs:
           $html += '.date{font-size:11px;color:#30363D;margin-top:20px}'
           $html += '</style></head><body>'
           $html += '<div class="card">'
-          $html += '<div class="logo">📊</div>'
-          $html += '<h1>D365 Support Assistant</h1>'
+          $html += '<div class="logo">📖</div>'
+          $html += '<h1>Grimório</h1>'
           $html += "<span class=`"ver`">v$version</span>"
-          $html += '<p>Monitor de chamados para Microsoft Dynamics 365.<br>'
+          $html += '<p>Ferramentas para Dataverse e Dynamics 365.<br>'
           $html += 'Alertas automáticos, tracker de tempo e análise por IA.</p>'
           $html += '<a class="btn" href="D365SupportAssistant.appinstaller">⬇ Instalar (Auto-update)</a>'
           $html += '<a class="btn2" href="D365SupportAssistant.msix">📦 Baixar .msix direto</a>'

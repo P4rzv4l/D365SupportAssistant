@@ -38,7 +38,7 @@ public partial class App : Application
             .WriteTo.Debug()
             .CreateLogger();
 
-        Log.Information("D365 Support Assistant v2.0 iniciando...");
+        Log.Information("Grimório v2.0 iniciando...");
 
         // ── 1.1 Handlers globais de exceção — sem isso, crash na inicialização
         //       mata o processo em silêncio (nenhuma janela, nenhum aviso).
@@ -48,7 +48,7 @@ public partial class App : Application
             Log.Fatal(args.Exception, "Exceção não tratada na UI thread");
             MessageBox.Show(
                 $"Erro inesperado:\n\n{args.Exception.Message}\n\nDetalhes em:\n{logsDir}",
-                "D365 Support Assistant — Erro", MessageBoxButton.OK, MessageBoxImage.Error);
+                "Grimório — Erro", MessageBoxButton.OK, MessageBoxImage.Error);
             args.Handled = true;
         };
         AppDomain.CurrentDomain.UnhandledException += (s, args) =>
@@ -58,7 +58,7 @@ public partial class App : Application
             Log.CloseAndFlush();
             MessageBox.Show(
                 $"Erro fatal ao iniciar:\n\n{ex?.Message}\n\nDetalhes em:\n{logsDir}",
-                "D365 Support Assistant — Erro Fatal", MessageBoxButton.OK, MessageBoxImage.Error);
+                "Grimório — Erro Fatal", MessageBoxButton.OK, MessageBoxImage.Error);
         };
         System.Threading.Tasks.TaskScheduler.UnobservedTaskException += (s, args) =>
         {
