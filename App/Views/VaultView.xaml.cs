@@ -41,7 +41,7 @@ public partial class VaultView : Page
         _vm = vm;
         DataContext = _vm;
 
-        _vm.RequestUnlockDialog += OnRequestUnlock;
+        // Desbloqueio: quem abre a janela de senha é a MainWindow (vale para todas as telas).
         _vm.RequestClientDialog += OnRequestClient;
         _vm.RequestCredentialDialog += OnRequestCredential;
         _vm.RequestLinkDialog += OnRequestLink;
@@ -637,13 +637,6 @@ public partial class VaultView : Page
     }
 
     // ── Diálogos ──────────────────────────────────────────────────────────────
-
-    private void OnRequestUnlock(bool isSetup)
-    {
-        var dlg = new VaultUnlockDialog(Window.GetWindow(this)!, isSetup);
-        if (dlg.ShowDialog() == true && dlg.Password is not null)
-            _vm.PerformUnlock(dlg.Password, isSetup);
-    }
 
     private void OnRequestClient(VaultClient? existing)
     {
