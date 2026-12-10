@@ -3,12 +3,14 @@ using CommunityToolkit.Mvvm.Input;
 using D365Assistant.Core.Models.Vault;
 using D365Assistant.Core.Services;
 using System.Collections.ObjectModel;
+using System.Net.Http;
 
 namespace D365Assistant.ViewModels;
 
 public partial class VaultViewModel : ObservableObject
 {
     private readonly VaultService _vault;
+    private readonly IExternalAuthService _auth;
 
     // ── Estado geral ──────────────────────────────────────────────────────────
     [ObservableProperty] private bool _isUnlocked = false;
@@ -26,12 +28,17 @@ public partial class VaultViewModel : ObservableObject
     public ObservableCollection<VaultClient> Clients { get; } = [];
     public ObservableCollection<VaultCredential> Credentials { get; } = [];
     public ObservableCollection<VaultLink> Links { get; } = [];
+    public ObservableCollection<VaultConnection> Connections { get; } = [];
+
+    /// <summary>Resultado do último "Usar" (id da conexão, mensagem, sucesso).</summary>
+    public event Action<int, string, bool>? ConnectionTested;
 
     // ── Eventos para a View abrir diálogos ───────────────────────────────────
     public event Action<bool>? RequestUnlockDialog;
     public event Action<VaultClient?>? RequestClientDialog;
     public event Action<VaultCredential?, int>? RequestCredentialDialog;
     public event Action<VaultLink?, int>? RequestLinkDialog;
+    public event Action<VaultConnection?, int>? RequestConnectionDialog;
     public event Action<string, Action>? RequestConfirmDialog;
 
     // ── Presets ───────────────────────────────────────────────────────────────
@@ -41,9 +48,10 @@ public partial class VaultViewModel : ObservableObject
     public static readonly string[] EnvPresets = ["PRD", "HML", "DEV", "UAT", "Suporte", "Outro"];
     public static readonly string[] LabelPresets = ["Usuário de Acesso", "Usuário de Serviço", "Administrador", "API Key", "Banco de Dados", "Outro"];
 
-    public VaultViewModel(VaultService vault)
+    public VaultViewModel(VaultService vault, IExternalAuthService auth)
     {
         _vault = vault;
+        _auth = auth;
         UpdateLockState();
     }
 
@@ -60,6 +68,8 @@ public partial class VaultViewModel : ObservableObject
             Clients.Clear();
             Credentials.Clear();
             Links.Clear();
+            Connections.Clear();
+            _auth.InvalidateAll(); // tira da memória os tokens obtidos com segredos do Cofre
         }
         else
         {
@@ -113,6 +123,7 @@ public partial class VaultViewModel : ObservableObject
                 SelectedClient = null;
                 Credentials.Clear();
                 Links.Clear();
+                Connections.Clear();
                 RefreshClients();
             });
     }
@@ -138,6 +149,7 @@ public partial class VaultViewModel : ObservableObject
         SelectedClient = client;
         RefreshCredentials();
         RefreshLinks();
+        RefreshConnections();
         ActiveTab = "Credentials";
     }
 
@@ -217,6 +229,69 @@ public partial class VaultViewModel : ObservableObject
         RefreshLinks();
     }
 
+    // ── Conexões ──────────────────────────────────────────────────────────────
+
+    [RelayCommand]
+    public void AddConnection()
+    {
+        if (SelectedClient is null) return;
+        RequestConnectionDialog?.Invoke(null, SelectedClient.Id);
+    }
+
+    [RelayCommand]
+    public void EditConnection(VaultConnection? c)
+    {
+        if (c is null || SelectedClient is null) return;
+        RequestConnectionDialog?.Invoke(c, SelectedClient.Id);
+    }
+
+    [RelayCommand]
+    public void DeleteConnection(VaultConnection? c)
+    {
+        if (c is null) return;
+        RequestConfirmDialog?.Invoke($"Excluir a conexão '{c.Name}'?", () =>
+        {
+            _vault.DeleteConnection(c.Id);
+            _auth.InvalidateCache(c.Url);
+            RefreshConnections();
+        });
+    }
+
+    public void ConfirmConnectionDialog(VaultConnection c)
+    {
+        _vault.SaveConnection(c);
+        _auth.InvalidateCache(c.Url);
+        RefreshConnections();
+    }
+
+    /// <summary>
+    /// Torna a conexão a usada pelas ferramentas para a URL dela e testa com um WhoAmI.
+    /// </summary>
+    [RelayCommand]
+    public async Task UseConnection(VaultConnection? c)
+    {
+        if (c is null) return;
+        try
+        {
+            _vault.MarkConnectionUsed(c.Id);
+            _auth.InvalidateCache(c.Url);
+            var url = c.Url.Trim().TrimEnd('/');
+            var headers = await _auth.GetHeadersAsync(url);
+            using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
+            using var req = new HttpRequestMessage(HttpMethod.Get, $"{url}/api/data/v9.2/WhoAmI");
+            foreach (var (k, v) in headers) req.Headers.TryAddWithoutValidation(k, v);
+            using var resp = await http.SendAsync(req);
+            ConnectionTested?.Invoke(c.Id, resp.IsSuccessStatusCode
+                ? "Conectado. As ferramentas usam esta conexão para este ambiente."
+                : $"O ambiente respondeu {(int)resp.StatusCode} {resp.ReasonPhrase}.", resp.IsSuccessStatusCode);
+        }
+        catch (Exception ex)
+        {
+            ConnectionTested?.Invoke(c.Id, ex.Message, false);
+        }
+        RefreshConnections();
+    }
+
     // ── Refresh ───────────────────────────────────────────────────────────────
 
     public void RefreshClients()
@@ -248,6 +323,14 @@ public partial class VaultViewModel : ObservableObject
         if (SelectedClient is null || !_vault.IsUnlocked) return;
         foreach (var l in _vault.GetLinks(SelectedClient.Id))
             Links.Add(l);
+    }
+
+    public void RefreshConnections()
+    {
+        Connections.Clear();
+        if (SelectedClient is null || !_vault.IsUnlocked) return;
+        foreach (var c in _vault.GetConnections(SelectedClient.Id))
+            Connections.Add(c);
     }
 
     partial void OnSearchTextChanged(string _) => RefreshClients();

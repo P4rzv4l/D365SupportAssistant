@@ -3,21 +3,22 @@
 // =============================================================================
 // Client ID público da Microsoft para Dynamics/Power Platform
 // (mesmo usado pelo Power Platform CLI, Power Apps, etc.)
-// Autentica via Device Code Flow — sem necessidade de registrar app no tenant
-// do cliente, pois este Client ID já tem as permissões necessárias.
+// Padrão: login interativo no navegador (como o XrmToolBox), sem registrar app
+// no tenant do cliente. O Device Code costuma ser bloqueado por Acesso
+// Condicional, então só é usado quando escolhido na aba Conexões do Cofre.
+// Se o Cofre estiver desbloqueado e houver conexão salva para a URL, ela manda.
 // =============================================================================
 
+using D365Assistant.Core.Models.Vault;
 using Microsoft.Identity.Client;
 using Serilog;
+using System.Security.Cryptography.X509Certificates;
 using System.Net.Http;
 
 namespace D365Assistant.Core.Services;
 
-public sealed class ExternalAuthService : IExternalAuthService
+public sealed class ExternalAuthService(VaultService? vault = null) : IExternalAuthService
 {
-    // ── Client ID público da Microsoft para Dynamics / Power Platform ─────────
-    // O mesmo usado pelo JS (51f81489-12ee-4a9e-aaae-a2591f45987d)
-    private const string PublicClientId = "51f81489-12ee-4a9e-aaae-a2591f45987d";
 
     // ── Cache de tokens por URL de ambiente ───────────────────────────────────
     // Chave: environmentUrl normalizado (lowercase, sem trailing slash)
@@ -41,7 +42,11 @@ public sealed class ExternalAuthService : IExternalAuthService
     public void InvalidateCache(string environmentUrl)
     {
         var key = NormalizeUrl(environmentUrl);
-        lock (_cache) { _cache.Remove(key); }
+        lock (_cache)
+        {
+            foreach (var k in _cache.Keys.Where(k => k.StartsWith(key + "|", StringComparison.Ordinal)).ToList())
+                _cache.Remove(k);
+        }
         Log.Information("[ExternalAuth] Cache invalidado para {Url}", key);
     }
 
@@ -63,34 +68,48 @@ public sealed class ExternalAuthService : IExternalAuthService
         await _lock.WaitAsync(ct);
         try
         {
-            // 1. Cache hit — token ainda válido (>5 min restantes)
-            if (_cache.TryGetValue(key, out var cached)
+            // 0. Conexão salva no Cofre para esta URL (ou o padrão: OAuth interativo)
+            var conn = vault?.FindConnectionByUrl(key) ?? new VaultConnection { Url = key };
+            if (conn.AuthType == ConnectionAuth.ConnectionString)
+                conn = ConnectionAuth.FromConnectionString(conn) with { Url = key };
+            var appId = string.IsNullOrWhiteSpace(conn.AppId) ? ConnectionAuth.MicrosoftAppId : conn.AppId.Trim();
+
+            // 1. Cache hit — token ainda válido (>5 min restantes) e da mesma conexão
+            var cacheKey = $"{key}|{conn.Id}|{conn.AuthType}|{appId}";
+            if (_cache.TryGetValue(cacheKey, out var cached)
                 && cached.ExpiresOn > DateTimeOffset.UtcNow.AddMinutes(5))
             {
                 Log.Debug("[ExternalAuth] Token em cache para {Url}", key);
                 return cached;
             }
 
-            // 2. Cliente MSAL
-            //    Um único cliente MSAL com cache persistente (DPAPI): a renovação
-            //    silenciosa funciona entre ambientes e entre execuções do app.
-            var pca = await GetPublicClientAsync();
-
-            // 3. Descobre o tenant dono do ambiente. Com autoridade "common", uma conta do
+            // 2. Descobre o tenant dono do ambiente. Com autoridade "common", uma conta do
             //    tenant A conseguiria um token emitido por A para o ambiente B (que responde 401);
             //    pedindo o token no tenant certo, contas convidadas também funcionam.
-            var tenantId = await GetTenantIdAsync(key, ct);
-
-            // 4. Tenta silent com cada conta em cache
+            var tenantId = string.IsNullOrWhiteSpace(conn.TenantId) ? await GetTenantIdAsync(key, ct) : conn.TenantId.Trim();
             var scopes = BuildScopes(environmentUrl);
+
+            // 3. App (client secret / certificado): sem usuário
+            if (conn.AuthType is ConnectionAuth.ClientSecret or ConnectionAuth.Certificate)
+            {
+                var appResult = await AcquireForAppAsync(conn, appId, tenantId, scopes, ct);
+                _cache[cacheKey] = appResult;
+                return appResult;
+            }
+
+            // 4. Usuário: tenta silent com cada conta em cache (cache persistente com DPAPI)
+            var pca = await GetPublicClientAsync(appId, conn.RedirectUri);
             foreach (var account in await pca.GetAccountsAsync())
             {
+                if (!string.IsNullOrWhiteSpace(conn.Username)
+                    && !string.Equals(account.Username, conn.Username.Trim(), StringComparison.OrdinalIgnoreCase))
+                    continue;
                 try
                 {
                     var builder = pca.AcquireTokenSilent(scopes, account);
                     if (tenantId is not null) builder = builder.WithTenantId(tenantId);
                     var silent = await builder.ExecuteAsync(ct);
-                    _cache[key] = silent;
+                    _cache[cacheKey] = silent;
                     Log.Debug("[ExternalAuth] Token silent para {Url}", key);
                     return silent;
                 }
@@ -99,17 +118,65 @@ public sealed class ExternalAuthService : IExternalAuthService
                     // conta sem acesso/sem token para este ambiente — tenta a próxima
                 }
             }
-            Log.Debug("[ExternalAuth] Silent falhou, tentando Device Code para {Url}", key);
 
-            // 5. Device Code Flow
-            var result = await AcquireViaDeviceCodeAsync(pca, environmentUrl, tenantId, ct);
-            _cache[key] = result;
+            // 5. Login: Device Code só se escolhido; o padrão é o navegador (como o XrmToolBox)
+            var result = conn.AuthType == ConnectionAuth.DeviceCode
+                ? await AcquireViaDeviceCodeAsync(pca, environmentUrl, tenantId, ct)
+                : await AcquireInteractiveAsync(pca, scopes, tenantId, conn.Username, ct);
+            _cache[cacheKey] = result;
             return result;
         }
         finally
         {
             _lock.Release();
         }
+    }
+
+    private static async Task<AuthenticationResult> AcquireInteractiveAsync(
+        IPublicClientApplication pca, string[] scopes, string? tenantId, string loginHint, CancellationToken ct)
+    {
+        Log.Information("[ExternalAuth] Abrindo o navegador para login interativo");
+        var builder = pca.AcquireTokenInteractive(scopes)
+            .WithUseEmbeddedWebView(false)
+            .WithPrompt(Prompt.SelectAccount);
+        if (!string.IsNullOrWhiteSpace(loginHint)) builder = builder.WithLoginHint(loginHint.Trim());
+        if (tenantId is not null) builder = builder.WithTenantId(tenantId);
+        // shortcut: sem limite de tempo próprio; se o navegador for fechado, o login fica pendente até cancelar.
+        return await builder.ExecuteAsync(ct);
+    }
+
+    private static async Task<AuthenticationResult> AcquireForAppAsync(
+        VaultConnection conn, string appId, string? tenantId, string[] scopes, CancellationToken ct)
+    {
+        if (tenantId is null)
+            throw new InvalidOperationException("Não foi possível descobrir o tenant do ambiente. Preencha o Tenant ID na conexão.");
+        if (string.IsNullOrWhiteSpace(conn.Secret))
+            throw new InvalidOperationException(conn.AuthType == ConnectionAuth.Certificate
+                ? "Conexão sem thumbprint do certificado." : "Conexão sem client secret.");
+
+        var builder = ConfidentialClientApplicationBuilder.Create(appId)
+            .WithAuthority($"https://login.microsoftonline.com/{tenantId}");
+        builder = conn.AuthType == ConnectionAuth.Certificate
+            ? builder.WithCertificate(FindCertificate(conn.Secret))
+            : builder.WithClientSecret(conn.Secret.Trim());
+
+        var result = await builder.Build().AcquireTokenForClient(scopes).ExecuteAsync(ct);
+        Log.Information("[ExternalAuth] Token de aplicação ({Type}) obtido para {Url}", conn.AuthType, conn.Url);
+        return result;
+    }
+
+    /// <summary>Procura o certificado pelo thumbprint em Usuário\Pessoal e depois em Máquina\Pessoal.</summary>
+    private static X509Certificate2 FindCertificate(string thumbprint)
+    {
+        var tp = thumbprint.Replace(" ", "").Trim().ToUpperInvariant();
+        foreach (var location in new[] { StoreLocation.CurrentUser, StoreLocation.LocalMachine })
+        {
+            using var store = new X509Store(StoreName.My, location);
+            store.Open(OpenFlags.ReadOnly);
+            var found = store.Certificates.Find(X509FindType.FindByThumbprint, tp, validOnly: false);
+            if (found.Count > 0) return found[0];
+        }
+        throw new InvalidOperationException($"Certificado {tp} não encontrado no repositório Pessoal do Windows.");
     }
 
     private async Task<AuthenticationResult> AcquireViaDeviceCodeAsync(
@@ -193,22 +260,27 @@ public sealed class ExternalAuthService : IExternalAuthService
         return m.Success ? m.Groups[1].Value : null;
     }
 
-    private IPublicClientApplication? _pca;
+    // Um cliente MSAL por App ID + redirect; todos no mesmo cache em disco (DPAPI).
+    private readonly Dictionary<string, IPublicClientApplication> _pcas = new();
 
-    private async Task<IPublicClientApplication> GetPublicClientAsync()
+    private async Task<IPublicClientApplication> GetPublicClientAsync(string appId, string redirectUri)
     {
-        if (_pca is not null) return _pca;
+        // O navegador do sistema só aceita loopback (o app:// do XrmToolBox é do navegador embutido)
+        var redirect = redirectUri.StartsWith("http://localhost", StringComparison.OrdinalIgnoreCase)
+            ? redirectUri : ConnectionAuth.DefaultRedirectUri;
+        var pcaKey = $"{appId}|{redirect}".ToLowerInvariant();
+        if (_pcas.TryGetValue(pcaKey, out var existing)) return existing;
 
         // "common" aceita qualquer tenant (pessoal ou corporativo)
         var pca = PublicClientApplicationBuilder
-            .Create(PublicClientId)
+            .Create(appId)
             .WithAuthority("https://login.microsoftonline.com/common")
-            .WithDefaultRedirectUri()
+            .WithRedirectUri(redirect)
             .Build();
 
         await D365Assistant.Core.Services.Settings.MsalTokenCache.RegisterAsync(
             pca.UserTokenCache, D365Assistant.Core.Services.Settings.AppPaths.ExternalTokenCacheFile);
-        return _pca = pca;
+        return _pcas[pcaKey] = pca;
     }
 
     /// <summary>

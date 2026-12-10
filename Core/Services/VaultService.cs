@@ -233,6 +233,85 @@ public class VaultService : IDisposable
             new { cid = clientId });
     }
 
+    // ── Conexões (aba Conexões do cliente) ────────────────────────────────────
+
+    public int SaveConnection(VaultConnection c)
+    {
+        RequireUnlock();
+        using var conn = OpenConn();
+        var p = new
+        {
+            id = c.Id, cid = c.ClientId, n = c.Name, en = c.EnvName, u = c.Url.Trim(), at = c.AuthType,
+            ap = c.AppId, ru = c.RedirectUri, ti = c.TenantId, un = Enc(c.Username), s = Enc(c.Secret),
+            no = c.Notes, ua = UtcNow(),
+        };
+        if (c.Id > 0)
+        {
+            conn.Execute("""
+                UPDATE vault_connections SET name=@n,env_name=@en,url=@u,auth_type=@at,app_id=@ap,redirect_uri=@ru,
+                       tenant_id=@ti,username=@un,secret=@s,notes=@no,updated_at=@ua WHERE id=@id
+                """, p);
+            return c.Id;
+        }
+        return conn.ExecuteScalar<int>("""
+            INSERT INTO vault_connections (client_id,name,env_name,url,auth_type,app_id,redirect_uri,tenant_id,username,secret,notes,created_at,updated_at)
+            VALUES (@cid,@n,@en,@u,@at,@ap,@ru,@ti,@un,@s,@no,@ua,@ua); SELECT last_insert_rowid();
+            """, p);
+    }
+
+    public void DeleteConnection(int id)
+    {
+        using var conn = OpenConn();
+        conn.Execute("DELETE FROM vault_connections WHERE id=@id", new { id });
+    }
+
+    /// <summary>Marca a conexão como a usada para a URL dela (vence as outras da mesma URL).</summary>
+    public void MarkConnectionUsed(int id)
+    {
+        using var conn = OpenConn();
+        conn.Execute("UPDATE vault_connections SET last_used_at=@t WHERE id=@id", new { t = UtcNow(), id });
+    }
+
+    public List<VaultConnection> GetConnections(int clientId)
+    {
+        RequireUnlock();
+        using var conn = OpenConn();
+        return conn.Query(ConnSelect + " WHERE client_id=@cid ORDER BY env_name, name COLLATE NOCASE", MapConnection, new { cid = clientId });
+    }
+
+    /// <summary>
+    /// Conexão salva para a URL (a última usada, se houver várias). Null com o Cofre bloqueado:
+    /// nesse caso as ferramentas usam o login interativo padrão.
+    /// </summary>
+    public VaultConnection? FindConnectionByUrl(string url)
+    {
+        if (!IsUnlocked) return null;
+        var key = url.Trim().TrimEnd('/');
+        using var conn = OpenConn();
+        return conn.Query(ConnSelect + " WHERE rtrim(lower(url),'/')=lower(@u) ORDER BY last_used_at DESC, id LIMIT 1",
+                          MapConnection, new { u = key }).FirstOrDefault();
+    }
+
+    private const string ConnSelect =
+        "SELECT id,client_id,name,env_name,url,auth_type,app_id,redirect_uri,tenant_id,username,secret,notes,last_used_at FROM vault_connections";
+
+    private VaultConnection MapConnection(Dictionary<string, object> r) => new()
+    {
+        Id = (int)(long)r["id"],
+        ClientId = (int)(long)r["client_id"],
+        Name = (string)r["name"],
+        EnvName = (string)r["env_name"],
+        Url = (string)r["url"],
+        AuthType = (string)r["auth_type"],
+        AppId = (string)r["app_id"],
+        RedirectUri = (string)r["redirect_uri"],
+        TenantId = (string)r["tenant_id"],
+        Username = Dec((string)r["username"]),
+        Secret = Dec((string)r["secret"]),
+        Notes = (string)r["notes"],
+        LastUsedAt = (string)r["last_used_at"],
+    };
+
     // ── Criptografia AES-256-GCM ──────────────────────────────────────────────
 
     private string Enc(string plaintext)
@@ -339,6 +418,24 @@ public class VaultService : IDisposable
                 notes      TEXT DEFAULT '',
                 created_at TEXT NOT NULL DEFAULT (datetime('now'))
             );
+            CREATE TABLE IF NOT EXISTS vault_connections (
+                id           INTEGER PRIMARY KEY AUTOINCREMENT,
+                client_id    INTEGER NOT NULL REFERENCES vault_clients(id) ON DELETE CASCADE,
+                name         TEXT NOT NULL DEFAULT '',
+                env_name     TEXT NOT NULL DEFAULT 'DEV',
+                url          TEXT NOT NULL DEFAULT '',
+                auth_type    TEXT NOT NULL DEFAULT 'OAuth',
+                app_id       TEXT NOT NULL DEFAULT '',
+                redirect_uri TEXT NOT NULL DEFAULT '',
+                tenant_id    TEXT NOT NULL DEFAULT '',
+                username     TEXT NOT NULL DEFAULT '',
+                secret       TEXT NOT NULL DEFAULT '',
+                notes        TEXT NOT NULL DEFAULT '',
+                last_used_at TEXT NOT NULL DEFAULT '',
+                created_at   TEXT NOT NULL DEFAULT (datetime('now')),
+                updated_at   TEXT NOT NULL DEFAULT (datetime('now'))
+            );
+            CREATE INDEX IF NOT EXISTS idx_vcn_client ON vault_connections(client_id);
             CREATE INDEX IF NOT EXISTS idx_vc_client ON vault_credentials(client_id);
             CREATE INDEX IF NOT EXISTS idx_vl_client ON vault_links(client_id);
             PRAGMA journal_mode=WAL;
@@ -348,6 +445,7 @@ public class VaultService : IDisposable
         conn.Execute("""
             DELETE FROM vault_credentials WHERE client_id NOT IN (SELECT id FROM vault_clients);
             DELETE FROM vault_links       WHERE client_id NOT IN (SELECT id FROM vault_clients);
+            DELETE FROM vault_connections WHERE client_id NOT IN (SELECT id FROM vault_clients);
             """);
     }
 

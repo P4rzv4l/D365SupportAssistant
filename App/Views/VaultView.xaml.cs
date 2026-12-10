@@ -21,6 +21,7 @@ public partial class VaultView : Page
 {
     private readonly VaultViewModel _vm;
     private string _activeTab = "Credentials";
+    private readonly Dictionary<int, (string Msg, bool Ok)> _testResults = new();
 
     // ── Paleta de cores ───────────────────────────────────────────────────────
     private static readonly SolidColorBrush BrushSurface = B("#2C2C2A");
@@ -45,6 +46,8 @@ public partial class VaultView : Page
         _vm.RequestCredentialDialog += OnRequestCredential;
         _vm.RequestLinkDialog += OnRequestLink;
         _vm.RequestConfirmDialog += OnRequestConfirm;
+        _vm.RequestConnectionDialog += OnRequestConnection;
+        _vm.ConnectionTested += (id, msg, ok) => { _testResults[id] = (msg, ok); RefreshConnectionList(); };
 
         _vm.PropertyChanged += (_, e) =>
         {
@@ -66,6 +69,7 @@ public partial class VaultView : Page
         _vm.Clients.CollectionChanged += (_, _) => RefreshClientList();
         _vm.Credentials.CollectionChanged += (_, _) => RefreshCredentialList();
         _vm.Links.CollectionChanged += (_, _) => RefreshLinkList();
+        _vm.Connections.CollectionChanged += (_, _) => RefreshConnectionList();
 
         UpdateLockUI();
         RefreshClientList();
@@ -145,6 +149,7 @@ public partial class VaultView : Page
         SwitchTab(_activeTab);
         RefreshCredentialList();
         RefreshLinkList();
+        RefreshConnectionList();
     }
 
     // ── Lista de clientes ─────────────────────────────────────────────────────
@@ -400,6 +405,103 @@ public partial class VaultView : Page
         return card;
     }
 
+    // ── Lista de conexões ─────────────────────────────────────────────────────
+
+    private void RefreshConnectionList()
+    {
+        ConnectionListPanel.Children.Clear();
+
+        if (_vm.Connections.Count == 0)
+        {
+            ConnectionListPanel.Children.Add(EmptyHint("Nenhuma conexão. Clique em + Nova conexão para criar uma em DEV ou PRD."));
+            return;
+        }
+
+        foreach (var c in _vm.Connections)
+            ConnectionListPanel.Children.Add(BuildConnectionCard(c));
+    }
+
+    private UIElement BuildConnectionCard(VaultConnection c)
+    {
+        var envColor = c.EnvName == "PRD" ? BrushGreen : BrushBlue;
+        var card = new Border { Style = (Style)FindResource("ItemCard") };
+        var stack = new StackPanel();
+        card.Child = stack;
+
+        var hdr = new Grid();
+        hdr.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        hdr.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+        var left = new StackPanel { Orientation = Orientation.Horizontal };
+        left.Children.Add(MakeBadge(c.EnvName, envColor));
+        left.Children.Add(new TextBlock
+        {
+            Text = c.Name,
+            FontSize = 13,
+            FontWeight = FontWeights.SemiBold,
+            Foreground = BrushTextPri,
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(6, 0, 10, 0),
+        });
+        left.Children.Add(MakeBadge(ConnectionAuth.Label(c.AuthType), BrushPurple));
+        hdr.Children.Add(left);
+
+        var acts = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+        var useBtn = new Button
+        {
+            Content = "Usar",
+            Style = (Style)FindResource("PrimaryBtn"),
+            Padding = new Thickness(14, 5, 14, 5),
+            Margin = new Thickness(0, 0, 6, 0),
+            ToolTip = "Conecta agora e passa a usar esta conexão para esta URL",
+            Command = _vm.UseConnectionCommand,
+            CommandParameter = c,
+        };
+        acts.Children.Add(useBtn);
+        acts.Children.Add(IconBtn("✏", BrushTextSec, () => _vm.EditConnectionCommand.Execute(c)));
+        acts.Children.Add(IconBtn("🗑", BrushRed, () => _vm.DeleteConnectionCommand.Execute(c)));
+        Grid.SetColumn(acts, 1);
+        hdr.Children.Add(acts);
+
+        stack.Children.Add(hdr);
+        stack.Children.Add(new Border { Height = 10 });
+
+        stack.Children.Add(CopyField("URL", c.Url, isLink: true));
+        if (c.AuthType != ConnectionAuth.ConnectionString && !string.IsNullOrEmpty(c.AppId))
+            stack.Children.Add(CopyField("App ID", c.AppId));
+        if (!string.IsNullOrEmpty(c.Username))
+            stack.Children.Add(CopyField("Usuário", c.Username));
+        if (!string.IsNullOrEmpty(c.Secret))
+            stack.Children.Add(CopyField(c.AuthType switch
+            {
+                ConnectionAuth.ClientSecret => "Secret",
+                ConnectionAuth.Certificate => "Thumbprint",
+                _ => "Conn. string",
+            }, c.Secret, secret: true));
+        if (!string.IsNullOrEmpty(c.LastUsedAt) && DateTime.TryParse(c.LastUsedAt, out var used))
+            stack.Children.Add(CopyField("Último uso", used.ToLocalTime().ToString("dd/MM/yyyy HH:mm")));
+        if (!string.IsNullOrEmpty(c.Notes))
+            stack.Children.Add(new TextBlock
+            {
+                Text = c.Notes,
+                FontSize = 11,
+                Foreground = BrushTextMuted,
+                Margin = new Thickness(0, 8, 0, 0),
+                TextWrapping = TextWrapping.Wrap,
+            });
+        if (_testResults.TryGetValue(c.Id, out var test))
+            stack.Children.Add(new TextBlock
+            {
+                Text = (test.Ok ? "✓ " : "⚠ ") + test.Msg,
+                FontSize = 11.5,
+                Foreground = test.Ok ? BrushGreen : BrushRed,
+                Margin = new Thickness(0, 8, 0, 0),
+                TextWrapping = TextWrapping.Wrap,
+            });
+
+        return card;
+    }
+
     // ── Campo copiável ────────────────────────────────────────────────────────
 
     private UIElement CopyField(string label, string value,
@@ -490,10 +592,12 @@ public partial class VaultView : Page
         TabCredentials.Visibility = tab == "Credentials" ? Visibility.Visible : Visibility.Collapsed;
         TabLinks.Visibility = tab == "Links" ? Visibility.Visible : Visibility.Collapsed;
         TabNotes.Visibility = tab == "Notes" ? Visibility.Visible : Visibility.Collapsed;
+        TabConnections.Visibility = tab == "Connections" ? Visibility.Visible : Visibility.Collapsed;
 
         TabBtnCreds.Style = tab == "Credentials" ? (Style)FindResource("TabBtnActive") : (Style)FindResource("TabBtn");
         TabBtnLinks.Style = tab == "Links" ? (Style)FindResource("TabBtnActive") : (Style)FindResource("TabBtn");
         TabBtnNotes.Style = tab == "Notes" ? (Style)FindResource("TabBtnActive") : (Style)FindResource("TabBtn");
+        TabBtnConns.Style = tab == "Connections" ? (Style)FindResource("TabBtnActive") : (Style)FindResource("TabBtn");
     }
 
     // ── Eventos de UI ─────────────────────────────────────────────────────────
@@ -504,6 +608,7 @@ public partial class VaultView : Page
     private void BtnDeleteClient_Click(object sender, RoutedEventArgs e) => _vm.DeleteClientCommand.Execute(null);
     private void BtnAddCredential_Click(object sender, RoutedEventArgs e) => _vm.AddCredentialCommand.Execute(null);
     private void BtnAddLink_Click(object sender, RoutedEventArgs e) => _vm.AddLinkCommand.Execute(null);
+    private void BtnAddConnection_Click(object sender, RoutedEventArgs e) => _vm.AddConnectionCommand.Execute(null);
 
     private void BtnSaveNotes_Click(object sender, RoutedEventArgs e)
     {
@@ -555,6 +660,13 @@ public partial class VaultView : Page
             _vm.ConfirmLinkDialog(
                 dlg.Result.EnvName, dlg.Result.Url, dlg.Result.Username,
                 dlg.Result.Password, dlg.Result.Notes, clientId, existing?.Id);
+    }
+
+    private void OnRequestConnection(VaultConnection? existing, int clientId)
+    {
+        var dlg = new VaultConnectionDialog(Window.GetWindow(this)!, existing, clientId);
+        if (dlg.ShowDialog() == true && dlg.Result is not null)
+            _vm.ConfirmConnectionDialog(dlg.Result);
     }
 
     private void OnRequestConfirm(string message, Action onConfirm)

@@ -641,3 +641,145 @@ public class VaultLinkDialog : Window
         Content = stack;
     }
 }
+// =============================================================================
+//  Conexão (aba Conexões do cliente) — como o gerenciador do XrmToolBox
+// =============================================================================
+
+public class VaultConnectionDialog : Window
+{
+    public VaultConnection? Result { get; private set; }
+
+    public VaultConnectionDialog(Window owner, VaultConnection? existing, int clientId)
+    {
+        Owner = owner;
+        Style = (Style)DH.Res["DlgWindow"];
+        WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        Title = existing is null ? "Nova conexão" : "Editar conexão";
+        Width = 540;
+        SizeToContent = SizeToContent.Height;
+
+        var c = existing ?? new VaultConnection { ClientId = clientId };
+        var stack = new StackPanel { Margin = new Thickness(32, 28, 32, 28) };
+        stack.Children.Add(DH.Title(existing is null ? "🔌  Nova conexão" : "✏  Editar conexão"));
+        stack.Children.Add(DH.Sep());
+
+        var nameBox = DH.Field(c.Name);
+        var envBox = DH.Combo(["DEV", "PRD"], c.EnvName);
+        envBox.IsEditable = false;
+        envBox.SelectedItem = c.EnvName == "PRD" ? "PRD" : "DEV";
+        stack.Children.Add(DH.TwoCol("Nome *", nameBox, "Ambiente", envBox, double.NaN, 110));
+
+        stack.Children.Add(DH.FieldLabel("URL do ambiente *"));
+        var urlBox = DH.Field(string.IsNullOrEmpty(c.Url) ? "https://" : c.Url);
+        stack.Children.Add(urlBox);
+
+        stack.Children.Add(DH.FieldLabel("Tipo de autenticação"));
+        var typeBox = DH.Combo(ConnectionAuth.All.Select(ConnectionAuth.Label), ConnectionAuth.Label(c.AuthType));
+        typeBox.IsEditable = false;
+        typeBox.SelectedIndex = Math.Max(0, Array.IndexOf(ConnectionAuth.All, c.AuthType));
+        typeBox.Margin = new Thickness(0, 0, 0, 12);
+        stack.Children.Add(typeBox);
+
+        var hint = DH.Warning("");
+        hint.TextWrapping = TextWrapping.Wrap;
+        hint.Margin = new Thickness(0, 0, 0, 12);
+        stack.Children.Add(hint);
+
+        var appIdBox = DH.Field(c.AppId);
+        var tenantBox = DH.Field(c.TenantId);
+        var appRow = DH.TwoCol("App ID (Client ID)", appIdBox, "Tenant ID (opcional)", tenantBox);
+        stack.Children.Add(appRow);
+
+        var redirectBox = DH.Field(c.RedirectUri);
+        var userBox = DH.Field(c.Username);
+        var userRow = DH.TwoCol("Redirect URI", redirectBox, "Usuário (opcional)", userBox);
+        stack.Children.Add(userRow);
+
+        var secretLabel = DH.FieldLabel("");
+        var secretBox = DH.PwdBox();
+        secretBox.Password = c.Secret;
+        secretBox.Margin = new Thickness(0, 0, 0, 12);
+        var secretPanel = new StackPanel { Children = { secretLabel, secretBox } };
+        stack.Children.Add(secretPanel);
+
+        stack.Children.Add(DH.FieldLabel("Notas"));
+        var notesBox = DH.Field(c.Notes);
+        stack.Children.Add(notesBox);
+
+        string Type() => ConnectionAuth.All[Math.Max(0, typeBox.SelectedIndex)];
+        void Show(UIElement e, bool v) => e.Visibility = v ? Visibility.Visible : Visibility.Collapsed;
+
+        void Apply()
+        {
+            var t = Type();
+            Show(appRow, t != ConnectionAuth.ConnectionString);
+            Show(userRow, t is ConnectionAuth.OAuth or ConnectionAuth.DeviceCode);
+            Show(redirectBox.Parent as UIElement ?? redirectBox, t == ConnectionAuth.OAuth);
+            Show(secretPanel, t is ConnectionAuth.ClientSecret or ConnectionAuth.Certificate or ConnectionAuth.ConnectionString);
+            secretLabel.Text = t switch
+            {
+                ConnectionAuth.ClientSecret => "Client secret *",
+                ConnectionAuth.Certificate => "Thumbprint do certificado * (repositório Pessoal do Windows)",
+                _ => "Connection string *",
+            };
+            hint.Text = t switch
+            {
+                ConnectionAuth.OAuth => "Abre o navegador para você entrar, como no XrmToolBox. Com o App ID da Microsoft não precisa registrar app no tenant.",
+                ConnectionAuth.DeviceCode => "Mostra um código para digitar em microsoft.com/devicelogin. Muitas empresas bloqueiam esse fluxo.",
+                ConnectionAuth.ClientSecret => "App registration com Application User no ambiente. Informe o App ID do app, não o da Microsoft.",
+                ConnectionAuth.Certificate => "App registration com certificado instalado neste computador.",
+                _ => "Formato do XrmToolBox / ServiceClient. Ex.: AuthType=ClientSecret;Url=https://org.crm.dynamics.com;ClientId=...;ClientSecret=...",
+            };
+        }
+        typeBox.SelectionChanged += (_, _) =>
+        {
+            // App ID da Microsoft não serve para client secret / certificado
+            if (Type() is ConnectionAuth.ClientSecret or ConnectionAuth.Certificate && appIdBox.Text == ConnectionAuth.MicrosoftAppId)
+                appIdBox.Text = "";
+            if (Type() is ConnectionAuth.OAuth or ConnectionAuth.DeviceCode && string.IsNullOrWhiteSpace(appIdBox.Text))
+                appIdBox.Text = ConnectionAuth.MicrosoftAppId;
+            Apply();
+        };
+        Apply();
+
+        var okBtn = DH.Btn("Salvar");
+        var cancelBtn = DH.Btn("Cancelar", cancel: true);
+        okBtn.Click += (_, _) =>
+        {
+            var t = Type();
+            var r = c with
+            {
+                Name = nameBox.Text.Trim(),
+                EnvName = envBox.SelectedItem as string ?? "DEV",
+                Url = urlBox.Text.Trim().TrimEnd('/'),
+                AuthType = t,
+                AppId = appIdBox.Text.Trim(),
+                TenantId = tenantBox.Text.Trim(),
+                RedirectUri = string.IsNullOrWhiteSpace(redirectBox.Text) ? ConnectionAuth.DefaultRedirectUri : redirectBox.Text.Trim(),
+                Username = userBox.Text.Trim(),
+                Secret = t is ConnectionAuth.OAuth or ConnectionAuth.DeviceCode ? "" : secretBox.Password.Trim(),
+                Notes = notesBox.Text,
+            };
+            if (t == ConnectionAuth.ConnectionString && (r.Url.Length == 0 || r.Url == "https:"))
+            {
+                try { r = r with { Url = ConnectionAuth.FromConnectionString(r).Url.TrimEnd('/') }; }
+                catch (ArgumentException) { MessageBox.Show("Connection string inválida.", "Conexão"); return; }
+            }
+
+            string? erro = null;
+            if (r.Name.Length == 0) erro = "Dê um nome à conexão.";
+            else if (!Uri.TryCreate(r.Url, UriKind.Absolute, out var u) || u.Scheme != Uri.UriSchemeHttps) erro = "Informe a URL https:// do ambiente.";
+            else if (t != ConnectionAuth.OAuth && t != ConnectionAuth.DeviceCode && r.Secret.Length == 0) erro = secretLabel.Text.TrimEnd(' ', '*') + " é obrigatório.";
+            else if (t is ConnectionAuth.ClientSecret or ConnectionAuth.Certificate && r.AppId.Length == 0) erro = "Informe o App ID do app registration.";
+            if (erro is not null) { MessageBox.Show(erro, "Conexão"); return; }
+
+            if (r.AppId.Length == 0) r = r with { AppId = ConnectionAuth.MicrosoftAppId };
+            Result = r;
+            DialogResult = true;
+        };
+        cancelBtn.Click += (_, _) => DialogResult = false;
+
+        stack.Children.Add(DH.BtnRow(cancelBtn, okBtn));
+        Content = stack;
+    }
+}
