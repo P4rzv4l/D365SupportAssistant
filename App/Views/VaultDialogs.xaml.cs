@@ -16,7 +16,7 @@ using System.Windows.Media;
 namespace D365Assistant.Views;
 
 // ── Helpers compartilhados ────────────────────────────────────────────────────
-file static class DH
+internal static class DH
 {
     // ResourceDictionary definido inline — sem dependência de URI/arquivo externo
     private static ResourceDictionary? _res;
@@ -24,13 +24,16 @@ file static class DH
 
     private static ResourceDictionary BuildRes()
     {
-        var bg = B("#262624");
-        var bgDeep = B("#262624");
-        var border = B("#2C2C2A");
+        // Mesma paleta das telas (AppTheme): fundo grafite, texto creme, azul suave.
+        var bg = B("#2C2C2A");      // superfície do diálogo
+        var input = B("#262624");   // campos um tom abaixo, como os ComboBox globais
+        var border = B("#3B3B38");
         var textPri = B("#ECEBE6");
-        var textSec = B("#4A4A46");
-        var blue = B("#7AA2F7");
-        var amber = B("#D4830A");
+        var textSec = B("#A6A49C");
+        var amber = B("#D29922");
+
+        // Estilos implícitos do App.xaml (cantos arredondados, ComboBox escuro)
+        Style? Global(Type t) => Application.Current?.TryFindResource(t) as Style;
 
         Style Window() => new Style(typeof(Window))
         {
@@ -39,6 +42,8 @@ file static class DH
                 new Setter(System.Windows.Window.BackgroundProperty, bg),
                 new Setter(System.Windows.Window.FontFamilyProperty, new FontFamily("Segoe UI")),
                 new Setter(System.Windows.Window.ResizeModeProperty, ResizeMode.NoResize),
+                // Altura pelo conteúdo: nada de botões cortados
+                new Setter(System.Windows.Window.SizeToContentProperty, SizeToContent.Height),
             }
         };
 
@@ -46,10 +51,10 @@ file static class DH
         {
             Setters =
             {
-                new Setter(TextBlock.FontSizeProperty,   15.0),
+                new Setter(TextBlock.FontSizeProperty,   16.0),
                 new Setter(TextBlock.FontWeightProperty, FontWeights.SemiBold),
                 new Setter(TextBlock.ForegroundProperty, textPri),
-                new Setter(TextBlock.MarginProperty,     new Thickness(0, 0, 0, 18)),
+                new Setter(TextBlock.MarginProperty,     new Thickness(0, 0, 0, 14)),
             }
         };
 
@@ -57,65 +62,63 @@ file static class DH
         {
             Setters =
             {
-                new Setter(TextBlock.FontSizeProperty,   11.0),
+                new Setter(TextBlock.FontSizeProperty,   12.0),
                 new Setter(TextBlock.ForegroundProperty, textSec),
-                new Setter(TextBlock.MarginProperty,     new Thickness(0, 0, 0, 3)),
+                new Setter(TextBlock.MarginProperty,     new Thickness(2, 0, 0, 5)),
             }
         };
 
-        Style DlgField() => new Style(typeof(TextBox))
+        Style DlgField() => new Style(typeof(TextBox), Global(typeof(TextBox)))
         {
             Setters =
             {
-                new Setter(TextBox.BackgroundProperty,      bgDeep),
-                new Setter(TextBox.ForegroundProperty,      Brushes.White),
+                new Setter(TextBox.BackgroundProperty,      input),
+                new Setter(TextBox.ForegroundProperty,      textPri),
                 new Setter(TextBox.BorderBrushProperty,     border),
                 new Setter(TextBox.BorderThicknessProperty, new Thickness(1)),
-                new Setter(TextBox.FontSizeProperty,        12.0),
-                new Setter(TextBox.PaddingProperty,         new Thickness(10, 7, 10, 7)),
-                new Setter(TextBox.MarginProperty,          new Thickness(0, 0, 0, 12)),
-                new Setter(TextBox.CaretBrushProperty,      blue),
+                new Setter(TextBox.FontSizeProperty,        13.0),
+                new Setter(TextBox.PaddingProperty,         new Thickness(12, 8, 12, 8)),
+                new Setter(TextBox.MarginProperty,          new Thickness(0, 0, 0, 14)),
+                new Setter(TextBox.CaretBrushProperty,      textPri),
             }
         };
 
-        Style DlgPassword() => new Style(typeof(PasswordBox))
+        Style DlgPassword() => new Style(typeof(PasswordBox), Global(typeof(PasswordBox)))
         {
             Setters =
             {
-                new Setter(PasswordBox.BackgroundProperty,      bgDeep),
-                new Setter(PasswordBox.ForegroundProperty,      Brushes.White),
+                new Setter(PasswordBox.BackgroundProperty,      input),
+                new Setter(PasswordBox.ForegroundProperty,      textPri),
                 new Setter(PasswordBox.BorderBrushProperty,     border),
                 new Setter(PasswordBox.BorderThicknessProperty, new Thickness(1)),
-                new Setter(PasswordBox.FontSizeProperty,        12.0),
-                new Setter(PasswordBox.PaddingProperty,         new Thickness(10, 7, 10, 7)),
-                new Setter(PasswordBox.MarginProperty,          new Thickness(0, 0, 0, 12)),
+                new Setter(PasswordBox.FontSizeProperty,        13.0),
+                new Setter(PasswordBox.PaddingProperty,         new Thickness(12, 8, 12, 8)),
+                new Setter(PasswordBox.MarginProperty,          new Thickness(0, 0, 0, 14)),
+                new Setter(PasswordBox.CaretBrushProperty,      textPri),
             }
         };
 
-        Style DlgCombo() => new Style(typeof(ComboBox))
+        Style DlgCombo() => new Style(typeof(ComboBox), Global(typeof(ComboBox)))
         {
             Setters =
             {
-                new Setter(ComboBox.BackgroundProperty,      bgDeep),
-                new Setter(ComboBox.ForegroundProperty,      Brushes.White),
-                new Setter(ComboBox.BorderBrushProperty,     border),
-                new Setter(ComboBox.BorderThicknessProperty, new Thickness(1)),
-                new Setter(ComboBox.FontSizeProperty,        12.0),
-                new Setter(ComboBox.PaddingProperty,         new Thickness(8, 6, 8, 6)),
-                new Setter(ComboBox.MarginProperty,          new Thickness(0, 0, 0, 12)),
+                new Setter(ComboBox.FontSizeProperty,  13.0),
+                new Setter(ComboBox.PaddingProperty,   new Thickness(12, 8, 12, 8)),
+                new Setter(ComboBox.MarginProperty,    new Thickness(0, 0, 0, 14)),
             }
         };
 
-        Style DlgBtn() => new Style(typeof(Button))
+        // Botões em pílula: azul para a ação, grafite para cancelar (o global já é arredondado)
+        Style DlgBtn() => new Style(typeof(Button), Global(typeof(Button)))
         {
             Setters =
             {
-                new Setter(Button.BackgroundProperty,      B("#363B47")),
-                new Setter(Button.ForegroundProperty,      B("#58A6FF")),
-                new Setter(Button.BorderThicknessProperty, new Thickness(0)),
-                new Setter(Button.FontSizeProperty,        12.0),
-                new Setter(Button.FontFamilyProperty,      new FontFamily("Segoe UI Semibold")),
-                new Setter(Button.PaddingProperty,         new Thickness(20, 9, 20, 9)),
+                new Setter(Button.BackgroundProperty,      B("#4F7FE5")),
+                new Setter(Button.ForegroundProperty,      Brushes.White),
+                new Setter(Button.FontSizeProperty,        13.0),
+                new Setter(Button.FontWeightProperty,      FontWeights.SemiBold),
+                new Setter(Button.PaddingProperty,         new Thickness(18, 8, 18, 8)),
+                new Setter(Button.MinWidthProperty,        96.0),
                 new Setter(Button.CursorProperty,          Cursors.Hand),
             }
         };
@@ -124,8 +127,9 @@ file static class DH
         {
             Setters =
             {
-                new Setter(Button.BackgroundProperty, B("#2C2C2A")),
-                new Setter(Button.ForegroundProperty, B("#4A4A46")),
+                new Setter(Button.BackgroundProperty, B("#383835")),
+                new Setter(Button.ForegroundProperty, textPri),
+                new Setter(Button.FontWeightProperty, FontWeights.Normal),
             }
         };
 
@@ -135,7 +139,7 @@ file static class DH
             {
                 new Setter(Border.HeightProperty,     1.0),
                 new Setter(Border.BackgroundProperty, border),
-                new Setter(Border.MarginProperty,     new Thickness(0, 4, 0, 16)),
+                new Setter(Border.MarginProperty,     new Thickness(0, 0, 0, 18)),
             }
         };
 
@@ -143,9 +147,9 @@ file static class DH
         {
             Setters =
             {
-                new Setter(TextBlock.FontSizeProperty,    10.0),
+                new Setter(TextBlock.FontSizeProperty,    12.0),
                 new Setter(TextBlock.ForegroundProperty,  amber),
-                new Setter(TextBlock.MarginProperty,      new Thickness(0, 4, 0, 12)),
+                new Setter(TextBlock.MarginProperty,      new Thickness(0, 0, 0, 14)),
                 new Setter(TextBlock.TextWrappingProperty, TextWrapping.Wrap),
             }
         };
@@ -244,7 +248,7 @@ file static class DH
         {
             Text = "",
             FontSize = 10,
-            Foreground = B("#22C55E"),
+            Foreground = B("#3FB950"),
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(6, 0, 0, 0),
         };
@@ -253,7 +257,7 @@ file static class DH
         {
             Content = "📋",
             Background = Brushes.Transparent,
-            Foreground = B("#4A4A46"),
+            Foreground = B("#A6A49C"),
             BorderThickness = new Thickness(0),
             FontSize = 13,
             Padding = new Thickness(4, 0, 4, 0),
@@ -340,12 +344,11 @@ public class VaultUnlockDialog : Window
         Owner = owner;
         Style = (Style)DH.Res["DlgWindow"];
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        Title = isSetup ? "Configurar Vault" : "Desbloquear Vault";
+        Title = isSetup ? "Configurar Cofre" : "Desbloquear Cofre";
         Width = 420;
-        Height = isSetup ? 290 : 215;
 
         var stack = new StackPanel { Margin = new Thickness(32, 28, 32, 28) };
-        stack.Children.Add(DH.Title(isSetup ? "🔐  Criar senha mestre" : "🔒  Desbloquear Vault"));
+        stack.Children.Add(DH.Title(isSetup ? "🔐  Criar senha mestre" : "🔒  Desbloquear Cofre"));
         stack.Children.Add(DH.Sep());
 
         stack.Children.Add(DH.FieldLabel("Senha mestre"));
@@ -367,14 +370,14 @@ public class VaultUnlockDialog : Window
         {
             if (isSetup && _pwdBox.Password != _pwd2Box!.Password)
             {
-                MessageBox.Show("As senhas não coincidem.", "Vault",
+                MessageBox.Show("As senhas não coincidem.", "Cofre",
                     MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
             // Mínimo só na criação: senhas antigas mais curtas continuam desbloqueando.
             if (isSetup && _pwdBox.Password.Length < 8)
             {
-                MessageBox.Show("Mínimo de 8 caracteres.", "Vault",
+                MessageBox.Show("Mínimo de 8 caracteres.", "Cofre",
                     MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
@@ -413,7 +416,6 @@ public class VaultClientDialog : Window
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         Title = existing is null ? "Novo Cliente" : "Editar Cliente";
         Width = 480;
-        Height = 340;
 
         _selectedColor = existing?.Color ?? "#7AA2F7";
 
@@ -442,7 +444,7 @@ public class VaultClientDialog : Window
         {
             Text = "Cor do cliente:",
             FontSize = 11,
-            Foreground = DH.B("#4A4A46"),
+            Foreground = DH.B("#A6A49C"),
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(0, 0, 10, 0),
         });
@@ -521,7 +523,6 @@ public class VaultCredentialDialog : Window
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         Title = existing is null ? "Nova Credencial" : "Editar Credencial";
         Width = 500;
-        Height = 420;
 
         var stack = new StackPanel { Margin = new Thickness(32, 28, 32, 28) };
         stack.Children.Add(DH.Title(existing is null ? "🔑  Nova credencial" : "✏  Editar credencial"));
@@ -591,7 +592,6 @@ public class VaultLinkDialog : Window
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         Title = existing is null ? "Novo Ambiente" : "Editar Ambiente";
         Width = 480;
-        Height = 380;
 
         var stack = new StackPanel { Margin = new Thickness(32, 28, 32, 28) };
         stack.Children.Add(DH.Title(existing is null ? "🌐  Novo ambiente" : "✏  Editar ambiente"));
