@@ -111,7 +111,7 @@ public partial class WebResourcesViewModel : ObservableObject
             // Obtém headers frescos a cada busca — sem mutar o HttpClient
             var authHeaders = await _auth.GetHeadersAsync(baseUrl);
 
-            var filters = new List<string> { $"contains(name,'{filtro}')" };
+            var filters = new List<string> { $"contains(name,'{ODataLikeLiteral(filtro)}')" };
             if (SelectedType?.Code is int typeCode)
                 filters.Add($"webresourcetype eq {typeCode}");
 
@@ -262,6 +262,13 @@ public partial class WebResourcesViewModel : ObservableObject
                             System.Globalization.DateTimeStyles.RoundtripKind, out var dt)
                         ? dt : default,
     };
+
+    /// <summary>
+    /// O Dataverse traduz contains() para LIKE: "_" e "%" viram curinga ("stk_" achava "KbSuggest...").
+    /// Colchetes tornam literais; aspas dobradas; o resto vai codificado para a URL.
+    /// </summary>
+    public static string ODataLikeLiteral(string term) => Uri.EscapeDataString(
+        term.Replace("[", "[[]").Replace("%", "[%]").Replace("_", "[_]").Replace("'", "''"));
 
     private void UpdateStats()
     {

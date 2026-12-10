@@ -184,7 +184,7 @@ public partial class NotesView : Page
         rightBar.Children.Add(btnUnlink);
 
         var btnDelete = ModernUi.Secondary("Excluir", "");
-        btnDelete.Foreground = new SolidColorBrush(CRed);
+        btnDelete.Style = (Style)Application.Current.FindResource("BtnDanger");
         btnDelete.Margin = new Thickness(6, 0, 0, 0);
         btnDelete.Click += (_, _) => DeleteActive();
         rightBar.Children.Add(btnDelete);

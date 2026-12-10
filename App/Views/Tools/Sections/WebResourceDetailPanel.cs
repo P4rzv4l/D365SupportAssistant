@@ -169,13 +169,12 @@ public sealed class WebResourceDetailPanel
         border.Child = wrap;
 
         // Copy name
-        var btnCopyName = SmallButton("📋 Copiar nome", AppTheme.Accent);
+        var btnCopyName = SmallButton("📋 Copiar nome");
         btnCopyName.Click += (_, _) => _vm.CopyNameCommand.Execute(r);
         wrap.Children.Add(btnCopyName);
 
         // Copy ID
-        var btnCopyId = SmallButton("🔑 Copiar ID", AppTheme.Surface2);
-        btnCopyId.Margin = new Thickness(6, 0, 0, 0);
+        var btnCopyId = SmallButton("🔑 Copiar ID");
         btnCopyId.Click += (_, _) => _vm.CopyIdCommand.Execute(r);
         wrap.Children.Add(btnCopyId);
 
@@ -184,7 +183,7 @@ public sealed class WebResourceDetailPanel
         if (!string.IsNullOrWhiteSpace(envUrl))
         {
             var url = $"{envUrl}/main.aspx?etn=webresource&id={r.WebResourceId}&pagetype=entityrecord";
-            var btnOpen = SmallButton("🔗 Abrir", AppTheme.Surface2);
+            var btnOpen = SmallButton("🔗 Abrir");
             btnOpen.Margin = new Thickness(6, 0, 0, 0);
             btnOpen.ToolTip = "Abrir no Dynamics 365";
             btnOpen.Click += (_, _) =>
@@ -195,7 +194,7 @@ public sealed class WebResourceDetailPanel
         // View content (JS/CSS/HTML only)
         if (_onViewContent != null && r.TypeCode is 1 or 2 or 3)
         {
-            var btnView = SmallButton("👁 Ver conteúdo", AppTheme.Blue);
+            var btnView = SmallButton("👁 Ver conteúdo", AppTheme.Btn.Primary);
             btnView.Margin = new Thickness(6, 4, 0, 0);
             btnView.Click += async (_, _) => await _onViewContent(r);
             wrap.Children.Add(btnView);
@@ -204,7 +203,7 @@ public sealed class WebResourceDetailPanel
         // Compare
         if (_onCompare != null && r.TypeCode is 1 or 2 or 3)
         {
-            var btnCompare = SmallButton("⚖ Comparar ambientes", AppTheme.Yellow);
+            var btnCompare = SmallButton("⚖ Comparar ambientes");
             btnCompare.Margin = new Thickness(6, 4, 0, 0);
             btnCompare.Click += (_, _) => _onCompare(r);
             wrap.Children.Add(btnCompare);
@@ -264,17 +263,13 @@ public sealed class WebResourceDetailPanel
 
     // ── Helpers ───────────────────────────────────────────────────────────────
 
-    private static Button SmallButton(string label, Color bg) => new()
+    // Todos secundários; só "Ver conteúdo" é a ação principal do painel.
+    private static Button SmallButton(string label, AppTheme.Btn kind = AppTheme.Btn.Secondary)
     {
-        Content = label,
-        FontSize = 11,
-        Background = new SolidColorBrush(bg),
-        Foreground = AppTheme.Brush(AppTheme.Text),
-        BorderThickness = new Thickness(1),
-        BorderBrush = AppTheme.Brush(AppTheme.Border),
-        Cursor = Cursors.Hand,
-        Padding = new Thickness(10, 5, 10, 5),
-    };
+        var b = AppTheme.Button(label, kind, small: true);
+        b.Margin = new Thickness(0, 0, 6, 6);
+        return b;
+    }
 
     private static (Color fg, Color bg) TypeColors(int typeCode) => typeCode switch
     {

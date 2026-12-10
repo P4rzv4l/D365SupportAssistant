@@ -10,72 +10,11 @@
          esquerda e o cliente escolhido num painel à direita, com abas em chips. -->
     <Page.Resources>
 
-        <!-- ── Botão principal (azul) ─────────────────────────────────────── -->
-        <Style x:Key="PrimaryBtn" TargetType="Button">
-            <Setter Property="Background"      Value="#4F7FE5"/>
-            <Setter Property="Foreground"      Value="White"/>
-            <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="FontSize"        Value="13"/>
-            <Setter Property="FontWeight"      Value="SemiBold"/>
-            <Setter Property="Padding"         Value="16,8,16,8"/>
-            <Setter Property="Cursor"          Value="Hand"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bd" Background="{TemplateBinding Background}"
-                                CornerRadius="10" Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Opacity" Value="0.88"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
-        <!-- ── Botão secundário ──────────────────────────────────────────── -->
-        <Style x:Key="GreenBtn" TargetType="Button" BasedOn="{StaticResource PrimaryBtn}">
-            <Setter Property="Background" Value="#383835"/>
-            <Setter Property="Foreground" Value="#ECEBE6"/>
-            <Setter Property="FontWeight" Value="Normal"/>
-            <Setter Property="Padding"    Value="14,7,14,7"/>
-        </Style>
-
-        <!-- ── Botão perigo (vermelho sutil) ─────────────────────────────── -->
-        <Style x:Key="DangerBtn" TargetType="Button" BasedOn="{StaticResource PrimaryBtn}">
-            <Setter Property="Background" Value="#33F85149"/>
-            <Setter Property="Foreground" Value="#F85149"/>
-            <Setter Property="FontWeight" Value="Normal"/>
-        </Style>
-
-        <!-- ── Botão discreto ────────────────────────────────────────────── -->
-        <Style x:Key="GhostBtn" TargetType="Button">
-            <Setter Property="Background"      Value="Transparent"/>
-            <Setter Property="Foreground"      Value="#A6A49C"/>
-            <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="FontSize"        Value="12.5"/>
-            <Setter Property="Padding"         Value="10,6,10,6"/>
-            <Setter Property="Cursor"          Value="Hand"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bd" Background="{TemplateBinding Background}"
-                                CornerRadius="10" Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#383835"/>
-                                <Setter Property="Foreground" Value="#ECEBE6"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
+        <!-- Botões: os quatro tipos do app (App.xaml), com os nomes que esta tela já usa -->
+        <Style x:Key="PrimaryBtn" TargetType="Button" BasedOn="{StaticResource BtnPrimary}"/>
+        <Style x:Key="GreenBtn"   TargetType="Button" BasedOn="{StaticResource BtnSecondary}"/>
+        <Style x:Key="DangerBtn"  TargetType="Button" BasedOn="{StaticResource BtnDanger}"/>
+        <Style x:Key="GhostBtn"   TargetType="Button" BasedOn="{StaticResource BtnGhost}"/>
 
         <!-- ── Abas em chip ──────────────────────────────────────────────── -->
         <Style x:Key="TabBtn" TargetType="Button">
@@ -245,7 +184,7 @@
                                            Margin="0,3,0,0" MouseLeftButtonUp="ClientUrl_Click" Visibility="Collapsed"/>
                             </StackPanel>
                             <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                                <Button Content="Editar" Style="{StaticResource GhostBtn}" Click="BtnEditClient_Click" Margin="0,0,6,0"/>
+                                <Button Content="Editar" Style="{StaticResource GreenBtn}" Click="BtnEditClient_Click" Margin="0,0,6,0"/>
                                 <Button Content="Excluir" Style="{StaticResource DangerBtn}" Click="BtnDeleteClient_Click"/>
                             </StackPanel>
                         </Grid>
@@ -258,6 +197,8 @@
                             <Button x:Name="TabBtnNotes" Content="Observações" Style="{StaticResource TabBtn}" Click="Tab_Click" Tag="Notes"/>
                         </StackPanel>
 
+                        <!-- Abas num Grid: ocupam a largura toda (num DockPanel elas iam para a esquerda com largura mínima) -->
+                        <Grid>
                         <!-- Credenciais (cartões gerados no code-behind) -->
                         <DockPanel x:Name="TabCredentials" Visibility="Visible">
                             <DockPanel DockPanel.Dock="Top" Margin="2,0,0,10">
@@ -283,8 +224,8 @@
                         <!-- Conexões (Dev/Prd, como no XrmToolBox) -->
                         <DockPanel x:Name="TabConnections" Visibility="Collapsed">
                             <DockPanel DockPanel.Dock="Top" Margin="2,0,0,10">
-                                <Button DockPanel.Dock="Right" Content="+  Nova conexão" Style="{StaticResource GreenBtn}" Click="BtnAddConnection_Click"/>
-                                <StackPanel VerticalAlignment="Center">
+                                <Button DockPanel.Dock="Right" Content="+  Nova conexão" Style="{StaticResource GreenBtn}" VerticalAlignment="Center" Click="BtnAddConnection_Click"/>
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
                                     <TextBlock Text="Conexões salvas" FontSize="13" Foreground="#A6A49C"/>
                                     <TextBlock Text="Com o Cofre desbloqueado, as ferramentas usam a conexão salva para a URL do ambiente."
                                                FontSize="11.5" Foreground="#7F7D76" Margin="0,3,0,0" TextWrapping="Wrap"/>
@@ -302,6 +243,7 @@
                             <TextBox x:Name="NotesBox" Style="{StaticResource VaultInput}" TextWrapping="Wrap" AcceptsReturn="True"
                                      VerticalContentAlignment="Top" Padding="14" VerticalScrollBarVisibility="Auto"/>
                         </DockPanel>
+                        </Grid>
 
                     </DockPanel>
                 </Grid>

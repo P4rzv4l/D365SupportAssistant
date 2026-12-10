@@ -44,5 +44,23 @@ public static class AppTheme
     public static SolidColorBrush Brush(string hex) => new(Parse(hex));
     public static SolidColorBrush AlphaBrush(Color c, byte alpha) => new(Color.FromArgb(alpha, c.R, c.G, c.B));
 
+    // ── Botões: os quatro estilos do App.xaml (BtnPrimary/Secondary/Ghost/Danger) ──
+    public enum Btn { Primary, Secondary, Ghost, Danger }
+
+    public static System.Windows.Controls.Button Button(object content, Btn kind = Btn.Secondary, bool small = false)
+    {
+        var b = new System.Windows.Controls.Button
+        {
+            Content = content,
+            Style = System.Windows.Application.Current?.TryFindResource("Btn" + kind) as System.Windows.Style,
+        };
+        if (small)
+        {
+            b.FontSize = 12;
+            b.Padding = new System.Windows.Thickness(10, 5, 10, 5);
+        }
+        return b;
+    }
+
     private static Color Parse(string hex) => (Color)ColorConverter.ConvertFromString(hex);
 }

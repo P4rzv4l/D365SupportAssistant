@@ -14,34 +14,11 @@ namespace D365Assistant.Views.Tools.Components;
 public static class ToolsUiFactory
 {
     // ── Buttons ───────────────────────────────────────────────────────────────
-    // Template plano: o padrão do WPF pinta botão desabilitado de cinza-claro,
-    // que fica estourado no tema escuro. Aqui desabilitado = só mais apagado.
-    private static readonly ControlTemplate FlatButtonTemplate = (ControlTemplate)System.Windows.Markup.XamlReader.Parse("""
-        <ControlTemplate TargetType="Button" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation">
-            <Border x:Name="Bd" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    Background="{TemplateBinding Background}" CornerRadius="10" Padding="{TemplateBinding Padding}">
-                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-            </Border>
-            <ControlTemplate.Triggers>
-                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Opacity" Value="0.88"/></Trigger>
-                <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Bd" Property="Opacity" Value="0.4"/></Trigger>
-            </ControlTemplate.Triggers>
-        </ControlTemplate>
-        """);
-
-
-    public static Button ActionButton(string text, Color bg) => new()
-    {
-        Content = text,
-        Background = AppTheme.Brush(bg),
-        Foreground = Brushes.White,
-        BorderThickness = new Thickness(0),
-        FontSize = 13,
-        FontWeight = FontWeights.SemiBold,
-        Cursor = Cursors.Hand,
-        Padding = new Thickness(18, 9, 18, 9),
-        Template = FlatButtonTemplate,
-    };
+    /// <summary>Botão no padrão do app: Primary vira principal, Red vira perigo, o resto secundário.</summary>
+    public static Button ActionButton(string text, Color bg) => AppTheme.Button(text,
+        bg == AppTheme.Primary || bg == AppTheme.Accent ? AppTheme.Btn.Primary
+        : bg == AppTheme.Red ? AppTheme.Btn.Danger
+        : AppTheme.Btn.Secondary);
 
     // ── Inputs ────────────────────────────────────────────────────────────────
 

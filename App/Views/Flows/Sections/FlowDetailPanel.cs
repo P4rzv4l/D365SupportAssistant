@@ -140,7 +140,6 @@ public sealed class FlowDetailPanel
         btnRow.Children.Add(btnCopyId);
 
         var btnCopyName = ActionBtn("📋 Copiar Nome");
-        btnCopyName.Margin = new Thickness(6, 0, 0, 0);
         btnCopyName.Click += (_, _) => System.Windows.Clipboard.SetText(item.Name);
         btnRow.Children.Add(btnCopyName);
 
@@ -148,7 +147,6 @@ public sealed class FlowDetailPanel
         {
             var url = $"{_connectedUrl}/sfa/workflow/edit.aspx?id={item.WorkflowId}";
             var btnOpen = ActionBtn("🔗 Abrir no Dynamics");
-            btnOpen.Margin = new Thickness(6, 4, 0, 0);
             btnOpen.Click += (_, _) =>
                 Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
             btnRow.Children.Add(btnOpen);
@@ -209,17 +207,12 @@ public sealed class FlowDetailPanel
         parent.Children.Add(g);
     }
 
-    private static Button ActionBtn(string label) => new()
+    private static Button ActionBtn(string label)
     {
-        Content = label,
-        FontSize = 11,
-        Background = AppTheme.Brush(AppTheme.Surface2),
-        Foreground = AppTheme.Brush(AppTheme.TextSub),
-        BorderBrush = AppTheme.Brush(AppTheme.Border),
-        BorderThickness = new Thickness(1),
-        Cursor = Cursors.Hand,
-        Padding = new Thickness(10, 5, 10, 5),
-    };
+        var b = AppTheme.Button(label, small: true);
+        b.Margin = new Thickness(0, 0, 6, 6);
+        return b;
+    }
 
     private static WpfBorder SmallBadge(string text, string fgHex, string bgHex)
     {

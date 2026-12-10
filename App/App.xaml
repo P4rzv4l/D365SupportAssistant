@@ -231,12 +231,18 @@
             </Setter>
         </Style>
 
-        <!-- Botão sem estilo próprio: pílula grafite em vez do cinza-claro do Windows -->
-        <Style TargetType="Button">
+        <!-- ══ Botões do app: só quatro tipos, use estes em vez de cores soltas ══
+             BtnPrimary   ação principal da tela (1 por área)
+             BtnSecondary ações comuns (copiar, exportar, editar)
+             BtnGhost     ações discretas / ícones
+             BtnDanger    excluir / ações destrutivas
+             Tamanho menor: FontSize 12 e Padding 10,5 no próprio botão. -->
+        <Style x:Key="BtnSecondary" TargetType="Button">
             <Setter Property="Background" Value="#383835"/>
             <Setter Property="Foreground" Value="#ECEBE6"/>
             <Setter Property="BorderBrush" Value="Transparent"/>
             <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="FontSize" Value="13"/>
             <Setter Property="Padding" Value="14,7"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Template">
@@ -256,6 +262,32 @@
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
+        </Style>
+        <Style x:Key="BtnPrimary" TargetType="Button" BasedOn="{StaticResource BtnSecondary}">
+            <Setter Property="Background" Value="#4F7FE5"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+        <Style x:Key="BtnDanger" TargetType="Button" BasedOn="{StaticResource BtnSecondary}">
+            <Setter Property="Background" Value="#33F85149"/>
+            <Setter Property="Foreground" Value="#F85149"/>
+        </Style>
+        <Style x:Key="BtnGhost" TargetType="Button" BasedOn="{StaticResource BtnSecondary}">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="#A6A49C"/>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#383835"/>
+                    <Setter Property="Foreground" Value="#ECEBE6"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <!-- Botão sem estilo próprio vira o secundário (nada de cinza-claro do Windows) -->
+        <Style TargetType="Button" BasedOn="{StaticResource BtnSecondary}"/>
+
+        <!-- Lista/rolagem: sem o retângulo tracejado de foco ao clicar -->
+        <Style TargetType="ScrollViewer">
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
         </Style>
 
         <!-- Senha com o mesmo arredondado dos TextBox -->

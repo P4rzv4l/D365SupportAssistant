@@ -183,12 +183,10 @@ public static class ModernUi
     /// <summary>Botão secundário discreto (exportar, copiar...).</summary>
     public static Button Secondary(string text, string? glyph = null)
     {
-        var b = ToolsUiFactory.ActionButton(text, AppTheme.Surface3);
-        b.FontWeight = FontWeights.Normal;
-        b.Padding = new Thickness(14, 7, 14, 7);
+        var b = AppTheme.Button(text);
         if (glyph is not null)
         {
-            var icon = Icon(glyph, 12, Colors.White);
+            var icon = Icon(glyph, 12, AppTheme.Text);
             icon.Margin = new Thickness(0, 0, 8, 0);
             b.Content = new StackPanel { Orientation = Orientation.Horizontal, Children = { icon, new TextBlock { Text = text } } };
         }
@@ -197,9 +195,7 @@ public static class ModernUi
 
     public static Button Primary(string text)
     {
-        var b = ToolsUiFactory.ActionButton(text, AppTheme.Primary);
-        b.Padding = new Thickness(18, 8, 18, 8);
-        return b;
+        return AppTheme.Button(text, AppTheme.Btn.Primary);
     }
 
     public static StackPanel Row(double gap, params UIElement[] items)

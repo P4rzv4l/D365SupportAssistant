@@ -207,19 +207,9 @@ public sealed class WebResourceComparatorOverlay
         g.Children.Add(_envRightPanel);
 
         // Compare button
-        var btnCompare = new Button
-        {
-            Content = "⚖ Comparar",
-            FontSize = 12,
-            FontWeight = FontWeights.SemiBold,
-            Background = AppTheme.Brush(AppTheme.Accent),
-            Foreground = Brushes.White,
-            BorderThickness = new Thickness(0),
-            Cursor = Cursors.Hand,
-            Padding = new Thickness(20, 10, 20, 10),
-            Margin = new Thickness(16, 0, 0, 0),
-            VerticalAlignment = VerticalAlignment.Center,
-        };
+        var btnCompare = AppTheme.Button("⚖ Comparar", AppTheme.Btn.Primary);
+        btnCompare.Margin = new Thickness(16, 0, 0, 0);
+        btnCompare.VerticalAlignment = VerticalAlignment.Center;
         btnCompare.Click += async (_, _) => await RunComparisonAsync();
         Grid.SetColumn(btnCompare, 3);
         g.Children.Add(btnCompare);
@@ -677,17 +667,7 @@ public sealed class WebResourceComparatorOverlay
         Margin = new Thickness(0, 2, 12, 2),
     };
 
-    private static Button SmallButton(string label) => new()
-    {
-        Content = label,
-        FontSize = 11,
-        Background = AppTheme.Brush(AppTheme.Surface2),
-        Foreground = AppTheme.Brush(AppTheme.TextSub),
-        BorderBrush = AppTheme.Brush(AppTheme.Border),
-        BorderThickness = new Thickness(1),
-        Cursor = Cursors.Hand,
-        Padding = new Thickness(12, 6, 12, 6),
-    };
+    private static Button SmallButton(string label) => AppTheme.Button(label, small: true);
 
     private UIElement BuildVaultLockedPrompt()
     {
@@ -702,16 +682,7 @@ public sealed class WebResourceComparatorOverlay
             Margin = new Thickness(0, 0, 10, 0),
         });
 
-        var btnUnlock = new Button
-        {
-            Content = "🔓 Desbloquear Vault",
-            FontSize = 11,
-            Background = AppTheme.Brush(AppTheme.Accent),
-            Foreground = Brushes.White,
-            BorderThickness = new Thickness(0),
-            Cursor = Cursors.Hand,
-            Padding = new Thickness(12, 6, 12, 6),
-        };
+        var btnUnlock = AppTheme.Button("🔓 Desbloquear Cofre", AppTheme.Btn.Primary, small: true);
         // ToggleLock dispara RequestUnlockDialog no VaultViewModel; quem escuta
         // esse evento (a VaultView) deve abrir o dialog de senha. Como esse
         // overlay não tem acesso direto ao dialog, repassamos o pedido.

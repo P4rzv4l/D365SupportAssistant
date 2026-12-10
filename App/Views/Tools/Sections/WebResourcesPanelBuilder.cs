@@ -149,11 +149,13 @@ public sealed class WebResourcesPanelBuilder
     /// <summary>Chips de tipo com a contagem que veio da busca; clicar filtra a lista.</summary>
     private void RefreshTypeChips()
     {
+        // Conta direto da lista: os totais da VM só são gravados depois que todos os itens entram.
+        var items = _vm.Items;
         int?[] codes = [null, 3, 1, 2, -999];
         string[] labels =
         [
-            $"Todos  {_vm.TotalCount}", $"JavaScript  {_vm.CountJs}", $"HTML  {_vm.CountHtml}",
-            $"CSS  {_vm.CountCss}", $"Outros  {_vm.CountOther}",
+            $"Todos  {items.Count}", $"JavaScript  {items.Count(w => w.TypeCode == 3)}", $"HTML  {items.Count(w => w.TypeCode == 1)}",
+            $"CSS  {items.Count(w => w.TypeCode == 2)}", $"Outros  {items.Count(w => w.TypeCode is not (1 or 2 or 3))}",
         ];
         ChipGroup(labels, Math.Max(0, Array.IndexOf(codes, _typeFilter)), i => { _typeFilter = codes[i]; ApplyLocalFilters(); }, _typeChips);
     }

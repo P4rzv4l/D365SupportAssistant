@@ -29,7 +29,7 @@ public partial class SettingsView : Page
         Title = "Configurações";
         Background = AppTheme.Brush(AppTheme.Bg);
 
-        var stack = new StackPanel { MaxWidth = 820, HorizontalAlignment = HorizontalAlignment.Stretch, Margin = new Thickness(32, 8, 32, 24) };
+        var stack = new StackPanel { HorizontalAlignment = HorizontalAlignment.Stretch, Margin = new Thickness(32, 8, 32, 24) };
 
         // ── Modo de uso ───────────────────────────────────────────────────────
         var toggle = new ToggleButton { Template = SwitchTemplate, Cursor = Cursors.Hand, VerticalAlignment = VerticalAlignment.Center };
@@ -85,11 +85,11 @@ public partial class SettingsView : Page
         var save = Primary("Salvar configurações");
         save.Command = _vm.SaveCommand;
         var token = Secondary("Excluir cache de token", "");
-        token.Foreground = AppTheme.Brush(AppTheme.Red);
+        token.Style = (Style)Application.Current.FindResource("BtnDanger");
         token.Command = _vm.DeleteTokenCacheCommand;
         var saveStatus = Status();
         saveStatus.SetBinding(TextBlock.TextProperty, new Binding("SaveStatus") { Source = _vm });
-        var bar = new DockPanel { Margin = new Thickness(32, 12, 32, 4), MaxWidth = 820 };
+        var bar = new DockPanel { Margin = new Thickness(32, 12, 32, 4) };
         var buttons = Row(8, token, save);
         DockPanel.SetDock(buttons, Dock.Right);
         bar.Children.Add(buttons);
