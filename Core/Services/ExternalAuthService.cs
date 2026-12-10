@@ -39,6 +39,13 @@ public sealed class ExternalAuthService(VaultService? vault = null) : IExternalA
         return BuildHeaders(token);
     }
 
+    public async Task<Dictionary<string, string>> GetHeadersAsync(
+        VaultConnection connection, CancellationToken ct = default)
+    {
+        var token = await AcquireTokenAsync(connection.Url, ct, connection);
+        return BuildHeaders(token);
+    }
+
     public void InvalidateCache(string environmentUrl)
     {
         var key = NormalizeUrl(environmentUrl);
@@ -61,7 +68,7 @@ public sealed class ExternalAuthService(VaultService? vault = null) : IExternalA
     // ══════════════════════════════════════════════════════════════════════════
 
     private async Task<AuthenticationResult> AcquireTokenAsync(
-        string environmentUrl, CancellationToken ct)
+        string environmentUrl, CancellationToken ct, VaultConnection? explicitConn = null)
     {
         var key = NormalizeUrl(environmentUrl);
 
@@ -69,7 +76,7 @@ public sealed class ExternalAuthService(VaultService? vault = null) : IExternalA
         try
         {
             // 0. Conexão salva no Cofre para esta URL (ou o padrão: OAuth interativo)
-            var conn = vault?.FindConnectionByUrl(key) ?? new VaultConnection { Url = key };
+            var conn = explicitConn ?? vault?.FindConnectionByUrl(key) ?? new VaultConnection { Url = key };
             if (conn.AuthType == ConnectionAuth.ConnectionString)
                 conn = ConnectionAuth.FromConnectionString(conn) with { Url = key };
             var appId = string.IsNullOrWhiteSpace(conn.AppId) ? ConnectionAuth.MicrosoftAppId : conn.AppId.Trim();

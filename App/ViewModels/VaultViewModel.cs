@@ -271,18 +271,31 @@ public partial class VaultViewModel : ObservableObject
     public async Task UseConnection(VaultConnection? c)
     {
         if (c is null) return;
+        _vault.MarkConnectionUsed(c.Id);
+        await CheckConnectionAsync(c, "As ferramentas usam esta conexão para este ambiente.");
+    }
+
+    /// <summary>Só valida a conexão (login + WhoAmI), sem torná-la a preferida.</summary>
+    [RelayCommand]
+    public Task TestConnection(VaultConnection? c)
+        => c is null ? Task.CompletedTask : CheckConnectionAsync(c, "Conexão OK.");
+
+    private async Task CheckConnectionAsync(VaultConnection c, string okMsg)
+    {
         try
         {
-            _vault.MarkConnectionUsed(c.Id);
-            _auth.InvalidateCache(c.Url);
+            _auth.InvalidateCache(c.Url); // descarta o token em memória para validar de novo
             var url = c.Url.Trim().TrimEnd('/');
-            var headers = await _auth.GetHeadersAsync(url);
+            var headers = await _auth.GetHeadersAsync(c);
             using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
             using var req = new HttpRequestMessage(HttpMethod.Get, $"{url}/api/data/v9.2/WhoAmI");
             foreach (var (k, v) in headers) req.Headers.TryAddWithoutValidation(k, v);
             using var resp = await http.SendAsync(req);
+            var userId = resp.IsSuccessStatusCode
+                ? System.Text.Json.JsonDocument.Parse(await resp.Content.ReadAsStringAsync()).RootElement.GetProperty("UserId").GetString()
+                : null;
             ConnectionTested?.Invoke(c.Id, resp.IsSuccessStatusCode
-                ? "Conectado. As ferramentas usam esta conexão para este ambiente."
+                ? $"{okMsg} Usuário (systemuserid): {userId}"
                 : $"O ambiente respondeu {(int)resp.StatusCode} {resp.ReasonPhrase}.", resp.IsSuccessStatusCode);
         }
         catch (Exception ex)

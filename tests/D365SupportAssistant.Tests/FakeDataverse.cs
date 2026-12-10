@@ -10,6 +10,8 @@ internal sealed class FakeAuth : IExternalAuthService
     public event EventHandler<DeviceCodeEventArgs>? DeviceCodeRequired { add { } remove { } }
     public Task<Dictionary<string, string>> GetHeadersAsync(string environmentUrl, CancellationToken ct = default) =>
         Task.FromResult(new Dictionary<string, string> { ["Authorization"] = "Bearer x" });
+    public Task<Dictionary<string, string>> GetHeadersAsync(D365Assistant.Core.Models.Vault.VaultConnection connection, CancellationToken ct = default) =>
+        GetHeadersAsync(connection.Url, ct);
     public void InvalidateCache(string environmentUrl) { }
     public void InvalidateAll() { }
 }

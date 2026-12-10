@@ -28,6 +28,14 @@ public interface IExternalAuthService
     void InvalidateCache(string environmentUrl);
 
     /// <summary>
+    /// Headers usando exatamente esta conexão salva (botão "Testar" do Cofre),
+    /// mesmo que outra conexão seja a preferida para a URL.
+    /// </summary>
+    Task<Dictionary<string, string>> GetHeadersAsync(
+        D365Assistant.Core.Models.Vault.VaultConnection connection,
+        CancellationToken ct = default);
+
+    /// <summary>
     /// Remove todos os tokens em cache.
     /// </summary>
     void InvalidateAll();

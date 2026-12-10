@@ -457,6 +457,16 @@ public partial class VaultView : Page
             Command = _vm.UseConnectionCommand,
             CommandParameter = c,
         };
+        acts.Children.Add(new Button
+        {
+            Content = "Testar",
+            Style = (Style)FindResource("GreenBtn"),
+            Padding = new Thickness(14, 5, 14, 5),
+            Margin = new Thickness(0, 0, 6, 0),
+            ToolTip = "Valida se a conexão autentica e responde (WhoAmI), sem mudar a conexão usada",
+            Command = _vm.TestConnectionCommand,
+            CommandParameter = c,
+        });
         acts.Children.Add(useBtn);
         acts.Children.Add(IconBtn("✏", BrushTextSec, () => _vm.EditConnectionCommand.Execute(c)));
         acts.Children.Add(IconBtn("🗑", BrushRed, () => _vm.DeleteConnectionCommand.Execute(c)));
