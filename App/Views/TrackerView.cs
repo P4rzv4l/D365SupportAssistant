@@ -531,33 +531,21 @@ public partial class TrackerView : Page
         fieldsGrid.Children.Add(descStack);
 
         // Row 2: Buttons
-        var btnRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 10) };
+        // WrapPanel: em janela estreita os botões descem de linha em vez de sumir.
+        var btnRow = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 2) };
 
-        Button ActionBtn(string label, Color fg, Color bg, System.Windows.Input.ICommand cmd)
+        Button ActionBtn(string label, AppTheme.Btn kind, System.Windows.Input.ICommand cmd)
         {
-            var b = new Button
-            {
-                Content = label,
-                FontSize = 12,
-                FontWeight = FontWeights.SemiBold,
-                Background = new SolidColorBrush(Color.FromArgb(0x22, bg.R, bg.G, bg.B)),
-                Foreground = new SolidColorBrush(fg),
-                BorderBrush = new SolidColorBrush(Color.FromArgb(0x55, bg.R, bg.G, bg.B)),
-                BorderThickness = new Thickness(1),
-                Cursor = Cursors.Hand,
-                Padding = new Thickness(18, 9, 18, 9),
-                Margin = new Thickness(0, 0, 8, 0),
-                Command = cmd,
-            };
-            b.MouseEnter += (_, _) => b.Background = new SolidColorBrush(Color.FromArgb(0x40, bg.R, bg.G, bg.B));
-            b.MouseLeave += (_, _) => b.Background = new SolidColorBrush(Color.FromArgb(0x22, bg.R, bg.G, bg.B));
+            var b = AppTheme.Button(label, kind);
+            b.Margin = new Thickness(0, 0, 8, 8);
+            b.Command = cmd;
             return b;
         }
 
-        btnRow.Children.Add(ActionBtn("▶  Iniciar", CGreen, CGreen, _vm.StartCommand));
-        btnRow.Children.Add(ActionBtn("⏸  Pausar", CYellow, CYellow, _vm.PauseCommand));
-        btnRow.Children.Add(ActionBtn("⇄  Trocar", CAccent, CAccent, _vm.SwitchCommand));
-        btnRow.Children.Add(ActionBtn("⏹  Finalizar", CRed, CRed, _vm.StopCommand));
+        btnRow.Children.Add(ActionBtn("Iniciar", AppTheme.Btn.Primary, _vm.StartCommand));
+        btnRow.Children.Add(ActionBtn("Pausar", AppTheme.Btn.Secondary, _vm.PauseCommand));
+        btnRow.Children.Add(ActionBtn("Trocar", AppTheme.Btn.Secondary, _vm.SwitchCommand));
+        btnRow.Children.Add(ActionBtn("Finalizar", AppTheme.Btn.Danger, _vm.StopCommand));
         stack.Children.Add(btnRow);
 
         // Row 3: Recent tickets chips

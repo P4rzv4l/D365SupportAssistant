@@ -135,18 +135,18 @@ public sealed class FlowDetailPanel
             Margin = new Thickness(0, 0, 0, 16),
         };
 
-        var btnCopyId = ActionBtn("📋 Copiar ID");
+        var btnCopyId = ActionBtn("Copiar ID");
         btnCopyId.Click += (_, _) => System.Windows.Clipboard.SetText(item.WorkflowId);
         btnRow.Children.Add(btnCopyId);
 
-        var btnCopyName = ActionBtn("📋 Copiar Nome");
+        var btnCopyName = ActionBtn("Copiar nome");
         btnCopyName.Click += (_, _) => System.Windows.Clipboard.SetText(item.Name);
         btnRow.Children.Add(btnCopyName);
 
         if (!string.IsNullOrWhiteSpace(_connectedUrl) && item.Category is 0 or 2)
         {
             var url = $"{_connectedUrl}/sfa/workflow/edit.aspx?id={item.WorkflowId}";
-            var btnOpen = ActionBtn("🔗 Abrir no Dynamics");
+            var btnOpen = ActionBtn("Abrir no D365");
             btnOpen.Click += (_, _) =>
                 Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
             btnRow.Children.Add(btnOpen);

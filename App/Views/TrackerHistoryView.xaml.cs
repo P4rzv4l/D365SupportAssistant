@@ -141,19 +141,8 @@ public partial class TrackerHistoryView : Page
         btnNext.Click += (_, _) => { _vm.NextCommand.Execute(null); Refresh(); };
         nav.Children.Add(btnNext);
 
-        var btnToday = new Button
-        {
-            Content = "Hoje",
-            FontFamily = new FontFamily("Segoe UI Semibold"),
-            FontSize = 11,
-            Background = new SolidColorBrush(CAccentDim),
-            Foreground = new SolidColorBrush(CAccent),
-            BorderBrush = new SolidColorBrush(Color.FromArgb(0x44, 0x7A, 0xA2, 0xF7)),
-            BorderThickness = new Thickness(1),
-            Padding = new Thickness(10, 4, 10, 4),
-            Margin = new Thickness(8, 0, 0, 0),
-            Cursor = Cursors.Hand,
-        };
+        var btnToday = AppTheme.Button("Hoje", AppTheme.Btn.Secondary, small: true);
+        btnToday.Margin = new Thickness(8, 0, 0, 0);
         btnToday.Click += (_, _) => { _vm.TodayCommand.Execute(null); Refresh(); };
         nav.Children.Add(btnToday);
 
@@ -177,18 +166,7 @@ public partial class TrackerHistoryView : Page
         };
         rightPanel.Children.Add(_exportStatusLbl);
 
-        var btnExport = new Button
-        {
-            Content = "⬇  Exportar XLSX",
-            FontFamily = new FontFamily("Segoe UI Semibold"),
-            FontSize = 11,
-            Background = new SolidColorBrush(Color.FromArgb(0x22, 0x3F, 0xB9, 0x50)),
-            Foreground = new SolidColorBrush(CGreen),
-            BorderBrush = new SolidColorBrush(Color.FromArgb(0x44, 0x3F, 0xB9, 0x50)),
-            BorderThickness = new Thickness(1),
-            Padding = new Thickness(12, 5, 12, 5),
-            Cursor = Cursors.Hand,
-        };
+        var btnExport = AppTheme.Button("Exportar XLSX", AppTheme.Btn.Secondary, small: true);
         btnExport.Click += (_, _) =>
         {
             _vm.ExportXlsxCommand.Execute(null);

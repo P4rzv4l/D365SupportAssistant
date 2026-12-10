@@ -282,17 +282,7 @@ public sealed class DetailPanelBuilder
             Text = "Adicionar comentário...",
         });
 
-        var btnSend = new Button
-        {
-            Content = "▶",
-            FontSize = 11,
-            Background = AppTheme.AlphaBrush(AppTheme.Purple, 0x22),
-            Foreground = AppTheme.Brush(AppTheme.Purple),
-            BorderBrush = AppTheme.AlphaBrush(AppTheme.Purple, 0x44),
-            BorderThickness = new Thickness(1),
-            Cursor = Cursors.Hand,
-            Padding = new Thickness(8, 4, 8, 4),
-        };
+        var btnSend = AppTheme.Button("Enviar", AppTheme.Btn.Primary, small: true);
         Grid.SetColumn(btnSend, 1);
         g.Children.Add(btnSend);
 

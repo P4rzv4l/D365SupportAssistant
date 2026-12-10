@@ -169,12 +169,12 @@ public sealed class WebResourceDetailPanel
         border.Child = wrap;
 
         // Copy name
-        var btnCopyName = SmallButton("📋 Copiar nome");
+        var btnCopyName = SmallButton("Copiar nome");
         btnCopyName.Click += (_, _) => _vm.CopyNameCommand.Execute(r);
         wrap.Children.Add(btnCopyName);
 
         // Copy ID
-        var btnCopyId = SmallButton("🔑 Copiar ID");
+        var btnCopyId = SmallButton("Copiar ID");
         btnCopyId.Click += (_, _) => _vm.CopyIdCommand.Execute(r);
         wrap.Children.Add(btnCopyId);
 
@@ -183,8 +183,7 @@ public sealed class WebResourceDetailPanel
         if (!string.IsNullOrWhiteSpace(envUrl))
         {
             var url = $"{envUrl}/main.aspx?etn=webresource&id={r.WebResourceId}&pagetype=entityrecord";
-            var btnOpen = SmallButton("🔗 Abrir");
-            btnOpen.Margin = new Thickness(6, 0, 0, 0);
+            var btnOpen = SmallButton("Abrir no D365");
             btnOpen.ToolTip = "Abrir no Dynamics 365";
             btnOpen.Click += (_, _) =>
                 Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
@@ -194,8 +193,7 @@ public sealed class WebResourceDetailPanel
         // View content (JS/CSS/HTML only)
         if (_onViewContent != null && r.TypeCode is 1 or 2 or 3)
         {
-            var btnView = SmallButton("👁 Ver conteúdo", AppTheme.Btn.Primary);
-            btnView.Margin = new Thickness(6, 4, 0, 0);
+            var btnView = SmallButton("Ver conteúdo", AppTheme.Btn.Primary);
             btnView.Click += async (_, _) => await _onViewContent(r);
             wrap.Children.Add(btnView);
         }
@@ -203,8 +201,7 @@ public sealed class WebResourceDetailPanel
         // Compare
         if (_onCompare != null && r.TypeCode is 1 or 2 or 3)
         {
-            var btnCompare = SmallButton("⚖ Comparar ambientes");
-            btnCompare.Margin = new Thickness(6, 4, 0, 0);
+            var btnCompare = SmallButton("Comparar ambientes");
             btnCompare.Click += (_, _) => _onCompare(r);
             wrap.Children.Add(btnCompare);
         }

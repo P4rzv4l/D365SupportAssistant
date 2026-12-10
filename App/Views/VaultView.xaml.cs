@@ -432,7 +432,8 @@ public partial class VaultView : Page
         hdr.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         hdr.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
-        var left = new StackPanel { Orientation = Orientation.Horizontal };
+        // WrapPanel: em tela estreita o selo desce de linha em vez de ficar sob os botões.
+        var left = new WrapPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) };
         left.Children.Add(MakeBadge(c.EnvName, envColor));
         left.Children.Add(new TextBlock
         {
@@ -441,6 +442,7 @@ public partial class VaultView : Page
             FontWeight = FontWeights.SemiBold,
             Foreground = BrushTextPri,
             VerticalAlignment = VerticalAlignment.Center,
+            TextTrimming = TextTrimming.CharacterEllipsis,
             Margin = new Thickness(6, 0, 10, 0),
         });
         left.Children.Add(MakeBadge(ConnectionAuth.Label(c.AuthType), BrushPurple));

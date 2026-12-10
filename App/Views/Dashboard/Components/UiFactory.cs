@@ -141,9 +141,8 @@ public static class UiFactory
         content.Children.Add(new IconBlock
         {
             Icon = icon,
-            Width = 14,
-            Height = 14,
-            Foreground = AppTheme.Brush(accent),
+            Width = 12,
+            Height = 12,
             VerticalAlignment = VerticalAlignment.Center
         });
 
@@ -151,21 +150,15 @@ public static class UiFactory
         {
             Text = label,
             Margin = new Thickness(6, 0, 0, 0),
-            FontSize = 11,
-            FontFamily = new FontFamily("Segoe UI Semibold"),
-            Foreground = AppTheme.Brush(accent),
             VerticalAlignment = VerticalAlignment.Center
         });
 
-        return new Button
-        {
-            Content = content,
-            Background = AppTheme.AlphaBrush(accent, 0x20),
-            BorderBrush = AppTheme.AlphaBrush(accent, 0x44),
-            BorderThickness = new Thickness(1),
-            Cursor = Cursors.Hand,
-            Padding = new Thickness(12, 6, 12, 6)
-        };
+        // Estilos padrão do app: verde = ação principal, vermelho = perigo, resto secundário.
+        // Ícone e texto herdam a cor do botão.
+        var kind = accent == AppTheme.Green ? AppTheme.Btn.Primary
+                 : accent == AppTheme.Red ? AppTheme.Btn.Danger
+                 : AppTheme.Btn.Secondary;
+        return AppTheme.Button(content, kind, small: true);
     }
 
     public static Button GhostButton(string label) => new()
