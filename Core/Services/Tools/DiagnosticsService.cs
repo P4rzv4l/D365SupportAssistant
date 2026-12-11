@@ -80,6 +80,10 @@ public sealed class DiagnosticsService(HttpClient http, IExternalAuthService aut
         return doc.RootElement.TryGetProperty("Detail", out var d) ? Str(d, "EnvironmentId") : "";
     }
 
+    /// <summary>Reenvia a execução pela API do Power Automate (login próprio, no mesmo tenant).</summary>
+    public Task ResubmitAsync(string environmentUrl, FlowRunFailure run, CancellationToken ct = default) =>
+        new PowerPlatformAdminService(http, auth).ResubmitAsync(environmentUrl, run.WorkflowId, run.RunName, ct);
+
     public static string RunUrl(string environmentId, FlowRunFailure run) =>
         $"https://make.powerautomate.com/environments/{environmentId}/flows/{run.WorkflowId}/runs/{run.RunName}";
 

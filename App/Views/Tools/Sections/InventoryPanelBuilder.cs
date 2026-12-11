@@ -23,7 +23,7 @@ public sealed class InventoryPanelBuilder(EnvironmentInventoryService service, A
     private static readonly (string, System.Windows.Media.Color)[] KindColors =
     [
         ("App canvas", AppTheme.Blue), ("App model-driven", AppTheme.Blue), ("Fluxo", AppTheme.Purple),
-        ("Conexão", AppTheme.Orange), ("Tabela", AppTheme.Green), ("Aviso", AppTheme.Red),
+        ("Conexão", AppTheme.Orange), ("Conexão (status)", AppTheme.Orange), ("Capacidade", AppTheme.Blue), ("Tabela", AppTheme.Green), ("Aviso", AppTheme.Red),
     ];
 
     public UIElement Build()
@@ -47,7 +47,8 @@ public sealed class InventoryPanelBuilder(EnvironmentInventoryService service, A
                 ($"Com alerta  {N(r => r.Issue.Length > 0)}", r => r.Issue.Length > 0),
                 ($"Apps  {N(r => r.Kind.StartsWith("App"))}", r => r.Kind.StartsWith("App")),
                 ($"Fluxos  {N(r => r.Kind == "Fluxo")}", r => r.Kind == "Fluxo"),
-                ($"Conexões  {N(r => r.Kind == "Conexão")}", r => r.Kind == "Conexão"),
+                ($"Conexões  {N(r => r.Kind.StartsWith("Conexão"))}", r => r.Kind.StartsWith("Conexão")),
+                ($"Capacidade  {N(r => r.Kind == "Capacidade")}", r => r.Kind == "Capacidade"),
                 ($"Tabelas  {N(r => r.Kind == "Tabela")}", r => r.Kind == "Tabela"),
             ];
             filter = _ => true;
@@ -55,6 +56,8 @@ public sealed class InventoryPanelBuilder(EnvironmentInventoryService service, A
             ChipGroup(opts.Select(o => o.Label).ToList(), 0, i => { filter = opts[i].F; view.Refresh(); }, filters);
         }
 
+        var admin = Chip("API de admin");
+        admin.ToolTip = "Inclui a capacidade em GB e o status das conexões (pede login do Power Platform; capacidade precisa de admin)";
         var load = RoundButton("", "Levantar inventário (Enter)");
         async Task Load()
         {
@@ -64,7 +67,8 @@ public sealed class InventoryPanelBuilder(EnvironmentInventoryService service, A
             try
             {
                 var env = url.Text;
-                var list = await Task.Run(() => service.LoadAsync(env));
+                var withAdmin = admin.IsChecked == true;
+                var list = await Task.Run(() => service.LoadAsync(env, default, withAdmin));
                 rows.Clear();
                 // Alertas primeiro; tabelas mantêm a ordem por tamanho.
                 foreach (var r in list.OrderBy(r => r.Issue.Length == 0)) rows.Add(r);
@@ -100,12 +104,12 @@ public sealed class InventoryPanelBuilder(EnvironmentInventoryService service, A
         var list = CardList(CardTemplate(nameof(InventoryRow.Name), nameof(InventoryRow.Kind), nameof(InventoryRow.Issue),
             nameof(InventoryRow.Detail), KindColors, badgeWidth: 64), view);
         var body = new DockPanel();
-        var header = Header(status, export);
+        var header = Header(status, admin, export);
         DockPanel.SetDock(header, Dock.Top); body.Children.Add(header);
         DockPanel.SetDock(filters, Dock.Top); body.Children.Add(filters);
         body.Children.Add(WithEmpty(list, EmptyState("", "Apps, fluxos, conexões e tabelas do ambiente aparecem aqui."), () => rows.Count == 0, rows));
 
-        var note = Hint($"Conexões: aponta referências sem conexão; se a conexão em si está quebrada só a API de admin do Power Platform diz. Tabelas: as {EnvironmentInventoryService.TopTables} maiores em registros (contagem do Dataverse, atualizada a cada ~24h); a capacidade em GB fica no Admin Center.", 11);
+        var note = Hint($"Conexões: aponta referências sem conexão; ligue “API de admin” para ver as conexões quebradas e a capacidade em GB. Tabelas: as {EnvironmentInventoryService.TopTables} maiores em registros (contagem do Dataverse, atualizada a cada ~24h).", 11);
         note.Margin = new Thickness(8, 12, 0, 0);
         note.TextWrapping = TextWrapping.Wrap;
         return Page(null, body, CommandBar("", url, load), note);

@@ -52,9 +52,39 @@ public sealed class DiagnosticsPanels(DiagnosticsService service, AppSettings cf
             "falhas_fluxos",
             ctx =>
             {
-                // A reexecução de cloud flow é da API do Power Automate (outro login): abre a execução lá, no botão "Reenviar".
-                var open = Secondary("Abrir para reexecutar", "");
-                open.ToolTip = "Abre a execução no Power Automate, onde o botão Reenviar roda o fluxo de novo";
+                var resubmit = Secondary("Reenviar", "");
+                resubmit.ToolTip = "Reenvia as execuções selecionadas pela API do Power Automate (pede login do Power Platform na 1ª vez)";
+                resubmit.Click += async (_, _) =>
+                {
+                    var runs = ctx.Selected.ToList();
+                    if (runs.Count == 0) { ctx.Status.Text = "Selecione uma ou mais execuções."; return; }
+                    if (MessageBox.Show($"Reenviar {runs.Count} execução(ões)? O fluxo roda de novo com os mesmos dados do gatilho.", "Reenviar",
+                            MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+                    resubmit.IsEnabled = false;
+                    var env = ctx.Env();
+                    var failed = new List<string>();
+                    try
+                    {
+                        for (var i = 0; i < runs.Count; i++)
+                        {
+                            ctx.Status.Text = $"Reenviando {i + 1} de {runs.Count}...";
+                            var r = runs[i];
+                            try { await Task.Run(() => service.ResubmitAsync(env, r)); }
+                            catch (Exception ex) when (ex is not OperationCanceledException)
+                            {
+                                Log.Warning(ex, "[Diagnostics] Reenviar {Run}", r.RunName);
+                                failed.Add($"{r.FlowName}: {ex.Message}");
+                            }
+                        }
+                        ctx.Status.Text = failed.Count == 0
+                            ? $"✓ {runs.Count} execução(ões) reenviada(s). As novas aparecem em alguns segundos."
+                            : $"✗ {runs.Count - failed.Count} reenviada(s), {failed.Count} com erro. {failed[0]}";
+                    }
+                    finally { resubmit.IsEnabled = true; }
+                };
+
+                var open = Secondary("Abrir no Power Automate", "");
+                open.ToolTip = "Abre a execução no Power Automate";
                 open.Click += async (_, _) =>
                 {
                     var runs = ctx.Selected.Take(10).ToList();
@@ -68,7 +98,7 @@ public sealed class DiagnosticsPanels(DiagnosticsService service, AppSettings cf
                     }
                     catch (Exception ex) { Log.Warning(ex, "[Diagnostics] Abrir execução"); ctx.Status.Text = $"✗ {ex.Message}"; }
                 };
-                return [open];
+                return [resubmit, open];
             },
             onEnvChanged: () => envId = null);
     }

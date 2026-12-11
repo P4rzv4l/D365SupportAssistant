@@ -3,8 +3,8 @@
 //  Dataverse: apps (canvas e model-driven), fluxos de nuvem, connection
 //  references e registros por tabela. Marca o que pede atenção: dono
 //  desativado, fluxo desligado, referência sem conexão.
-//  O status real das conexões e a capacidade em GB só saem das APIs de admin
-//  do Power Platform (BAP), que este login não alcança.
+//  Com withAdmin, junta a capacidade em GB e o status real das conexões, que só
+//  saem das APIs de admin do Power Platform (PowerPlatformAdminService).
 // =============================================================================
 
 using System.Net.Http;
@@ -21,7 +21,7 @@ public sealed class EnvironmentInventoryService(HttpClient http, IExternalAuthSe
     private readonly DataverseReader _reader = new(http, auth, "Inventory");
     public const int TopTables = 30;
 
-    public async Task<List<InventoryRow>> LoadAsync(string environmentUrl, CancellationToken ct = default)
+    public async Task<List<InventoryRow>> LoadAsync(string environmentUrl, CancellationToken ct = default, bool withAdmin = false)
     {
         var (env, api) = ParseEnvironment(environmentUrl);
         var rows = new List<InventoryRow>();
@@ -82,6 +82,13 @@ public sealed class EnvironmentInventoryService(HttpClient http, IExternalAuthSe
             foreach (var (table, count) in (await CountsAsync(env, api, ct)).OrderByDescending(t => t.Value).Take(TopTables))
                 rows.Add(new InventoryRow("Tabela", table, $"{count:N0} registros"));
         });
+
+        if (withAdmin)
+        {
+            var admin = new PowerPlatformAdminService(http, auth);
+            await Part("a capacidade (API de admin)", async () => rows.AddRange(await admin.CapacityAsync(env, ct)));
+            await Part("o status das conexões (API de admin)", async () => rows.AddRange(await admin.ConnectionsAsync(env, ct)));
+        }
 
         return rows;
     }
