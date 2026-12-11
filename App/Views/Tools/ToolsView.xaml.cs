@@ -54,6 +54,14 @@ public partial class ToolsView : Page
         AddTool("CodeGen", ProductivityPanels.CodeGen(App.Services.GetRequiredService<CodeGenViewModel>()));
         AddTool("AiAssistant", ProductivityPanels.AiAssistant(App.Services.GetRequiredService<AiAssistantViewModel>()));
 
+        var explorer = new D365Assistant.Core.Services.Tools.DataExplorerService(http, auth);
+        var bulk = App.Services.GetRequiredService<D365Assistant.Core.Services.Tools.BulkUpdateService>();
+        var dv = App.Services.GetRequiredService<D365Assistant.Core.Models.Config.AppSettings>().Dataverse;
+        var url = dv.IsConfigured ? dv.Url.TrimEnd('/') : "";
+        AddTool("Metadata", MetadataPanel.Build(explorer, bulk, url));
+        AddTool("FetchXml", FetchXmlPanel.Build(explorer, bulk, url));
+        AddTool("ImportData", ImportDataPanel.Build(explorer, bulk, url));
+
         var diag = App.Services.GetRequiredService<DiagnosticsPanels>();
         AddTool("FlowRuns", diag.FlowRuns());
         AddTool("PluginTraces", diag.PluginTraces());

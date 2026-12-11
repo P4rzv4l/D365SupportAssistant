@@ -26,10 +26,11 @@ internal sealed class DataPanel
     public readonly StackPanel Actions = new() { Orientation = Orientation.Horizontal };
     private readonly Grid _body;
 
-    public DataPanel(UIElement top, string hint, string emptyGlyph, string emptyText)
+    public DataPanel(UIElement top, string hint, string emptyGlyph, string emptyText, UIElement? below = null)
     {
         Status.Text = hint;
         var head = new StackPanel { Margin = new Thickness(0, 0, 0, 18), Children = { top, Options } };
+        if (below is not null) head.Children.Add(below);
         DockPanel.SetDock(head, Dock.Top); Root.Children.Add(head);
         var header = Header(Status, Actions);
         DockPanel.SetDock(header, Dock.Top); Root.Children.Add(header);
@@ -95,6 +96,21 @@ internal sealed class DataPanel
         finally { Root.IsEnabled = true; }
     }
 
+    /// <summary>Igual ao RunAsync, para chamadas à rede (já assíncronas).</summary>
+    public async Task<T?> RunTaskAsync<T>(string busy, Func<Task<T>> work) where T : class
+    {
+        Root.IsEnabled = false;
+        Status.Text = busy;
+        try { return await work(); }
+        catch (Exception ex)
+        {
+            Serilog.Log.Warning(ex, "[Ferramentas de dados] Falha");
+            Status.Text = $"✗ {ex.Message}";
+            return null;
+        }
+        finally { Root.IsEnabled = true; }
+    }
+
     /// <summary>Pergunta onde salvar e grava fora da UI; build monta a tabela (pode ser pesado).</summary>
     public async Task ExportAsync(string name, Func<DataTable?> build)
     {
@@ -135,7 +151,9 @@ public static class DuplicatesPanel
             "", "As linhas do arquivo e os duplicados aparecem aqui.");
         DataTable? data = null, dups = null;
         var key = DataPanel.Combo();
+        var key2 = DataPanel.Combo(200);
         var date = DataPanel.Combo();
+        var loose = new CheckBox { Content = "Ignorar pontuação, espaços e acentos", VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 16, 10), ToolTip = "\"11.111.111/0001-11\" = \"11111111000111\" e \"São\" = \"Sao\"" };
 
         open.Click += async (_, _) =>
         {
@@ -146,25 +164,28 @@ public static class DuplicatesPanel
             key.SelectedItem = cols.FirstOrDefault(c => c.Contains("mail", StringComparison.OrdinalIgnoreCase)) ?? cols.FirstOrDefault();
             date.ItemsSource = new[] { "(manter a primeira)" }.Concat(cols).ToList();
             date.SelectedIndex = 0;
+            key2.ItemsSource = new[] { "(nenhuma)" }.Concat(cols).ToList();
+            key2.SelectedIndex = 0;
             DataPanel.ShowFile(name, detail, path, t);
             p.Show(t);
             p.Status.Text = "Escolha o campo-chave e clique em Ver duplicados.";
         };
 
         string? DateColumn() => date.SelectedIndex > 0 ? date.SelectedItem as string : null;
+        string[] Keys(string k) => key2.SelectedIndex > 0 && key2.SelectedItem is string k2 && k2 != k ? [k, k2] : [k];
 
         var find = Primary("Ver duplicados");
         find.Click += async (_, _) =>
         {
             if (data is null || key.SelectedItem is not string k) { p.Status.Text = "Abra um arquivo primeiro."; return; }
-            var d = data;
-            if (await p.RunAsync("Procurando duplicados...", () => DataTools.FindDuplicates(d, k)) is not { } found) return;
+            var (d, keys, l) = (data, Keys(k), loose.IsChecked == true);
+            if (await p.RunAsync("Procurando duplicados...", () => DataTools.FindDuplicates(d, keys, l)) is not { } found) return;
             dups = found;
             p.Show(dups);
-            var groups = dups.Rows.Cast<DataRow>().Select(r => r[k]?.ToString()?.Trim().ToLowerInvariant()).Distinct().Count();
+            var what = string.Join(" + ", keys);
             p.Status.Text = dups.Rows.Count == 0
-                ? $"Nenhum valor repetido em \"{k}\"."
-                : $"{groups} valor(es) de \"{k}\" repetido(s), em {dups.Rows.Count} linha(s).";
+                ? $"Nenhum valor repetido em \"{what}\"."
+                : $"{DataTools.GroupCount(dups)} valor(es) de \"{what}\" repetido(s), em {dups.Rows.Count} linha(s).";
         };
         find.VerticalAlignment = VerticalAlignment.Bottom;
 
@@ -175,12 +196,14 @@ public static class DuplicatesPanel
         exportClean.Click += async (_, _) =>
         {
             if (data is null || key.SelectedItem is not string k) { p.Status.Text = "Abra um arquivo primeiro."; return; }
-            var (d, dc) = (data, DateColumn());
-            await p.ExportAsync("sem_duplicados", () => DataTools.RemoveDuplicates(d, k, dc));
+            var (d, keys, l, dc) = (data, Keys(k), loose.IsChecked == true, DateColumn());
+            await p.ExportAsync("sem_duplicados", () => DataTools.RemoveDuplicates(d, keys, l, dc));
         };
 
         p.Option("Campo-chave", key);
+        p.Option("E também (opcional)", key2);
         p.Option("Manter a mais recente por", date);
+        p.Options.Children.Add(loose);
         p.Options.Children.Add(find);
         p.Action(exportDups);
         p.Action(exportClean);

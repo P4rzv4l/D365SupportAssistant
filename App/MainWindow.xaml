@@ -169,6 +169,24 @@
                                 <TextBlock Text="Conversor"/>
                             </StackPanel>
                         </Button>
+                        <Button Tag="Tool:Metadata" Style="{StaticResource SidebarBtn}" Click="NavBtn_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE8F1;" Style="{StaticResource NavIcon}"/>
+                                <TextBlock Text="Metadados"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Tag="Tool:FetchXml" Style="{StaticResource SidebarBtn}" Click="NavBtn_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE943;" Style="{StaticResource NavIcon}"/>
+                                <TextBlock Text="FetchXML"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Tag="Tool:ImportData" Style="{StaticResource SidebarBtn}" Click="NavBtn_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE8B5;" Style="{StaticResource NavIcon}"/>
+                                <TextBlock Text="Importar dados"/>
+                            </StackPanel>
+                        </Button>
 
                         <TextBlock Text="FERRAMENTAS" Style="{StaticResource NavGroup}"/>
                         <Button Tag="Tool:BulkUpdate" Style="{StaticResource SidebarBtn}" Click="NavBtn_Click">

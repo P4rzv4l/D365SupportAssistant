@@ -33,17 +33,7 @@ public static class TabularFile
         switch (Path.GetExtension(path).ToLowerInvariant())
         {
             case ".xlsx":
-                using (var wb = new XLWorkbook())
-                {
-                    var ws = wb.Worksheets.Add(SheetName(t.TableName));
-                    for (var c = 0; c < t.Columns.Count; c++) ws.Cell(1, c + 1).Value = t.Columns[c].ColumnName;
-                    for (var r = 0; r < t.Rows.Count; r++)
-                        for (var c = 0; c < t.Columns.Count; c++)
-                            ws.Cell(r + 2, c + 1).Value = Cell(t.Rows[r][c]?.ToString() ?? "");
-                    ws.Row(1).Style.Font.Bold = true;
-                    ws.Columns().AdjustToContents(1, 500, 8, 80); // medir tudo trava em arquivos grandes
-                    wb.SaveAs(path);
-                }
+                SaveWorkbook([t], path);
                 break;
             case ".json":
                 var arr = new JsonArray();
@@ -71,6 +61,23 @@ public static class TabularFile
             default:
                 throw new NotSupportedException("Salve como .xlsx, .json ou .csv.");
         }
+    }
+
+    /// <summary>Uma aba por tabela (nome da aba = TableName).</summary>
+    public static void SaveWorkbook(IEnumerable<DataTable> tables, string path)
+    {
+        using var wb = new XLWorkbook();
+        foreach (var t in tables)
+        {
+            var ws = wb.Worksheets.Add(SheetName(t.TableName));
+            for (var c = 0; c < t.Columns.Count; c++) ws.Cell(1, c + 1).Value = t.Columns[c].ColumnName;
+            for (var r = 0; r < t.Rows.Count; r++)
+                for (var c = 0; c < t.Columns.Count; c++)
+                    ws.Cell(r + 2, c + 1).Value = Cell(t.Rows[r][c]?.ToString() ?? "");
+            ws.Row(1).Style.Font.Bold = true;
+            ws.Columns().AdjustToContents(1, 500, 8, 80); // medir tudo trava em arquivos grandes
+        }
+        wb.SaveAs(path);
     }
 
     // ── JSON ──────────────────────────────────────────────────────────────────
@@ -243,15 +250,31 @@ public static class DataTools
 {
     private static string Key(DataRow r, string column) => (r[column]?.ToString() ?? "").Trim().ToLowerInvariant();
 
-    /// <summary>Linhas cuja chave aparece mais de uma vez, agrupadas, com a coluna "_qtd".</summary>
-    public static DataTable FindDuplicates(DataTable t, string keyColumn)
+    /// <summary>
+    /// Chave de uma ou mais colunas. loose: sem acentos, pontuação e espaços
+    /// ("11.111.111/0001-11" = "11111111000111", "São" = "Sao"). Vazia se todas vazias.
+    /// </summary>
+    private static string Key(DataRow r, IReadOnlyList<string> columns, bool loose)
     {
+        var parts = columns.Select(c => loose ? Loose(r[c]?.ToString()) : Key(r, c)).ToList();
+        return parts.All(p => p.Length == 0) ? "" : string.Join("\u001f", parts);
+    }
+
+    private static string Loose(string? v) => new((v ?? "").Normalize(NormalizationForm.FormD)
+        .Where(char.IsLetterOrDigit).Select(char.ToLowerInvariant).ToArray());
+
+    /// <summary>Linhas cuja chave aparece mais de uma vez, agrupadas, com a coluna "_qtd".</summary>
+    public static DataTable FindDuplicates(DataTable t, string keyColumn) => FindDuplicates(t, [keyColumn], false);
+
+    public static DataTable FindDuplicates(DataTable t, IReadOnlyList<string> keyColumns, bool loose)
+    {
+        string Key(DataRow r) => DataTools.Key(r, keyColumns, loose);
         var result = t.Clone();
         result.TableName = "Duplicados";
         result.Columns.Add(TabularFile.UniqueName(result, "_qtd")).SetOrdinal(0);
         foreach (var g in t.Rows.Cast<DataRow>()
-                     .Where(r => Key(r, keyColumn).Length > 0)
-                     .GroupBy(r => Key(r, keyColumn))
+                     .Where(r => Key(r).Length > 0)
+                     .GroupBy(Key)
                      .Where(g => g.Count() > 1)
                      .OrderByDescending(g => g.Count()))
             foreach (var r in g)
@@ -259,18 +282,26 @@ public static class DataTools
         return result;
     }
 
+    /// <summary>Quantos valores repetidos há no resultado de FindDuplicates (cada grupo tem _qtd linhas).</summary>
+    public static int GroupCount(DataTable duplicates) =>
+        (int)Math.Round(duplicates.Rows.Cast<DataRow>().Sum(r => 1.0 / int.Parse(r[0].ToString()!)));
+
     /// <summary>
     /// Uma linha por chave. Com dateColumn, fica a mais recente; sem, a primeira.
     /// Linhas com chave vazia são mantidas como estão.
     /// </summary>
-    public static DataTable RemoveDuplicates(DataTable t, string keyColumn, string? dateColumn)
+    public static DataTable RemoveDuplicates(DataTable t, string keyColumn, string? dateColumn) =>
+        RemoveDuplicates(t, [keyColumn], false, dateColumn);
+
+    public static DataTable RemoveDuplicates(DataTable t, IReadOnlyList<string> keyColumns, bool loose, string? dateColumn)
     {
+        string Key(DataRow r) => DataTools.Key(r, keyColumns, loose);
         var result = t.Clone();
         result.TableName = "Sem duplicados";
         var rows = t.Rows.Cast<DataRow>();
-        foreach (var r in rows.Where(r => Key(r, keyColumn).Length == 0))
+        foreach (var r in rows.Where(r => Key(r).Length == 0))
             result.ImportRow(r);
-        foreach (var g in rows.Where(r => Key(r, keyColumn).Length > 0).GroupBy(r => Key(r, keyColumn)))
+        foreach (var g in rows.Where(r => Key(r).Length > 0).GroupBy(Key))
         {
             var keep = string.IsNullOrEmpty(dateColumn)
                 ? g.First()

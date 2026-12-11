@@ -41,7 +41,8 @@ public sealed record FieldInfo(string LogicalName, string Name, string Type, boo
 /// <summary>Condição do filtro: operador é o de FetchXML (eq, ne, like, null, ...).</summary>
 public sealed record Condition(string Field, string Operator, string Value, bool IsDate = false);
 
-public sealed record BulkFailure(Guid Id, string Error);
+/// <param name="Index">Posição na lista enviada (criações não têm Id).</param>
+public sealed record BulkFailure(Guid Id, int Index, string Error);
 
 /// <summary>Registros do filtro; More = o filtro pega mais do que o limite.</summary>
 public sealed record FetchResult(List<JsonElement> Records, bool More);
@@ -323,7 +324,7 @@ public sealed class BulkUpdateService(HttpClient http, IExternalAuthService auth
             }
             for (var j = 0; j < batch.Count; j++)
                 if (j >= statuses.Count || statuses[j].Status is < 200 or >= 300)
-                    failures.Add(new BulkFailure(batch[j].Id, j >= statuses.Count ? "Sem resposta para este registro."
+                    failures.Add(new BulkFailure(batch[j].Id, i + j, j >= statuses.Count ? "Sem resposta para este registro."
                         : statuses[j].Status == 412 ? "Registro mudou depois da leitura (ou não existe neste ambiente); não foi alterado."
                         : statuses[j].Error));
             progress?.Report((i + batch.Count, failures.Count));
@@ -379,9 +380,10 @@ public sealed class BulkUpdateService(HttpClient http, IExternalAuthService auth
         {
             sb.Append($"--{boundary}\r\n");
             sb.Append("Content-Type: application/http\r\nContent-Transfer-Encoding: binary\r\n\r\n");
-            sb.Append($"PATCH {api}/{entitySet}({id}) HTTP/1.1\r\n");
+            // Sem Id = criar (POST); ETag vazio = PATCH sem If-Match, que cria se não existir (upsert).
+            sb.Append(id == Guid.Empty ? $"POST {api}/{entitySet} HTTP/1.1\r\n" : $"PATCH {api}/{entitySet}({id}) HTTP/1.1\r\n");
             // If-Match nunca deixa o PATCH criar registro; com ETag, também não sobrescreve mudança alheia.
-            sb.Append($"Content-Type: application/json\r\nIf-Match: {etag}\r\n\r\n");
+            sb.Append(id == Guid.Empty || etag.Length == 0 ? "Content-Type: application/json\r\n\r\n" : $"Content-Type: application/json\r\nIf-Match: {etag}\r\n\r\n");
             sb.Append(body.ToJsonString()).Append("\r\n");
         }
         sb.Append($"--{boundary}--\r\n");
