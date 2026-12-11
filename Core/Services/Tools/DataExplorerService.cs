@@ -23,6 +23,14 @@ public sealed record FetchUrls(string WebApi, string? OData, string? ODataError)
 
 public enum ImportMode { Create, Update, Upsert }
 
+/// <summary>Como achar o registro de um lookup: nome principal ou chave alternativa (atributos).</summary>
+public sealed record LookupKey(string Label, string[] Attributes);
+
+public sealed record LookupTarget(string LogicalName, string EntitySet, string PrimaryId, string PrimaryName, List<LookupKey> Keys);
+
+/// <summary>Valor do arquivo resolvido: Property@odata.bind = Path; ou Error.</summary>
+public sealed record LookupBind(string Property, string Path, string? Error = null);
+
 public sealed class DataExplorerService(HttpClient http, IExternalAuthService auth)
 {
     /// <summary>Teto de registros lidos por execução de FetchXML (paginando de 5000 em 5000).</summary>
@@ -229,13 +237,93 @@ public sealed class DataExplorerService(HttpClient http, IExternalAuthService au
 
     // ── Importação ────────────────────────────────────────────────────────────
 
+    /// <summary>Tabela de destino de um lookup, com o nome principal e as chaves alternativas.</summary>
+    public async Task<LookupTarget> LookupTargetAsync(string environmentUrl, string logicalName, CancellationToken ct = default)
+    {
+        var (env, api) = ParseEnvironment(environmentUrl);
+        using var doc = await _reader.GetJsonAsync(env,
+            $"{api}/EntityDefinitions(LogicalName='{SafeName(logicalName)}')?$select=LogicalName,EntitySetName,PrimaryIdAttribute,PrimaryNameAttribute" +
+            "&$expand=Keys($select=LogicalName,DisplayName,KeyAttributes)", ct);
+        var e = doc.RootElement;
+        var name = Str(e, "PrimaryNameAttribute");
+        var keys = new List<LookupKey>();
+        if (name.Length > 0) keys.Add(new LookupKey($"Nome ({name})", [name]));
+        if (e.TryGetProperty("Keys", out var ks) && ks.ValueKind == JsonValueKind.Array)
+            foreach (var k in ks.EnumerateArray())
+            {
+                var attrs = k.TryGetProperty("KeyAttributes", out var ka) && ka.ValueKind == JsonValueKind.Array
+                    ? ka.EnumerateArray().Select(a => a.GetString() ?? "").Where(a => a.Length > 0).ToArray() : [];
+                if (attrs.Length == 0) continue;
+                var label = Label(k, "DisplayName") is { Length: > 0 } l ? l : Str(k, "LogicalName");
+                keys.Add(new LookupKey($"Chave {label} ({string.Join(" | ", attrs)})", attrs));
+            }
+        return new LookupTarget(Str(e, "LogicalName"), Str(e, "EntitySetName"), Str(e, "PrimaryIdAttribute"), name, keys);
+    }
+
+    /// <summary>
+    /// Resolve os valores de uma coluna de lookup em registros do destino. GUID casa pelo id;
+    /// texto casa pelo nome principal (em cada destino, se o lookup for polimórfico) ou pela
+    /// chave alternativa escolhida (vários atributos: valores separados por "|").
+    /// Nenhum ou mais de um registro vira erro da linha, nunca um palpite.
+    /// </summary>
+    public async Task<Dictionary<string, LookupBind>> ResolveLookupAsync(string environmentUrl, string table, FieldInfo field,
+        string[]? key, IEnumerable<string> values, CancellationToken ct = default)
+    {
+        var (env, api) = ParseEnvironment(environmentUrl);
+        var nav = (await _reader.GetAllAsync(env,
+                $"{api}/EntityDefinitions(LogicalName='{SafeName(table)}')/ManyToOneRelationships?$select=ReferencingAttribute,ReferencedEntity,ReferencingEntityNavigationPropertyName", ct))
+            .Where(r => string.Equals(Str(r, "ReferencingAttribute"), field.LogicalName, StringComparison.OrdinalIgnoreCase))
+            .GroupBy(r => Str(r, "ReferencedEntity"), StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => Str(g.First(), "ReferencingEntityNavigationPropertyName"), StringComparer.OrdinalIgnoreCase);
+        var targets = new List<LookupTarget>();
+        foreach (var t in field.Targets ?? [])
+            if (nav.ContainsKey(t)) targets.Add(await LookupTargetAsync(env, t, ct));
+        if (targets.Count == 0) throw new InvalidOperationException($"Não achei o relacionamento do lookup {field.Display}.");
+        if (key is not null && targets.Count > 1) throw new ArgumentException("Chave alternativa só vale para lookup com um destino.");
+
+        var result = new System.Collections.Concurrent.ConcurrentDictionary<string, LookupBind>(StringComparer.OrdinalIgnoreCase);
+        var distinct = values.Select(v => v.Trim()).Where(v => v.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase);
+        await Parallel.ForEachAsync(distinct, new ParallelOptions { MaxDegreeOfParallelism = 4, CancellationToken = ct }, async (value, c) =>
+        {
+            var matches = new List<(LookupTarget T, string Id)>();
+            foreach (var t in targets)
+            {
+                string[] attrs = Guid.TryParse(value, out _) ? [t.PrimaryId] : key ?? [t.PrimaryName];
+                string[] parts = attrs.Length == 1 ? [value] : value.Split('|').Select(p => p.Trim()).ToArray();
+                if (parts.Length != attrs.Length || attrs.Any(a => a.Length == 0))
+                {
+                    result[value] = new LookupBind("", "", attrs.Any(a => a.Length == 0)
+                        ? $"{t.LogicalName} não tem nome principal: use o GUID."
+                        : $"\"{value}\" precisa de {attrs.Length} valores separados por |.");
+                    return;
+                }
+                var fetch = new XElement("fetch", new XAttribute("top", 2),
+                    new XElement("entity", new XAttribute("name", t.LogicalName),
+                        new XElement("attribute", new XAttribute("name", t.PrimaryId)),
+                        new XElement("filter", attrs.Select((a, i) => new XElement("condition",
+                            new XAttribute("attribute", a), new XAttribute("operator", "eq"), new XAttribute("value", parts[i]))))));
+                using var doc = await _reader.GetJsonAsync(env, $"{api}/{t.EntitySet}?fetchXml={Uri.EscapeDataString(fetch.ToString(SaveOptions.DisableFormatting))}", c);
+                foreach (var r in doc.RootElement.GetProperty("value").EnumerateArray()) matches.Add((t, Str(r, t.PrimaryId)));
+            }
+            result[value] = matches.Count switch
+            {
+                0 => new LookupBind("", "", $"\"{value}\" não encontrado em {string.Join("/", targets.Select(t => t.LogicalName))}."),
+                1 => new LookupBind(nav[matches[0].T.LogicalName], $"{api}/{matches[0].T.EntitySet}({matches[0].Id})"),
+                _ => new LookupBind("", "", $"\"{value}\" é ambíguo: mais de um registro com esse valor."),
+            };
+        });
+        return new Dictionary<string, LookupBind>(result, StringComparer.OrdinalIgnoreCase);
+    }
+
     /// <summary>
     /// Linhas do arquivo → corpos JSON, pelo mapeamento coluna do arquivo → campo.
     /// Célula vazia não mexe no campo. Option set aceita o número ou o rótulo.
-    /// Update/Upsert precisam da coluna com o GUID do registro.
+    /// Update/Upsert precisam da coluna com o GUID do registro. Lookups vêm resolvidos em
+    /// lookups (coluna do arquivo → valor → bind), de ResolveLookupAsync.
     /// </summary>
     public static (List<(int Row, Guid Id, JsonObject Body)> Ok, List<(int Row, string Error)> Errors) BuildImport(
-        DataTable file, IReadOnlyList<(string Column, FieldInfo Field)> map, string? idColumn, ImportMode mode, string primaryId)
+        DataTable file, IReadOnlyList<(string Column, FieldInfo Field)> map, string? idColumn, ImportMode mode, string primaryId,
+        IReadOnlyDictionary<string, Dictionary<string, LookupBind>>? lookups = null)
     {
         if (map.Count == 0) throw new ArgumentException("Mapeie pelo menos uma coluna do arquivo para um campo.");
         if (mode != ImportMode.Create && string.IsNullOrEmpty(idColumn))
@@ -261,6 +349,13 @@ public sealed class DataExplorerService(HttpClient http, IExternalAuthService au
                 {
                     var text = r[col]?.ToString() ?? "";
                     if (text.Trim().Length == 0) continue;
+                    if (lookups is not null && lookups.TryGetValue(col, out var binds))
+                    {
+                        var b = binds.GetValueOrDefault(text.Trim()) ?? throw new FormatException($"\"{text.Trim()}\" não foi resolvido.");
+                        if (b.Error is not null) throw new FormatException(b.Error);
+                        body[$"{b.Property}@odata.bind"] = b.Path;
+                        continue;
+                    }
                     body[f.LogicalName] = ImportValue(f, text);
                 }
                 if (body.Count == 0) { errors.Add((line, "Linha sem nenhum valor nas colunas mapeadas.")); continue; }

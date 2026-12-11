@@ -146,6 +146,37 @@ public class DataExplorerTests
     }
 
     [Fact]
+    public async Task Lookup_resolve_por_nome_e_marca_ambiguo_e_ausente()
+    {
+        var handler = new FakeHandler(new()
+        {
+            ["ManyToOneRelationships"] = """{"value":[{"ReferencingAttribute":"parentaccountid","ReferencedEntity":"account","ReferencingEntityNavigationPropertyName":"parentaccountid"},{"ReferencingAttribute":"ownerid","ReferencedEntity":"systemuser","ReferencingEntityNavigationPropertyName":"ownerid"}]}""",
+            ["LogicalName='account')?"] = """{"LogicalName":"account","EntitySetName":"accounts","PrimaryIdAttribute":"accountid","PrimaryNameAttribute":"name","Keys":[]}""",
+            ["\"Contoso\""] = """{"value":[{"accountid":"11111111-1111-1111-1111-111111111111"}]}""",
+            ["\"Dup\""] = """{"value":[{"accountid":"11111111-1111-1111-1111-111111111111"},{"accountid":"22222222-2222-2222-2222-222222222222"}]}""",
+            ["\"Nada\""] = """{"value":[]}""",
+        });
+        var svc = new DataExplorerService(new HttpClient(handler), new FakeAuth());
+        var parent = new FieldInfo("parentaccountid", "Conta pai", "Lookup", false, null, Targets: ["account"]);
+        var binds = await svc.ResolveLookupAsync("https://org.crm.dynamics.com", "account", parent, null, ["Contoso", "contoso ", "Dup", "Nada", ""]);
+
+        Assert.Equal(3, binds.Count);
+        Assert.Equal("parentaccountid", binds["Contoso"].Property);
+        Assert.Equal("https://org.crm.dynamics.com/api/data/v9.2/accounts(11111111-1111-1111-1111-111111111111)", binds["Contoso"].Path);
+        Assert.Contains("ambíguo", binds["Dup"].Error);
+        Assert.Contains("não encontrado", binds["Nada"].Error);
+
+        var file = new DataTable();
+        file.Columns.Add("nome"); file.Columns.Add("pai");
+        file.Rows.Add("A", "Contoso"); file.Rows.Add("B", "Dup"); file.Rows.Add("C", "");
+        var (ok, errors) = DataExplorerService.BuildImport(file, [("nome", Name), ("pai", parent)], null, ImportMode.Create, "accountid",
+            new Dictionary<string, Dictionary<string, LookupBind>> { ["pai"] = binds });
+        Assert.Equal(binds["Contoso"].Path, (string)ok[0].Body["parentaccountid@odata.bind"]!);
+        Assert.False(ok[1].Body.ContainsKey("parentaccountid@odata.bind")); // célula vazia não mexe
+        Assert.Equal(3, errors.Single().Row);
+    }
+
+    [Fact]
     public void Lote_cria_com_POST_e_upsert_sem_If_Match()
     {
         var id = Guid.NewGuid();

@@ -8,6 +8,7 @@
 using D365Assistant.Core.Services.Tools;
 using D365Assistant.Views.Theme;
 using D365Assistant.Views.Tools.Components;
+using Serilog;
 using System.Data;
 using System.IO;
 using System.Text.Json.Nodes;
@@ -321,7 +322,7 @@ public static class ImportDataPanel
         var fileBar = DataPanel.FileBar("Abra o arquivo com os dados", out var name, out var detail, open);
         fileBar.Margin = new Thickness(0, 12, 0, 0);
         var mapping = new WrapPanel();
-        var mapHint = Hint("Conecte, escolha a tabela e abra o arquivo: cada coluna do arquivo ganha um campo de destino aqui. Lookups ainda não entram.");
+        var mapHint = Hint("Conecte, escolha a tabela e abra o arquivo: cada coluna do arquivo ganha um campo de destino aqui. Lookup aceita o GUID, o nome principal ou uma chave alternativa do destino.");
         mapHint.Margin = new Thickness(2, 0, 0, 10);
         var below = new StackPanel { Children = { Title("Mapeamento", 13), mapHint, mapping } };
         below.Children[0].SetValue(FrameworkElement.MarginProperty, new Thickness(2, 6, 0, 2));
@@ -345,11 +346,33 @@ public static class ImportDataPanel
             {
                 var combo = new ComboBox { Width = 220, Tag = c.ColumnName };
                 combo.Items.Add(new ComboBoxItem { Content = "(ignorar)" });
-                foreach (var f in fields) combo.Items.Add(new ComboBoxItem { Content = f.Display, Tag = f });
+                foreach (var f in fields)
+                    combo.Items.Add(new ComboBoxItem { Content = f.Targets is { } tg ? $"{f.Display} → {string.Join("/", tg)}" : f.Display, Tag = f });
+                // Lookup: por onde achar o registro de destino (Tag = atributos da chave; null = nome principal ou GUID).
+                var by = new ComboBox { Width = 220, Margin = new Thickness(0, 6, 0, 0), Visibility = Visibility.Collapsed,
+                                        ToolTip = "Como achar o registro de destino. Chave com vários campos: valores separados por |" };
+                combo.SelectionChanged += async (_, _) =>
+                {
+                    by.Items.Clear();
+                    if ((combo.SelectedItem as ComboBoxItem)?.Tag is not FieldInfo { Targets: { Count: > 0 } targets }) { by.Visibility = Visibility.Collapsed; return; }
+                    by.Items.Add(new ComboBoxItem { Content = "Por nome principal ou GUID" });
+                    by.SelectedIndex = 0;
+                    by.Visibility = Visibility.Visible;
+                    if (targets.Count != 1) return;
+                    var env = picker.Env;
+                    try
+                    {
+                        var target = await Task.Run(() => svc.LookupTargetAsync(env, targets[0]));
+                        foreach (var k in target.Keys.Where(k => !k.Attributes.SequenceEqual([target.PrimaryName])))
+                            by.Items.Add(new ComboBoxItem { Content = $"Por {k.Label}", Tag = k.Attributes });
+                    }
+                    catch (Exception ex) { Log.Warning(ex, "[Import] Chaves de {Target}", targets[0]); }
+                };
                 var match = fields.FirstOrDefault(f => string.Equals(f.LogicalName, c.ColumnName, StringComparison.OrdinalIgnoreCase)
                                                     || string.Equals(f.Name, c.ColumnName, StringComparison.CurrentCultureIgnoreCase));
                 combo.SelectedIndex = match is null ? 0 : fields.IndexOf(match) + 1;
                 var field = Field(c.ColumnName, combo, 10);
+                field.Children.Add(by);
                 field.Margin = new Thickness(0, 0, 14, 10);
                 mapping.Children.Add(field);
             }
@@ -371,7 +394,7 @@ public static class ImportDataPanel
             if (picker.Selected is not { } t) return;
             var env = picker.Env;
             if (await p.RunTaskAsync($"Carregando campos de {t.Display}...", () => bulk.ListFieldsAsync(env, t.LogicalName)) is not { } all) return;
-            fields = all.Where(f => f.CanUpdate).ToList();
+            fields = all.Where(f => f.CanUpdate || f.Targets is { Count: > 0 }).ToList();
             RebuildMapping();
             RefreshIdColumn();
             p.Status.Text = data is null ? $"{fields.Count} campo(s) graváveis. Abra o arquivo." : "Confira o mapeamento e clique em Importar.";
@@ -398,13 +421,26 @@ public static class ImportDataPanel
         import.Click += async (_, _) =>
         {
             if (picker.Selected is not { } table || data is null) { p.Status.Text = "Conecte, escolha a tabela e abra o arquivo."; return; }
-            var map = mapping.Children.OfType<StackPanel>().Select(s => s.Children[1]).OfType<ComboBox>()
-                .Where(c => (c.SelectedItem as ComboBoxItem)?.Tag is FieldInfo)
-                .Select(c => ((string)c.Tag, (FieldInfo)((ComboBoxItem)c.SelectedItem).Tag)).ToList();
+            var chosen = mapping.Children.OfType<StackPanel>()
+                .Select(s => (Combo: (ComboBox)s.Children[1], By: (ComboBox)s.Children[2]))
+                .Where(x => (x.Combo.SelectedItem as ComboBoxItem)?.Tag is FieldInfo)
+                .Select(x => (Column: (string)x.Combo.Tag, Field: (FieldInfo)((ComboBoxItem)x.Combo.SelectedItem).Tag, Key: (x.By.SelectedItem as ComboBoxItem)?.Tag as string[]))
+                .ToList();
+            var map = chosen.Select(x => (x.Column, x.Field)).ToList();
             var idColumn = idCol.SelectedIndex > 0 ? idCol.SelectedItem as string : null;
+
+            // Lookups: resolve cada valor distinto no destino antes de montar as linhas.
+            var lookups = new Dictionary<string, Dictionary<string, LookupBind>>();
+            foreach (var (col, f, key) in chosen.Where(x => x.Field.Targets is { Count: > 0 }))
+            {
+                var values = data.Rows.Cast<DataRow>().Select(r => r[col]?.ToString() ?? "").ToList();
+                var lenv = picker.Env;
+                if (await p.RunTaskAsync($"Resolvendo {f.Display}...", () => svc.ResolveLookupAsync(lenv, table.LogicalName, f, key, values)) is not { } binds) return;
+                lookups[col] = binds;
+            }
             List<(int Row, Guid Id, JsonObject Body)> ok;
             List<(int Row, string Error)> errors;
-            try { (ok, errors) = DataExplorerService.BuildImport(data, map, idColumn, mode, table.PrimaryId); }
+            try { (ok, errors) = DataExplorerService.BuildImport(data, map, idColumn, mode, table.PrimaryId, lookups); }
             catch (ArgumentException ex) { p.Status.Text = $"✗ {ex.Message}"; return; }
 
             result = ResultTable(errors.Select(e => (e.Row, "Não enviada", e.Error)));

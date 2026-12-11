@@ -33,7 +33,9 @@ public sealed record OptionInfo(int Value, string Label)
 }
 
 /// <param name="DateBehavior">Para DateTime: UserLocal, DateOnly ou TimeZoneIndependent.</param>
-public sealed record FieldInfo(string LogicalName, string Name, string Type, bool CanUpdate, List<OptionInfo>? Options, string? DateBehavior = null)
+/// <param name="Targets">Lookup gravável: tabelas de destino (CanUpdate fica false; só a importação grava lookup).</param>
+public sealed record FieldInfo(string LogicalName, string Name, string Type, bool CanUpdate, List<OptionInfo>? Options, string? DateBehavior = null,
+    List<string>? Targets = null)
 {
     public string Display => string.IsNullOrEmpty(Name) ? LogicalName : $"{Name} ({LogicalName})";
 }
@@ -129,6 +131,11 @@ public sealed class BulkUpdateService(HttpClient http, IExternalAuthService auth
             behaviors[Str(a, "LogicalName")] = b.Length > 0 ? b : Str(a, "Format") == "DateOnly" ? "DateOnly" : "UserLocal";
         }
 
+        var targets = new Dictionary<string, List<string>>();
+        foreach (var a in await _reader.GetAllAsync(env, $"{baseUrl}/Microsoft.Dynamics.CRM.LookupAttributeMetadata?$select=LogicalName,Targets", ct))
+            if (a.TryGetProperty("Targets", out var tg) && tg.ValueKind == JsonValueKind.Array)
+                targets[Str(a, "LogicalName")] = tg.EnumerateArray().Select(t => t.GetString() ?? "").Where(t => t.Length > 0).ToList();
+
         return attrs
             .Where(a => Supported.Contains(Str(a, "AttributeType"))
                         && Bool(a, "IsValidForRead")
@@ -139,7 +146,8 @@ public sealed class BulkUpdateService(HttpClient http, IExternalAuthService auth
                 var type = Str(a, "AttributeType");
                 var opts = type == "Boolean" ? [new OptionInfo(1, "Sim"), new OptionInfo(0, "Não")] : options.GetValueOrDefault(name);
                 return new FieldInfo(name, Label(a, "DisplayName"), type,
-                                     Bool(a, "IsValidForUpdate") && !LookupTypes.Contains(type), opts, behaviors.GetValueOrDefault(name));
+                                     Bool(a, "IsValidForUpdate") && !LookupTypes.Contains(type), opts, behaviors.GetValueOrDefault(name),
+                                     LookupTypes.Contains(type) && Bool(a, "IsValidForUpdate") ? targets.GetValueOrDefault(name) : null);
             })
             .OrderBy(f => f.Display, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
