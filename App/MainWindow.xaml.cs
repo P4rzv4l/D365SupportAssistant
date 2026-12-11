@@ -129,6 +129,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         ["Tool:PluginTraces"] = ("Diagnóstico", "Plugin Trace Log"),
         ["Tool:SystemJobs"] = ("Diagnóstico", "System jobs"),
         ["Tool:Audit"] = ("Diagnóstico", "Auditoria de registro"),
+        ["Tool:CodeGen"] = ("Produtividade", "Gerar código"),
+        ["Tool:AiAssistant"] = ("Produtividade", "Assistente de IA"),
         ["Todo"] = ("Produtividade", "Tarefas"),
         ["Notes"] = ("Produtividade", "Notas"),
         ["Dashboard"] = ("Suporte", "Chamados"),
@@ -376,6 +378,54 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             Log.Warning("Erro ao carregar usuário: {Error}", ex.Message);
             UserName = "Usuário";
         }
+    }
+
+    // ── Paleta de comandos (Ctrl+K) ──────────────────────────────────────────
+
+    private void Window_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key == System.Windows.Input.Key.K && System.Windows.Input.Keyboard.Modifiers == System.Windows.Input.ModifierKeys.Control)
+        {
+            OpenPalette();
+            e.Handled = true;
+        }
+    }
+
+    private void OpenPalette_Click(object sender, RoutedEventArgs e) => OpenPalette();
+
+    private void OpenPalette()
+    {
+        var cfg = App.Services.GetRequiredService<D365Assistant.Core.Models.Config.AppSettings>();
+        new CommandPalette(this, SidebarTools(),
+            App.Services.GetRequiredService<D365Assistant.Core.Services.Tools.BulkUpdateService>(),
+            cfg.Dataverse.IsConfigured ? cfg.Dataverse.Url : "").Show();
+    }
+
+    /// <summary>Cada botão da sidebar (Tag = destino) vira um item, com o grupo de onde ele está.</summary>
+    private List<PaletteItem> SidebarTools()
+    {
+        var items = new List<PaletteItem>();
+        var navGroup = FindResource("NavGroup");
+        var navIcon = FindResource("NavIcon");
+        var group = "";
+        void Walk(DependencyObject node)
+        {
+            if (node is TextBlock tb && tb.Style == navGroup) { group = tb.Text; return; }
+            if (node is Button { Tag: string tag } btn && btn.Content is Panel p)
+            {
+                var texts = p.Children.OfType<TextBlock>().ToList();
+                var title = texts.FirstOrDefault(t => t.Style != navIcon)?.Text ?? tag;
+                var glyph = texts.FirstOrDefault(t => t.Style == navIcon)?.Text ?? "";
+                var g = group.Length == 0 ? "" : char.ToUpper(group[0]) + group[1..].ToLowerInvariant();
+                items.Add(new PaletteItem(glyph, title, g, () => NavigateTo(tag, btn)));
+                return;
+            }
+            foreach (var child in LogicalTreeHelper.GetChildren(node).OfType<DependencyObject>()) Walk(child);
+        }
+        Walk(NavList);
+        group = "";
+        Walk(BtnSettings);
+        return items;
     }
 
     // A sidebar é a única navegação: sem histórico, o "voltar" do mouse/Alt+← não

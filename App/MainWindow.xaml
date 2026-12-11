@@ -11,6 +11,7 @@
         Background="#262624"
         WindowStyle="SingleBorderWindow"
         Closing="Window_Closing"
+        PreviewKeyDown="Window_PreviewKeyDown"
 >
 
     <!-- Layout "Sidebar agrupada": navegação por grupos (Análise, Ferramentas,
@@ -106,8 +107,17 @@
                     </Button>
                 </Border>
 
+                <!-- Paleta de comandos (Ctrl+K) -->
+                <Button DockPanel.Dock="Top" Style="{StaticResource SidebarBtn}" Click="OpenPalette_Click" Margin="0,6,0,0" ToolTip="Paleta de comandos (Ctrl+K)">
+                    <DockPanel Width="210">
+                        <TextBlock Text="Ctrl+K" DockPanel.Dock="Right" FontSize="11" Foreground="#7F7D76" VerticalAlignment="Center"/>
+                        <TextBlock Text="&#xE721;" Style="{StaticResource NavIcon}"/>
+                        <TextBlock Text="Buscar" VerticalAlignment="Center"/>
+                    </DockPanel>
+                </Button>
+
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    <StackPanel>
+                    <StackPanel x:Name="NavList">
                         <TextBlock Text="ANÁLISE" Style="{StaticResource NavGroup}"/>
                         <Button x:Name="BtnDependencies" Tag="Tool:Dependencies" Style="{StaticResource SidebarBtn}" Click="NavBtn_Click">
                             <StackPanel Orientation="Horizontal">
@@ -229,6 +239,18 @@
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="&#xE70F;" Style="{StaticResource NavIcon}"/>
                                 <TextBlock Text="Notas"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Tag="Tool:CodeGen" Style="{StaticResource SidebarBtn}" Click="NavBtn_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE943;" Style="{StaticResource NavIcon}"/>
+                                <TextBlock Text="Gerar código"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Tag="Tool:AiAssistant" Style="{StaticResource SidebarBtn}" Click="NavBtn_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE8F2;" Style="{StaticResource NavIcon}"/>
+                                <TextBlock Text="Assistente de IA"/>
                             </StackPanel>
                         </Button>
 
