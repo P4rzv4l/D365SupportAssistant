@@ -51,11 +51,12 @@ public partial class DashboardView : Page
     private TextBlock? _pageTb;
     private TextBlock? _lastUpdTb;
     private Border? _hdrBorder;
+    private RowDefinition? _tableRow;
 
     // ── Filters state ─────────────────────────────────────────────────────────
     private TextBox? _searchBox;
-    private Action<string>? _setStatusFilter;
-    private Action<string>? _setPriFilter;
+    private Action? _resetStatus;
+    private ComboBox? _priCombo;
     private Func<string?>? _getSort;
 
     // ── Row selection state ───────────────────────────────────────────────────
@@ -133,12 +134,12 @@ public partial class DashboardView : Page
 
     private UIElement BuildRoot()
     {
-        // Topo: busca + atualizar; chips de aba, status e prioridade; tabela num painel arredondado.
+        // Topo enxuto: busca + atualizar numa linha; filtros numa linha só; tabela num painel arredondado.
         var top = new StackPanel { Margin = new Thickness(0, 0, 0, 14) };
         top.Children.Add(BuildCommandBar());
-        top.Children.Add(BuildChips());
+        top.Children.Add(BuildFilters());
 
-        var root = new DockPanel { Margin = new Thickness(32, 12, 32, 24) };
+        var root = new DockPanel { Margin = new Thickness(32, 16, 32, 20) };
         DockPanel.SetDock(top, Dock.Top);
         root.Children.Add(top);
 
@@ -153,19 +154,49 @@ public partial class DashboardView : Page
 
     private UIElement BuildCommandBar()
     {
-        var box = ModernUi.Borderless(null, "Buscar por número, assunto ou cliente", 16);
+        var box = ModernUi.Borderless(null, "Buscar por número, assunto ou cliente", 13.5);
+        box.VerticalAlignment = VerticalAlignment.Center;
         _searchBox = box;
         box.TextChanged += (_, _) => { _vm.SearchText = box.Text; _page = 1; };
 
+        // Busca em pílula baixa (36 px), no mesmo jeito da CommandBar mas compacta.
+        var icon = ModernUi.Icon("", 13, AppTheme.TextSub);
+        icon.VerticalAlignment = VerticalAlignment.Center;
+        icon.Margin = new Thickness(0, 0, 10, 0);
+        var inner = new DockPanel();
+        DockPanel.SetDock(icon, Dock.Left);
+        inner.Children.Add(icon);
+        inner.Children.Add(box);
+        var pill = new Border
+        {
+            Height = 36,
+            Width = 440,
+            HorizontalAlignment = HorizontalAlignment.Left,
+            Background = AppTheme.Brush(AppTheme.Surface),
+            BorderBrush = AppTheme.Brush(AppTheme.Border),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(18),
+            Padding = new Thickness(14, 0, 14, 0),
+            Child = inner,
+        };
+        pill.IsKeyboardFocusWithinChanged += (_, _) =>
+            pill.BorderBrush = AppTheme.Brush(pill.IsKeyboardFocusWithin ? AppTheme.Accent : AppTheme.Border);
+
         _lastUpdTb = ModernUi.Hint(_vm.LastUpdated);
         _lastUpdTb.VerticalAlignment = VerticalAlignment.Center;
-        _lastUpdTb.Margin = new Thickness(0, 0, 12, 0);
+        _lastUpdTb.Margin = new Thickness(16, 0, 10, 0);
 
-        var refresh = ModernUi.RoundButton("", "Atualizar chamados", AppTheme.Surface3);
+        var refresh = ModernUi.RoundButton("", "Atualizar chamados", AppTheme.Surface3);
+        refresh.Width = refresh.Height = 36;
         refresh.Click += (_, _) =>
             App.Services.GetRequiredService<MainViewModel>().RefreshCommand.Execute(null);
 
-        return ModernUi.CommandBar("", box, ModernUi.Row(0, _lastUpdTb, refresh));
+        var right = new StackPanel { Orientation = Orientation.Horizontal, Children = { _lastUpdTb, refresh } };
+        var bar = new DockPanel();
+        DockPanel.SetDock(right, Dock.Right);
+        bar.Children.Add(right);
+        bar.Children.Add(pill);
+        return bar;
     }
 
     private void SyncLastUpdated()
@@ -173,53 +204,76 @@ public partial class DashboardView : Page
         if (_lastUpdTb != null) _lastUpdTb.Text = _vm.LastUpdated;
     }
 
-    private UIElement BuildChips()
+    // Um só grupo de status: cada chip diz qual aba (ativos/encerrados) e qual status filtrar.
+    private static readonly (string Label, string Tab, string Status)[] StatusChips =
+    [
+        ("Todos ativos", TabLabels.All, "Todos"),
+        ("Em atendimento", TabLabels.All, "Em Atendimento"),
+        ("Aguardando fila", TabLabels.All, "Aguardando Fila"),
+        ("Aguardando cliente", TabLabels.All, "Aguard. Cliente"),
+        ("Aguardando terceiros", TabLabels.ThirdParty, "Todos"),
+        ("Impeditivo", TabLabels.All, "Impeditivo"),
+        ("Resolvidos", TabLabels.Resolved, "Todos"),
+        ("Cancelados", TabLabels.Cancelled, "Todos"),
+    ];
+
+    private UIElement BuildFilters()
     {
-        var stack = new StackPanel { Margin = new Thickness(6, 12, 0, 0) };
-
-        // Linha 1: abas + ordenação
-        var row1 = new DockPanel();
-        var sort = new ComboBox
+        var chips = new WrapPanel { VerticalAlignment = VerticalAlignment.Center };
+        void PickStatus(int i)
         {
-            ItemsSource = new[]
+            var (_, tab, status) = StatusChips[i];
+            _vm.StatusFilter = status;
+            ActivateTab(tab);
+        }
+        _resetStatus = () => ModernUi.ChipGroup(StatusChips.Select(c => c.Label).ToArray(), 0, PickStatus, chips);
+        _resetStatus();
+
+        ComboBox Combo(string[] items, double width)
+        {
+            var c = new ComboBox
             {
-                "Data de Abertura (Mais recente)", "Data de Abertura (Mais antiga)",
-                "Status", "Prioridade", "Cliente", "Tempo parado",
-            },
-            SelectedIndex = 0,
-            Width = 230,
-            FontSize = 12.5,
-            VerticalAlignment = VerticalAlignment.Top,
-        };
-        sort.SelectionChanged += (_, _) => { _page = 1; RenderTable(); };
-        _getSort = () => sort.SelectedItem as string;
-        DockPanel.SetDock(sort, Dock.Right);
-        row1.Children.Add(sort);
-        row1.Children.Add(ModernUi.ChipGroup(TabLabels.All_Tabs, 0, i => ActivateTab(TabLabels.All_Tabs[i])));
-        stack.Children.Add(row1);
+                ItemsSource = items,
+                SelectedIndex = 0,
+                Width = width,
+                FontSize = 12.5,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(8, 0, 0, 6),
+            };
+            c.SelectionChanged += (_, _) => { _page = 1; RenderTable(); };
+            return c;
+        }
 
-        // Linha 2: status + prioridade + limpar
-        string[] statuses = ["Todos", "Em Atendimento", "Aguardando Fila", "Aguard. Cliente", "Impeditivo", "Resolvido", "Cancelado"];
+        // A ViewModel entende "Urgente/Alto/Normal/Baixa"; o rótulo mostra "Prioridade: …".
         string[] pris = ["Todas", "Urgente", "Alto", "Normal", "Baixa"];
-        var row2 = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
-        var stChips = new WrapPanel { Margin = new Thickness(0, 0, 14, 0) };
-        var priChips = new WrapPanel { Margin = new Thickness(0, 0, 14, 0) };
+        var pri = Combo(pris.Select(p => "Prioridade: " + p).ToArray(), 170);
+        pri.SelectionChanged += (_, _) => _vm.PriFilter = pri.SelectedIndex <= 0 ? "Todos" : pris[pri.SelectedIndex];
+        _priCombo = pri;
 
-        void PickStatus(int i) { _vm.StatusFilter = statuses[i]; _page = 1; RenderTable(); }
-        void PickPri(int i) { _vm.PriFilter = i == 0 ? "Todos" : pris[i]; _page = 1; RenderTable(); }
-        _setStatusFilter = v => ModernUi.ChipGroup(statuses, Math.Max(0, Array.IndexOf(statuses, v)), PickStatus, stChips);
-        _setPriFilter = v => ModernUi.ChipGroup(pris, Math.Max(0, Array.IndexOf(pris, v)), PickPri, priChips);
-        _setStatusFilter("Todos");
-        _setPriFilter("Todas");
+        var sort = Combo(
+        [
+            "Mais recentes", "Mais antigos", "Status", "Prioridade", "Cliente", "Tempo parado",
+        ], 150);
+        sort.ToolTip = "Ordenar por";
+        _getSort = () => sort.SelectedIndex switch
+        {
+            1 => "Data de Abertura (Mais antiga)",
+            0 => "Data de Abertura (Mais recente)",
+            _ => sort.SelectedItem as string,
+        };
 
-        var clear = ModernUi.Secondary("Limpar filtros", "");
+        var clear = AppTheme.Button("Limpar", AppTheme.Btn.Ghost, small: true);
+        clear.ToolTip = "Limpar busca e filtros";
+        clear.VerticalAlignment = VerticalAlignment.Center;
+        clear.Margin = new Thickness(8, 0, 0, 6);
         clear.Click += (_, _) => ClearFilters();
 
-        row2.Children.Add(stChips);
-        row2.Children.Add(priChips);
-        row2.Children.Add(clear);
-        stack.Children.Add(row2);
-        return stack;
+        var right = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Top, Children = { pri, sort, clear } };
+        var row = new DockPanel { Margin = new Thickness(0, 14, 0, 0) };
+        DockPanel.SetDock(right, Dock.Right);
+        row.Children.Add(right);
+        row.Children.Add(chips);
+        return row;
     }
 
     private void ActivateTab(string label)
@@ -236,10 +290,9 @@ public partial class DashboardView : Page
         _vm.PriFilter = "Todos";
         _vm.StatusFilter = "Todos";
         if (_searchBox != null) _searchBox.Text = "";
-        _setStatusFilter?.Invoke("Todos");
-        _setPriFilter?.Invoke("Todas");
-        _page = 1;
-        RenderTable();
+        if (_priCombo != null) _priCombo.SelectedIndex = 0;
+        _resetStatus?.Invoke();
+        ActivateTab(TabLabels.All);
     }
 
     // ── Table area ────────────────────────────────────────────────────────────
@@ -254,11 +307,15 @@ public partial class DashboardView : Page
         var panel = ModernUi.Panel(table, 0);
         panel.ClipToBounds = true;
 
-        var area = new DockPanel();
+        // Linha 0 vira Auto quando não há chamados: o painel encolhe em vez de ficar um vazio enorme.
+        var area = new Grid();
+        _tableRow = new RowDefinition { Height = new GridLength(1, GridUnitType.Star) };
+        area.RowDefinitions.Add(_tableRow);
+        area.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         var footer = BuildPaginationFooter();
-        DockPanel.SetDock(footer, Dock.Bottom);
-        area.Children.Add(footer);
+        Grid.SetRow(footer, 1);
         area.Children.Add(panel);
+        area.Children.Add(footer);
         return area;
     }
 
@@ -394,6 +451,8 @@ public partial class DashboardView : Page
         var (paged, total, pages) = GetPagedIncidents();
 
         UpdateCounterLabels(total, paged);
+        if (_tableRow != null)
+            _tableRow.Height = total == 0 ? GridLength.Auto : new GridLength(1, GridUnitType.Star);
 
         if (total == 0)
         {
@@ -453,14 +512,14 @@ public partial class DashboardView : Page
             _totalTb.Text = $"{total} chamado{s} encontrado{s}";
 
         if (_pageTb != null)
-            _pageTb.Text =
+            _pageTb.Text = total == 0 ? "" :
                 $"{(_page - 1) * PageSize + 1} - {Math.Min(_page * PageSize, total)} de {total}";
     }
 
     private static UIElement EmptyStateText()
     {
         var e = ModernUi.EmptyState("", "Nenhum chamado com esses filtros.");
-        e.Margin = new Thickness(0, 60, 0, 60);
+        e.Margin = new Thickness(0, 40, 0, 44);
         return e;
     }
 
