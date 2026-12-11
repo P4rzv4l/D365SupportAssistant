@@ -1,6 +1,6 @@
 // =============================================================================
-//  UserAccessPanelBuilder.cs — Tela "Comparar roles e teams".
-//  Usuários na barra de comando, roles e equipes em cartões, filtro por
+//  UserAccessPanelBuilder.cs — Tela "Comparar permissões".
+//  Usuários na barra de comando, BU, roles e equipes em cartões, filtro por
 //  situação (quem tem o quê) quando há dois usuários.
 // =============================================================================
 
@@ -18,7 +18,7 @@ namespace D365Assistant.Views.Tools.Sections;
 
 public sealed class UserAccessPanelBuilder(UserAccessViewModel vm)
 {
-    private static readonly (string, System.Windows.Media.Color)[] KindColors = [("Role", AppTheme.Blue), ("Equipe", AppTheme.Purple)];
+    private static readonly (string, System.Windows.Media.Color)[] KindColors = [("Role", AppTheme.Blue), ("Role via equipe", AppTheme.Orange), ("Equipe", AppTheme.Purple), ("BU", AppTheme.Green)];
     private Func<AccessRow, bool> _filter = _ => true;
 
     public UIElement Build()
@@ -37,7 +37,7 @@ public sealed class UserAccessPanelBuilder(UserAccessViewModel vm)
         go.Command = vm.CompareCommand;
         go.SetBinding(UIElement.IsEnabledProperty, ToolsUiFactory.Bind(nameof(vm.IsBusy), converter: new InverseBoolConverter()));
 
-        var note = Hint("Roles atribuídas direto ao usuário; as herdadas pelas equipes não entram. As equipes aparecem na lista.", 11);
+        var note = Hint("\"Role\" é atribuída direto ao usuário; \"Role via equipe\" vem das equipes de que ele é membro. BU é a unidade de negócio.", 11);
         note.Margin = new Thickness(8, 12, 0, 0);
         return Page(vm, Results(), CommandBar("", fields, go), note);
     }
@@ -93,7 +93,7 @@ public sealed class UserAccessPanelBuilder(UserAccessViewModel vm)
             :
             [
                 ($"Todos  {vm.Rows.Count}", _ => true),
-                ($"Roles  {N(r => r.Kind == "Role")}", r => r.Kind == "Role"),
+                ($"Roles  {N(r => r.Kind.StartsWith("Role"))}", r => r.Kind.StartsWith("Role")),
                 ($"Equipes  {N(r => r.Kind == "Equipe")}", r => r.Kind == "Equipe"),
             ];
         _filter = _ => true;

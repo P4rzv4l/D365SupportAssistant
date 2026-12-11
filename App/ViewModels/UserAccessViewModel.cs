@@ -1,5 +1,5 @@
 // =============================================================================
-//  UserAccessViewModel.cs — Ferramenta "Comparar roles e teams"
+//  UserAccessViewModel.cs — Ferramenta "Comparar permissões"
 // =============================================================================
 
 using ClosedXML.Excel;
@@ -52,7 +52,7 @@ public partial class UserAccessViewModel : ObservableObject
             foreach (var r in UserAccessService.Compare(userA, userB)) Rows.Add(r);
 
             StatusText = userB is null
-                ? $"{userA.FullName}: {userA.Roles.Count} role(s), {userA.Teams.Count} equipe(s)."
+                ? $"{userA.FullName} ({userA.BusinessUnit}): {userA.Roles.Count} role(s) direta(s), {userA.TeamRoles?.Count ?? 0} via equipe, {userA.Teams.Count} equipe(s)."
                 : $"{Rows.Count(r => r.InA != r.InB)} diferença(s) entre {userA.FullName} e {userB.FullName}.";
         }
         catch (Exception ex)

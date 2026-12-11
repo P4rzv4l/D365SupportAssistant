@@ -56,6 +56,31 @@ public class UserAccessServiceTests
     }
 
     [Fact]
+    public async Task Le_bu_e_roles_herdadas_das_equipes()
+    {
+        var handler = new FakeHandler(new()
+        {
+            // GET por id; as coleções também começam com "/systemusers(".
+            ["c964ff)?$select"] = """
+                {"systemuserid":"6f9619ff-8b86-d011-b42d-00c04fc964ff","fullname":"Ana",
+                 "_businessunitid_value@OData.Community.Display.V1.FormattedValue":"Vendas SP"}
+                """,
+            ["/systemuserroles_association"] = """{"value":[{"name":"Vendedor"}]}""",
+            ["/teammembership_association"] = """{"value":[{"name":"Time A","teamid":"11111111-1111-1111-1111-111111111111"}]}""",
+            ["/teamroles_association"] = """{"value":[{"name":"Gerente"}]}""",
+        });
+        var svc = new UserAccessService(new HttpClient(handler), new FakeAuth());
+
+        var ana = await svc.GetAsync(Env, "6f9619ff-8b86-d011-b42d-00c04fc964ff");
+        var rows = UserAccessService.Compare(ana, User("Bia", ["Vendedor"], []));
+
+        Assert.Equal("Vendas SP", ana.BusinessUnit);
+        Assert.Equal(["Gerente"], ana.TeamRoles);
+        Assert.Equal("Só A", rows.Single(r => r.Kind == "Role via equipe").Status);
+        Assert.Equal("Só A", rows.Single(r => r.Kind == "BU").Status); // Bia sem BU informada
+    }
+
+    [Fact]
     public async Task Usuario_inexistente_da_mensagem_clara()
     {
         var handler = new FakeHandler(new() { ["/systemusers?"] = """{"value":[]}""" });

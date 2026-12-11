@@ -1,7 +1,7 @@
 // =============================================================================
-//  UserAccessService.cs — Roles (direitos de acesso) e equipes de um ou dois
-//  usuários, com comparação lado a lado (port de getUserInfo do Analisador de
-//  fluxos). O usuário pode ser informado por GUID ou e-mail/UPN.
+//  UserAccessService.cs — Roles (diretas e herdadas das equipes), equipes e
+//  unidade de negócio de um ou dois usuários, com comparação lado a lado (port
+//  de getUserInfo do Analisador de fluxos). Usuário por GUID ou e-mail/UPN.
 // =============================================================================
 
 using System.Net.Http;
@@ -11,7 +11,8 @@ using static D365Assistant.Core.Services.Tools.DataverseReader;
 namespace D365Assistant.Core.Services.Tools;
 
 public sealed record UserAccess(Guid Id, string FullName, string DomainName,
-    IReadOnlyList<string> Roles, IReadOnlyList<string> Teams);
+    IReadOnlyList<string> Roles, IReadOnlyList<string> Teams,
+    string BusinessUnit = "", IReadOnlyList<string>? TeamRoles = null);
 
 /// <summary>Uma linha da comparação. InA/InB dizem quem tem o item.</summary>
 public sealed record AccessRow(string Kind, string Name, bool InA, bool InB)
@@ -31,7 +32,7 @@ public sealed class UserAccessService(HttpClient http, IExternalAuthService auth
 {
     private readonly DataverseReader _reader = new(http, auth, "UserAccess");
 
-    private const string Select = "$select=fullname,domainname,systemuserid";
+    private const string Select = "$select=fullname,domainname,systemuserid,_businessunitid_value";
 
     public async Task<UserAccess> GetAsync(string environmentUrl, string user, CancellationToken ct = default)
     {
@@ -61,17 +62,24 @@ public sealed class UserAccessService(HttpClient http, IExternalAuthService auth
         var uid = Guid.TryParse(Str(found, "systemuserid"), out var parsed) ? parsed : id;
         // Coleções lidas à parte (com paginação): $expand pode vir truncado em usuários com muitos vínculos.
         var roles = await _reader.GetAllAsync(env, $"{api}/systemusers({uid})/systemuserroles_association?$select=name", ct);
-        var teams = await _reader.GetAllAsync(env, $"{api}/systemusers({uid})/teammembership_association?$select=name", ct);
+        var teams = await _reader.GetAllAsync(env, $"{api}/systemusers({uid})/teammembership_association?$select=name,teamid", ct);
+        // Roles herdadas: as das equipes de que o usuário é membro (uma chamada por equipe).
+        var teamRoles = new List<JsonElement>();
+        foreach (var t in teams)
+            if (Guid.TryParse(Str(t, "teamid"), out var tid))
+                teamRoles.AddRange(await _reader.GetAllAsync(env, $"{api}/teams({tid})/teamroles_association?$select=name", ct));
 
         return new UserAccess(
             uid,
             Str(found, "fullname") is { Length: > 0 } n ? n : "(sem nome)",
             Str(found, "domainname"),
             Names(roles),
-            Names(teams));
+            Names(teams),
+            Formatted(found, "_businessunitid_value"),
+            Names(teamRoles));
     }
 
-    /// <summary>Junta roles e equipes dos dois usuários; diferenças primeiro.</summary>
+    /// <summary>Junta BU, roles e equipes dos dois usuários; diferenças primeiro.</summary>
     public static List<AccessRow> Compare(UserAccess a, UserAccess? b)
     {
         IEnumerable<AccessRow> Rows(string kind, IReadOnlyList<string> la, IReadOnlyList<string> lb)
@@ -84,7 +92,10 @@ public sealed class UserAccessService(HttpClient http, IExternalAuthService auth
 
         var roles = Rows("Role", a.Roles, b?.Roles ?? []);
         var teams = Rows("Equipe", a.Teams, b?.Teams ?? []);
-        return roles.Concat(teams)
+        var teamRoles = Rows("Role via equipe", a.TeamRoles ?? [], b?.TeamRoles ?? []);
+        string[] Bu(UserAccess? u) => u is { BusinessUnit.Length: > 0 } ? [u.BusinessUnit] : [];
+        var bu = Rows("BU", Bu(a), Bu(b));
+        return bu.Concat(roles).Concat(teamRoles).Concat(teams)
             .OrderBy(r => b is not null && r.InA && r.InB) // diferenças no topo
             .ThenBy(r => r.Kind)
             .ThenBy(r => r.Name, StringComparer.OrdinalIgnoreCase)
