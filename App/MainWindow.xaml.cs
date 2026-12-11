@@ -12,6 +12,7 @@ using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 
 namespace D365Assistant;
@@ -53,6 +54,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         IDataverseService dataverse)
     {
         InitializeComponent();
+        VersionText.Text = $"Grimório v{D365Assistant.Views.EasterEgg.Grimoire.Version}";
 
         DataContext = this;
         _vm = vm;
@@ -176,8 +178,42 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         _lastSecretClick = now;
         if (_secretClicks < 10) return;
         _secretClicks = 0;
-        var json = System.IO.Path.Combine(AppContext.BaseDirectory, "Suporte", "membros.json");
-        new D365Assistant.Views.EasterEgg.SupportCardsWindow(json) { Owner = this }.Show();
+        D365Assistant.Views.EasterEgg.Grimoire.Reveal();
+    }
+
+    // 🤫 Clicar no livro mostra 5 runas embaralhadas; tocá-las na ordem G R I M O (o nome do livro) lança o feitiço.
+    private static readonly string[] RuneOrder = ["ᚷ", "ᚱ", "ᛁ", "ᛗ", "ᛟ"];
+    private int _runeStep;
+
+    private void Book_Click(object sender, MouseButtonEventArgs e)
+    {
+        if (RuneRow.Children.Count == 0)
+            foreach (var r in new[] { "ᛗ", "ᚱ", "ᛟ", "ᚷ", "ᛁ" })
+            {
+                var rune = new TextBlock { Text = r, FontFamily = new FontFamily("Segoe UI Symbol"), FontSize = 15, Margin = new Thickness(0, 0, 9, 0), Cursor = Cursors.Hand };
+                rune.MouseLeftButtonUp += Rune_Click;
+                RuneRow.Children.Add(rune);
+            }
+        _runeStep = 0;
+        DimRunes();
+        RuneRow.Visibility = RuneRow.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private void Rune_Click(object sender, MouseButtonEventArgs e)
+    {
+        var rune = (TextBlock)sender;
+        if (rune.Text != RuneOrder[_runeStep]) { _runeStep = 0; DimRunes(); return; }
+        rune.Foreground = new SolidColorBrush(D365Assistant.Views.Theme.AppTheme.Accent);
+        rune.Effect = new System.Windows.Media.Effects.DropShadowEffect { Color = D365Assistant.Views.Theme.AppTheme.Accent, ShadowDepth = 0, BlurRadius = 12 };
+        if (++_runeStep < RuneOrder.Length) return;
+        _runeStep = 0;
+        RuneRow.Visibility = Visibility.Collapsed;
+        D365Assistant.Views.EasterEgg.Grimoire.Reveal(spell: true);
+    }
+
+    private void DimRunes()
+    {
+        foreach (TextBlock r in RuneRow.Children) { r.Foreground = new SolidColorBrush(D365Assistant.Views.Theme.AppTheme.TextMuted); r.Effect = null; }
     }
 
     private void NavigateTo(string target, Button? btn)

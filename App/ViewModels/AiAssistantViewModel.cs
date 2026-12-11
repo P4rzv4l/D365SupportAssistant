@@ -26,6 +26,16 @@ public partial class AiAssistantViewModel(GeminiService gemini) : ObservableObje
     public async Task ExplainAsync()
     {
         if (IsBusy) return;
+        if (D365Assistant.Views.EasterEgg.Grimoire.IsAuthorQuestion(Input))
+        {
+            Output = D365Assistant.Views.EasterEgg.Grimoire.Legend;
+            StatusText = "✨ O grimório respondeu.";
+            IsBusy = true;
+            await Task.Delay(2500); // tempo de ler a lenda antes das cartas
+            IsBusy = false;
+            D365Assistant.Views.EasterEgg.Grimoire.Reveal(spell: true);
+            return;
+        }
         _cts = new CancellationTokenSource();
         IsBusy = true;
         StatusText = "Perguntando ao Gemini...";

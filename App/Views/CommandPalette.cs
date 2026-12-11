@@ -135,6 +135,7 @@ public sealed partial class CommandPalette : Window
         switch (e.Key)
         {
             case Key.Escape: SafeClose(); e.Handled = true; break;
+            case Key.Enter when EasterEgg.Grimoire.IsSpell(_input.Text): SafeClose(); EasterEgg.Grimoire.Reveal(spell: true); e.Handled = true; break;
             case Key.Enter: RunSelected(); e.Handled = true; break;
             case Key.Down: Move(1); e.Handled = true; break;
             case Key.Up: Move(-1); e.Handled = true; break;

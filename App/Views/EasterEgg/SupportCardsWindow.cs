@@ -1,6 +1,6 @@
 // =============================================================================
 //  SupportCardsWindow.cs — easter egg: "Conheça os membros do suporte".
-//  Abre com 10 cliques em "Chamados" na barra lateral (MainWindow).
+//  Os caminhos secretos que abrem esta janela estão em Grimoire.cs.
 //
 //  Leque de cartas → passar o mouse levanta a carta → clicar leva a carta ao
 //  centro, gira mostrando o verso e abre o destaque (carta grande + ficha +

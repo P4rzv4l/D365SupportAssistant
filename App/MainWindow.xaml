@@ -88,9 +88,10 @@
                 <!-- Marca -->
                 <StackPanel DockPanel.Dock="Top" Margin="8,20,8,8">
                     <StackPanel Orientation="Horizontal">
-                        <Image Source="/App/Assets/grimorio.png" Width="22" Height="22" VerticalAlignment="Center" Margin="0,0,8,0" RenderOptions.BitmapScalingMode="HighQuality"/>
+                        <Image Source="/App/Assets/grimorio.png" Width="22" Height="22" VerticalAlignment="Center" Margin="0,0,8,0" RenderOptions.BitmapScalingMode="HighQuality" Cursor="Hand" MouseLeftButtonUp="Book_Click"/>
                         <TextBlock Text="Grimório" FontSize="16" FontWeight="Bold" Foreground="#ECEBE6"/>
                     </StackPanel>
+                    <StackPanel x:Name="RuneRow" Orientation="Horizontal" Margin="30,6,0,0" Visibility="Collapsed" ToolTip="Leia o nome do livro"/>
                     <TextBlock FontSize="11.5" Foreground="#A6A49C" Margin="0,4,0,0" TextTrimming="CharacterEllipsis">
                         <Run Text="Olá,"/>
                         <Run Text="{Binding UserName}"/>
@@ -99,12 +100,15 @@
 
                 <!-- Rodapé: Configurações -->
                 <Border DockPanel.Dock="Bottom" BorderBrush="#383835" BorderThickness="0,1,0,0" Padding="0,8,0,10">
+                    <StackPanel>
                     <Button x:Name="BtnSettings" Tag="Settings" Style="{StaticResource SidebarBtn}" Click="NavBtn_Click">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="&#xE713;" Style="{StaticResource NavIcon}"/>
                             <TextBlock Text="Configurações"/>
                         </StackPanel>
                     </Button>
+                    <TextBlock x:Name="VersionText" FontSize="11" Foreground="#7F7D76" Margin="12,6,0,0"/>
+                    </StackPanel>
                 </Border>
 
                 <!-- Paleta de comandos (Ctrl+K) -->
