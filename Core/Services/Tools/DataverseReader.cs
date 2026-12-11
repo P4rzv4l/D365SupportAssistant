@@ -28,13 +28,13 @@ public sealed class DataverseReader(HttpClient http, IExternalAuthService auth, 
         return (env, $"{env}/api/data/v9.2");
     }
 
-    public async Task<List<JsonElement>> GetAllAsync(string env, string url, CancellationToken ct)
+    public async Task<List<JsonElement>> GetAllAsync(string env, string url, CancellationToken ct, string prefer = Prefer)
     {
         var all = new List<JsonElement>();
         string? next = url;
         while (next is not null)
         {
-            using var doc = await GetJsonAsync(env, next, ct);
+            using var doc = await GetJsonAsync(env, next, ct, prefer);
             if (doc.RootElement.TryGetProperty("value", out var value))
                 foreach (var item in value.EnumerateArray())
                     all.Add(item.Clone());
@@ -81,17 +81,16 @@ public sealed class DataverseReader(HttpClient http, IExternalAuthService auth, 
     }
 
     /// <summary>
-    /// POST/PATCH com corpo JSON. Devolve o JSON da resposta (null em 204). Só repete em
-    /// 401/429, quando o Dataverse não executou o pedido; 5xx pode ter gravado.
+    /// POST/PATCH/DELETE com corpo JSON (json null = sem corpo). Devolve o JSON da resposta
+    /// (null em 204). Só repete em 401/429, quando o Dataverse não executou o pedido; 5xx pode ter gravado.
     /// </summary>
-    public async Task<JsonDocument?> SendJsonAsync(string env, HttpMethod method, string url, string json, CancellationToken ct)
+    public async Task<JsonDocument?> SendJsonAsync(string env, HttpMethod method, string url, string? json, CancellationToken ct)
     {
         for (var attempt = 1; ; attempt++)
         {
-            using var req = new HttpRequestMessage(method, url)
-            {
-                Content = new StringContent(json, System.Text.Encoding.UTF8, "application/json"),
-            };
+            using var req = new HttpRequestMessage(method, url);
+            if (json is not null)
+                req.Content = new StringContent(json, System.Text.Encoding.UTF8, "application/json");
             foreach (var (k, v) in await auth.GetHeadersAsync(env, ct))
                 req.Headers.TryAddWithoutValidation(k, v);
 

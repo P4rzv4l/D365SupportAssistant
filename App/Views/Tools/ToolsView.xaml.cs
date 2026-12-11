@@ -79,6 +79,12 @@ public partial class ToolsView : Page
         AddTool("Ribbon", custom.RibbonPanel());
         AddTool("BulkViews", custom.ViewsPanel());
 
+        var admin = new AdminUi(alm, new D365Assistant.Core.Services.Tools.ConfigCopyService(http, auth),
+            new D365Assistant.Core.Services.Tools.UserBulkService(http, auth), new D365Assistant.Core.Services.Tools.TemplateService(http, auth));
+        AddTool("ConfigCopy", admin.ConfigCopyPanel());
+        AddTool("Templates", admin.TemplatesPanel());
+        AddTool("UserBulk", admin.UsersPanel());
+
         Content = new Border { Margin = new Thickness(32, 12, 32, 24), Child = _panels };
     }
 

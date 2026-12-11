@@ -131,6 +131,12 @@
                                 <TextBlock Text="Comparar permissões"/>
                             </StackPanel>
                         </Button>
+                        <Button Tag="Tool:UserBulk" Style="{StaticResource SidebarBtn}" Click="NavBtn_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE716;" Style="{StaticResource NavIcon}"/>
+                                <TextBlock Text="Usuários em lote"/>
+                            </StackPanel>
+                        </Button>
                         <Button Tag="Tool:Inventory" Style="{StaticResource SidebarBtn}" Click="NavBtn_Click">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="&#xE8FD;" Style="{StaticResource NavIcon}"/>
@@ -255,6 +261,18 @@
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="&#xE943;" Style="{StaticResource NavIcon}"/>
                                 <TextBlock Text="Variáveis e conexões"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Tag="Tool:ConfigCopy" Style="{StaticResource SidebarBtn}" Click="NavBtn_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE8C8;" Style="{StaticResource NavIcon}"/>
+                                <TextBlock Text="Copiar configuração"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Tag="Tool:Templates" Style="{StaticResource SidebarBtn}" Click="NavBtn_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE715;" Style="{StaticResource NavIcon}"/>
+                                <TextBlock Text="Modelos de email e Word"/>
                             </StackPanel>
                         </Button>
 
