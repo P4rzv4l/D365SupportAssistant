@@ -52,6 +52,12 @@ public partial class ToolsView : Page
         AddTool("Converter", ConverterPanel.Build());
         AddTool("FormPreview", FormPreviewPanel.Build());
 
+        var diag = App.Services.GetRequiredService<DiagnosticsPanels>();
+        AddTool("FlowRuns", diag.FlowRuns());
+        AddTool("PluginTraces", diag.PluginTraces());
+        AddTool("SystemJobs", diag.SystemJobs());
+        AddTool("Audit", diag.Audit());
+
         Content = new Border { Margin = new Thickness(32, 12, 32, 24), Child = _panels };
     }
 

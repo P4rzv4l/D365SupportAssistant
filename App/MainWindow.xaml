@@ -192,6 +192,32 @@
                             </StackPanel>
                         </Button>
 
+                        <TextBlock Text="DIAGNÓSTICO" Style="{StaticResource NavGroup}"/>
+                        <Button Tag="Tool:FlowRuns" Style="{StaticResource SidebarBtn}" Click="NavBtn_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE945;" Style="{StaticResource NavIcon}"/>
+                                <TextBlock Text="Falhas de fluxos"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Tag="Tool:PluginTraces" Style="{StaticResource SidebarBtn}" Click="NavBtn_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xEBE8;" Style="{StaticResource NavIcon}"/>
+                                <TextBlock Text="Plugin Trace Log"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Tag="Tool:SystemJobs" Style="{StaticResource SidebarBtn}" Click="NavBtn_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE9F5;" Style="{StaticResource NavIcon}"/>
+                                <TextBlock Text="System jobs"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Tag="Tool:Audit" Style="{StaticResource SidebarBtn}" Click="NavBtn_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE81C;" Style="{StaticResource NavIcon}"/>
+                                <TextBlock Text="Auditoria de registro"/>
+                            </StackPanel>
+                        </Button>
+
                         <TextBlock Text="PRODUTIVIDADE" Style="{StaticResource NavGroup}"/>
                         <Button Tag="Todo" Style="{StaticResource SidebarBtn}" Click="NavBtn_Click">
                             <StackPanel Orientation="Horizontal">
