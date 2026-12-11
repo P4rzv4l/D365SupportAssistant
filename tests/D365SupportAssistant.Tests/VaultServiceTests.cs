@@ -25,6 +25,26 @@ public class VaultServiceTests
     }
 
     [Fact]
+    public void Snippet_cifrado_salva_edita_e_sai_com_o_cliente()
+    {
+        using var db = new TestDb();
+        var vault = new VaultService(Path.Combine(db.Dir, "vault.db"));
+        vault.SetupMaster(Senha);
+        vault.Unlock(Senha);
+        var client = vault.AddClient("Cliente A");
+        var id = vault.SaveSnippet(new D365Assistant.Core.Models.Vault.VaultSnippet
+            { ClientId = client, EnvName = "DEV", Kind = "FetchXML", Title = "Contas", Content = "<fetch/>" });
+        vault.SaveSnippet(vault.GetSnippets(client)[0] with { Title = "Contas ativas" });
+
+        var s = Assert.Single(vault.GetSnippets(client));
+        Assert.Equal((id, "Contas ativas", "<fetch/>", "DEV"), (s.Id, s.Title, s.Content, s.EnvName));
+
+        vault.DeleteClient(client);
+        Assert.Empty(vault.GetSnippets(client));
+        vault.Dispose();
+    }
+
+    [Fact]
     public void Senha_errada_e_recusada()
     {
         using var db = new TestDb();

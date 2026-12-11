@@ -29,6 +29,7 @@ public partial class VaultViewModel : ObservableObject
     public ObservableCollection<VaultCredential> Credentials { get; } = [];
     public ObservableCollection<VaultLink> Links { get; } = [];
     public ObservableCollection<VaultConnection> Connections { get; } = [];
+    public ObservableCollection<VaultSnippet> Snippets { get; } = [];
 
     /// <summary>Resultado do último "Usar" (id da conexão, mensagem, sucesso).</summary>
     public event Action<int, string, bool>? ConnectionTested;
@@ -39,6 +40,7 @@ public partial class VaultViewModel : ObservableObject
     public event Action<VaultCredential?, int>? RequestCredentialDialog;
     public event Action<VaultLink?, int>? RequestLinkDialog;
     public event Action<VaultConnection?, int>? RequestConnectionDialog;
+    public event Action<VaultSnippet?, int>? RequestSnippetDialog;
     public event Action<string, Action>? RequestConfirmDialog;
 
     // ── Presets ───────────────────────────────────────────────────────────────
@@ -69,6 +71,7 @@ public partial class VaultViewModel : ObservableObject
             Credentials.Clear();
             Links.Clear();
             Connections.Clear();
+            Snippets.Clear();
             _auth.InvalidateAll(); // tira da memória os tokens obtidos com segredos do Cofre
         }
         else
@@ -124,6 +127,7 @@ public partial class VaultViewModel : ObservableObject
                 Credentials.Clear();
                 Links.Clear();
                 Connections.Clear();
+                Snippets.Clear();
                 RefreshClients();
             });
     }
@@ -150,6 +154,7 @@ public partial class VaultViewModel : ObservableObject
         RefreshCredentials();
         RefreshLinks();
         RefreshConnections();
+        RefreshSnippets();
         ActiveTab = "Credentials";
     }
 
@@ -227,6 +232,35 @@ public partial class VaultViewModel : ObservableObject
             _vault.AddLink(clientId, envName, url, username, password, notes);
 
         RefreshLinks();
+    }
+
+    // ── Snippets e notas ──────────────────────────────────────────────────────
+
+    public void AddSnippet()
+    {
+        if (SelectedClient is not null) RequestSnippetDialog?.Invoke(null, SelectedClient.Id);
+    }
+
+    public void EditSnippet(VaultSnippet s)
+    {
+        if (SelectedClient is not null) RequestSnippetDialog?.Invoke(s, SelectedClient.Id);
+    }
+
+    public void DeleteSnippet(VaultSnippet s) =>
+        RequestConfirmDialog?.Invoke($"Excluir o snippet '{s.Title}'?", () => { _vault.DeleteSnippet(s.Id); RefreshSnippets(); });
+
+    public void ConfirmSnippetDialog(VaultSnippet s)
+    {
+        _vault.SaveSnippet(s);
+        RefreshSnippets();
+    }
+
+    public void RefreshSnippets()
+    {
+        Snippets.Clear();
+        if (SelectedClient is null || !_vault.IsUnlocked) return;
+        foreach (var s in _vault.GetSnippets(SelectedClient.Id))
+            Snippets.Add(s);
     }
 
     // ── Conexões ──────────────────────────────────────────────────────────────

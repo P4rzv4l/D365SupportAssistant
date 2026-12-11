@@ -38,6 +38,20 @@ public record VaultLink
     public string CreatedAt { get; init; } = "";
 }
 
+/// <summary>Snippet ou nota do cliente (aba Snippets do Cofre). Content vai cifrado.</summary>
+public record VaultSnippet
+{
+    public static readonly string[] Kinds = ["FetchXML", "JavaScript", "C#", "SQL", "PowerShell", "Nota"];
+
+    public int Id { get; init; }
+    public int ClientId { get; init; }
+    public string EnvName { get; init; } = "Geral";
+    public string Kind { get; init; } = "Nota";
+    public string Title { get; init; } = "";
+    public string Content { get; init; } = "";
+    public string UpdatedAt { get; init; } = "";
+}
+
 public class VaultLockedException()
     : Exception("Vault bloqueado. Desbloqueie com a senha mestre.");
 

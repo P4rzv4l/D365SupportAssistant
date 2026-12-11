@@ -194,6 +194,7 @@
                             <Button x:Name="TabBtnCreds" Content="Credenciais" Style="{StaticResource TabBtnActive}" Click="Tab_Click" Tag="Credentials"/>
                             <Button x:Name="TabBtnLinks" Content="Links" Style="{StaticResource TabBtn}" Click="Tab_Click" Tag="Links"/>
                             <Button x:Name="TabBtnConns" Content="Conexões" Style="{StaticResource TabBtn}" Click="Tab_Click" Tag="Connections"/>
+                            <Button x:Name="TabBtnSnippets" Content="Snippets" Style="{StaticResource TabBtn}" Click="Tab_Click" Tag="Snippets"/>
                             <Button x:Name="TabBtnNotes" Content="Observações" Style="{StaticResource TabBtn}" Click="Tab_Click" Tag="Notes"/>
                         </StackPanel>
 
@@ -233,6 +234,21 @@
                             </DockPanel>
                             <ScrollViewer VerticalScrollBarVisibility="Auto">
                                 <StackPanel x:Name="ConnectionListPanel"/>
+                            </ScrollViewer>
+                        </DockPanel>
+
+                        <!-- Snippets e notas por ambiente (conteúdo cifrado no Cofre) -->
+                        <DockPanel x:Name="TabSnippets" Visibility="Collapsed">
+                            <DockPanel DockPanel.Dock="Top" Margin="2,0,0,10">
+                                <Button DockPanel.Dock="Right" Content="+  Novo snippet" Style="{StaticResource GreenBtn}" VerticalAlignment="Center" Click="BtnAddSnippet_Click"/>
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                                    <TextBlock Text="Snippets e notas" FontSize="13" Foreground="#A6A49C"/>
+                                    <TextBlock Text="Consultas, scripts e anotações por ambiente, guardados cifrados no Cofre."
+                                               FontSize="11.5" Foreground="#7F7D76" Margin="0,3,0,0" TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </DockPanel>
+                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                <StackPanel x:Name="SnippetListPanel"/>
                             </ScrollViewer>
                         </DockPanel>
 

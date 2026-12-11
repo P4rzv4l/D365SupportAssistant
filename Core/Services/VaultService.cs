@@ -233,6 +233,47 @@ public class VaultService : IDisposable
             new { cid = clientId });
     }
 
+    // ── Snippets e notas (aba Snippets do cliente) ────────────────────────────
+
+    public int SaveSnippet(VaultSnippet s)
+    {
+        RequireUnlock();
+        using var conn = OpenConn();
+        var p = new { id = s.Id, cid = s.ClientId, en = s.EnvName, k = s.Kind, t = s.Title, c = Enc(s.Content), ua = UtcNow() };
+        if (s.Id > 0)
+        {
+            conn.Execute("UPDATE vault_snippets SET env_name=@en,kind=@k,title=@t,content=@c,updated_at=@ua WHERE id=@id", p);
+            return s.Id;
+        }
+        return conn.ExecuteScalar<int>(
+            "INSERT INTO vault_snippets (client_id,env_name,kind,title,content,updated_at) VALUES (@cid,@en,@k,@t,@c,@ua); SELECT last_insert_rowid();", p);
+    }
+
+    public void DeleteSnippet(int id)
+    {
+        using var conn = OpenConn();
+        conn.Execute("DELETE FROM vault_snippets WHERE id=@id", new { id });
+    }
+
+    public List<VaultSnippet> GetSnippets(int clientId)
+    {
+        RequireUnlock();
+        using var conn = OpenConn();
+        return conn.Query(
+            "SELECT id,client_id,env_name,kind,title,content,updated_at FROM vault_snippets WHERE client_id=@cid ORDER BY env_name, title COLLATE NOCASE",
+            r => new VaultSnippet
+            {
+                Id = (int)(long)r["id"],
+                ClientId = (int)(long)r["client_id"],
+                EnvName = (string)r["env_name"],
+                Kind = (string)r["kind"],
+                Title = (string)r["title"],
+                Content = Dec((string)r["content"]),
+                UpdatedAt = (string)r["updated_at"],
+            },
+            new { cid = clientId });
+    }
+
     // ── Conexões (aba Conexões do cliente) ────────────────────────────────────
 
     public int SaveConnection(VaultConnection c)
@@ -435,6 +476,16 @@ public class VaultService : IDisposable
                 created_at   TEXT NOT NULL DEFAULT (datetime('now')),
                 updated_at   TEXT NOT NULL DEFAULT (datetime('now'))
             );
+            CREATE TABLE IF NOT EXISTS vault_snippets (
+                id         INTEGER PRIMARY KEY AUTOINCREMENT,
+                client_id  INTEGER NOT NULL REFERENCES vault_clients(id) ON DELETE CASCADE,
+                env_name   TEXT NOT NULL DEFAULT 'Geral',
+                kind       TEXT NOT NULL DEFAULT 'Nota',
+                title      TEXT NOT NULL DEFAULT '',
+                content    TEXT NOT NULL DEFAULT '',
+                updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+            );
+            CREATE INDEX IF NOT EXISTS idx_vs_client ON vault_snippets(client_id);
             CREATE INDEX IF NOT EXISTS idx_vcn_client ON vault_connections(client_id);
             CREATE INDEX IF NOT EXISTS idx_vc_client ON vault_credentials(client_id);
             CREATE INDEX IF NOT EXISTS idx_vl_client ON vault_links(client_id);
@@ -446,6 +497,7 @@ public class VaultService : IDisposable
             DELETE FROM vault_credentials WHERE client_id NOT IN (SELECT id FROM vault_clients);
             DELETE FROM vault_links       WHERE client_id NOT IN (SELECT id FROM vault_clients);
             DELETE FROM vault_connections WHERE client_id NOT IN (SELECT id FROM vault_clients);
+            DELETE FROM vault_snippets    WHERE client_id NOT IN (SELECT id FROM vault_clients);
             """);
     }
 

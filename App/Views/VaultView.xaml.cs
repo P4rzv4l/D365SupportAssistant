@@ -47,6 +47,7 @@ public partial class VaultView : Page
         _vm.RequestLinkDialog += OnRequestLink;
         _vm.RequestConfirmDialog += OnRequestConfirm;
         _vm.RequestConnectionDialog += OnRequestConnection;
+        _vm.RequestSnippetDialog += OnRequestSnippet;
         _vm.ConnectionTested += (id, msg, ok) => { _testResults[id] = (msg, ok); RefreshConnectionList(); };
 
         _vm.PropertyChanged += (_, e) =>
@@ -70,6 +71,7 @@ public partial class VaultView : Page
         _vm.Credentials.CollectionChanged += (_, _) => RefreshCredentialList();
         _vm.Links.CollectionChanged += (_, _) => RefreshLinkList();
         _vm.Connections.CollectionChanged += (_, _) => RefreshConnectionList();
+        _vm.Snippets.CollectionChanged += (_, _) => RefreshSnippetList();
 
         UpdateLockUI();
         RefreshClientList();
@@ -514,6 +516,74 @@ public partial class VaultView : Page
         return card;
     }
 
+    // ── Lista de snippets ─────────────────────────────────────────────────────
+
+    private void RefreshSnippetList()
+    {
+        SnippetListPanel.Children.Clear();
+        if (_vm.Snippets.Count == 0)
+        {
+            SnippetListPanel.Children.Add(EmptyHint("Nenhum snippet. Guarde aqui FetchXML, scripts e anotações de cada ambiente."));
+            return;
+        }
+        foreach (var s in _vm.Snippets)
+            SnippetListPanel.Children.Add(BuildSnippetCard(s));
+    }
+
+    private UIElement BuildSnippetCard(VaultSnippet s)
+    {
+        var card = new Border { Style = (Style)FindResource("ItemCard") };
+        var stack = new StackPanel();
+        card.Child = stack;
+
+        var hdr = new Grid();
+        hdr.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        hdr.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        var left = new WrapPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) };
+        left.Children.Add(MakeBadge(s.EnvName, s.EnvName == "PRD" ? BrushGreen : BrushBlue));
+        left.Children.Add(MakeBadge(s.Kind, BrushPurple));
+        left.Children.Add(new TextBlock
+        {
+            Text = s.Title, FontSize = 13, FontWeight = FontWeights.SemiBold, Foreground = BrushTextPri,
+            VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(6, 0, 0, 0),
+        });
+        hdr.Children.Add(left);
+
+        var acts = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+        if (s.Kind == "FetchXML")
+        {
+            var open = AppTheme.Button("Abrir no FetchXML", AppTheme.Btn.Secondary, small: true);
+            open.Margin = new Thickness(0, 0, 6, 0);
+            open.Click += (_, _) =>
+            {
+                // A URL do ambiente vem da conexão salva do cliente com o mesmo nome de ambiente, se houver.
+                var env = _vm.Connections.FirstOrDefault(c => c.EnvName == s.EnvName)?.Url ?? "";
+                (Window.GetWindow(this) as MainWindow)?.Go("Tool:FetchXml"); // cria a tela, se ainda não existe
+                Tools.Sections.FetchXmlPanel.Load?.Invoke(env, s.Content);
+            };
+            acts.Children.Add(open);
+        }
+        acts.Children.Add(IconBtn("📋", BrushTextSec, () => Clipboard.SetText(s.Content)));
+        acts.Children.Add(IconBtn("✏", BrushTextSec, () => _vm.EditSnippet(s)));
+        acts.Children.Add(IconBtn("🗑", BrushRed, () => _vm.DeleteSnippet(s)));
+        Grid.SetColumn(acts, 1);
+        hdr.Children.Add(acts);
+        stack.Children.Add(hdr);
+
+        var lines = s.Content.Replace("\r", "").Split('\n');
+        if (s.Content.Length > 0)
+            stack.Children.Add(new TextBlock
+            {
+                Text = string.Join("\n", lines.Take(8)) + (lines.Length > 8 ? "\n…" : ""),
+                FontFamily = new FontFamily("Cascadia Mono, Consolas"),
+                FontSize = 11.5,
+                Foreground = BrushTextSec,
+                Margin = new Thickness(0, 10, 0, 0),
+                TextTrimming = TextTrimming.CharacterEllipsis,
+            });
+        return card;
+    }
+
     // ── Campo copiável ────────────────────────────────────────────────────────
 
     private UIElement CopyField(string label, string value,
@@ -605,11 +675,13 @@ public partial class VaultView : Page
         TabLinks.Visibility = tab == "Links" ? Visibility.Visible : Visibility.Collapsed;
         TabNotes.Visibility = tab == "Notes" ? Visibility.Visible : Visibility.Collapsed;
         TabConnections.Visibility = tab == "Connections" ? Visibility.Visible : Visibility.Collapsed;
+        TabSnippets.Visibility = tab == "Snippets" ? Visibility.Visible : Visibility.Collapsed;
 
         TabBtnCreds.Style = tab == "Credentials" ? (Style)FindResource("TabBtnActive") : (Style)FindResource("TabBtn");
         TabBtnLinks.Style = tab == "Links" ? (Style)FindResource("TabBtnActive") : (Style)FindResource("TabBtn");
         TabBtnNotes.Style = tab == "Notes" ? (Style)FindResource("TabBtnActive") : (Style)FindResource("TabBtn");
         TabBtnConns.Style = tab == "Connections" ? (Style)FindResource("TabBtnActive") : (Style)FindResource("TabBtn");
+        TabBtnSnippets.Style = tab == "Snippets" ? (Style)FindResource("TabBtnActive") : (Style)FindResource("TabBtn");
     }
 
     // ── Eventos de UI ─────────────────────────────────────────────────────────
@@ -621,6 +693,7 @@ public partial class VaultView : Page
     private void BtnAddCredential_Click(object sender, RoutedEventArgs e) => _vm.AddCredentialCommand.Execute(null);
     private void BtnAddLink_Click(object sender, RoutedEventArgs e) => _vm.AddLinkCommand.Execute(null);
     private void BtnAddConnection_Click(object sender, RoutedEventArgs e) => _vm.AddConnectionCommand.Execute(null);
+    private void BtnAddSnippet_Click(object sender, RoutedEventArgs e) => _vm.AddSnippet();
 
     private void BtnSaveNotes_Click(object sender, RoutedEventArgs e)
     {
@@ -672,6 +745,13 @@ public partial class VaultView : Page
         var dlg = new VaultConnectionDialog(Window.GetWindow(this)!, existing, clientId);
         if (dlg.ShowDialog() == true && dlg.Result is not null)
             _vm.ConfirmConnectionDialog(dlg.Result);
+    }
+
+    private void OnRequestSnippet(VaultSnippet? existing, int clientId)
+    {
+        var dlg = new VaultSnippetDialog(Window.GetWindow(this)!, existing, clientId);
+        if (dlg.ShowDialog() == true && dlg.Result is not null)
+            _vm.ConfirmSnippetDialog(dlg.Result);
     }
 
     private void OnRequestConfirm(string message, Action onConfirm)

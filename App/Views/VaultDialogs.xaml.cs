@@ -783,3 +783,65 @@ public class VaultConnectionDialog : Window
         Content = stack;
     }
 }
+
+// =============================================================================
+//  Snippet / nota (aba Snippets do cliente)
+// =============================================================================
+
+public class VaultSnippetDialog : Window
+{
+    public VaultSnippet? Result { get; private set; }
+
+    public VaultSnippetDialog(Window owner, VaultSnippet? existing, int clientId)
+    {
+        Owner = owner;
+        Style = (Style)DH.Res["DlgWindow"];
+        WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        Title = existing is null ? "Novo snippet" : "Editar snippet";
+        Width = 640;
+
+        var stack = new StackPanel { Margin = new Thickness(32, 28, 32, 28) };
+        stack.Children.Add(DH.Title(existing is null ? "Novo snippet ou nota" : "Editar snippet"));
+        stack.Children.Add(DH.Sep());
+
+        var env = DH.Combo(["Geral", .. VaultViewModel.EnvPresets], existing?.EnvName ?? "Geral");
+        var kind = DH.Combo(VaultSnippet.Kinds, existing?.Kind ?? "Nota");
+        stack.Children.Add(DH.TwoCol("Ambiente", env, "Tipo", kind, 200));
+
+        stack.Children.Add(DH.FieldLabel("Título *"));
+        var title = DH.Field(existing?.Title ?? "");
+        stack.Children.Add(title);
+
+        stack.Children.Add(DH.FieldLabel("Conteúdo"));
+        var content = DH.Field(existing?.Content ?? "");
+        content.AcceptsReturn = true;
+        content.AcceptsTab = true;
+        content.Height = 260;
+        content.TextWrapping = TextWrapping.NoWrap;
+        content.VerticalContentAlignment = VerticalAlignment.Top;
+        content.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
+        content.HorizontalScrollBarVisibility = ScrollBarVisibility.Auto;
+        content.FontFamily = new FontFamily("Cascadia Mono, Consolas");
+        stack.Children.Add(content);
+
+        var ok = DH.Btn("Salvar");
+        var cancel = DH.Btn("Cancelar", cancel: true);
+        ok.Click += (_, _) =>
+        {
+            if (string.IsNullOrWhiteSpace(title.Text)) { MessageBox.Show("Dê um título ao snippet."); return; }
+            Result = new VaultSnippet
+            {
+                Id = existing?.Id ?? 0,
+                ClientId = clientId,
+                EnvName = string.IsNullOrWhiteSpace(env.Text) ? "Geral" : env.Text.Trim(),
+                Kind = string.IsNullOrWhiteSpace(kind.Text) ? "Nota" : kind.Text.Trim(),
+                Title = title.Text.Trim(),
+                Content = content.Text,
+            };
+            DialogResult = true;
+        };
+        cancel.Click += (_, _) => DialogResult = false;
+        stack.Children.Add(DH.BtnRow(cancel, ok));
+        Content = stack;
+    }
+}
