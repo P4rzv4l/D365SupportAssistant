@@ -17,7 +17,8 @@ using static D365Assistant.Core.Services.Tools.DataverseReader;
 namespace D365Assistant.Core.Services.Tools;
 
 /// <summary>Resultado do FetchXML: linhas e se ficou registro de fora.</summary>
-public sealed record FetchRun(DataTable Table, bool More);
+/// <summary>Records: os registros crus da Web API (com as anotações), para quem precisa do valor e do rótulo.</summary>
+public sealed record FetchRun(DataTable Table, bool More, IReadOnlyList<JsonElement>? Records = null);
 
 public sealed record FetchUrls(string WebApi, string? OData, string? ODataError);
 
@@ -144,7 +145,7 @@ public sealed class DataExplorerService(HttpClient http, IExternalAuthService au
 
         var table = RecordsToTable(records, formatted);
         table.TableName = entity;
-        return new FetchRun(table, more);
+        return new FetchRun(table, more, records);
     }
 
     /// <summary>

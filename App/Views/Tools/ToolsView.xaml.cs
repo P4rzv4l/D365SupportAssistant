@@ -61,6 +61,7 @@ public partial class ToolsView : Page
         var url = dv.IsConfigured ? dv.Url.TrimEnd('/') : "";
         AddTool("Metadata", MetadataPanel.Build(explorer, bulk, url));
         AddTool("FetchXml", FetchXmlPanel.Build(explorer, bulk, url));
+        AddTool("Charts", ChartsPanel.Build(explorer, url));
         AddTool("ImportData", ImportDataPanel.Build(explorer, bulk, url));
 
         var diag = App.Services.GetRequiredService<DiagnosticsPanels>();

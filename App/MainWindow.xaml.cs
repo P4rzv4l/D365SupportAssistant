@@ -122,6 +122,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         ["Tool:Converter"] = ("Dados", "Conversor"),
         ["Tool:Metadata"] = ("Dados", "Metadados"),
         ["Tool:FetchXml"] = ("Dados", "FetchXML"),
+        ["Tool:Charts"] = ("Dados", "Gráficos rápidos"),
         ["Tool:ImportData"] = ("Dados", "Importar dados"),
         ["Tool:BulkUpdate"] = ("Ferramentas", "Edição em massa"),
         ["Tool:WebResources"] = ("Ferramentas", "Web resources"),

@@ -187,6 +187,12 @@
                                 <TextBlock Text="FetchXML"/>
                             </StackPanel>
                         </Button>
+                        <Button Tag="Tool:Charts" Style="{StaticResource SidebarBtn}" Click="NavBtn_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE9D2;" Style="{StaticResource NavIcon}"/>
+                                <TextBlock Text="Gráficos rápidos"/>
+                            </StackPanel>
+                        </Button>
                         <Button Tag="Tool:ImportData" Style="{StaticResource SidebarBtn}" Click="NavBtn_Click">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="&#xE8B5;" Style="{StaticResource NavIcon}"/>
