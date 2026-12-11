@@ -191,9 +191,9 @@ public sealed class WebResourceDetailPanel
         }
 
         // View content (JS/CSS/HTML only)
-        if (_onViewContent != null && r.TypeCode is 1 or 2 or 3)
+        if (_onViewContent != null && r.TypeCode is 1 or 2 or 3 or 4 or 9 or 11 or 12)
         {
-            var btnView = SmallButton("Ver conteúdo", AppTheme.Btn.Primary);
+            var btnView = SmallButton("Abrir no editor", AppTheme.Btn.Primary);
             btnView.Click += async (_, _) => await _onViewContent(r);
             wrap.Children.Add(btnView);
         }
@@ -260,7 +260,7 @@ public sealed class WebResourceDetailPanel
 
     // ── Helpers ───────────────────────────────────────────────────────────────
 
-    // Todos secundários; só "Ver conteúdo" é a ação principal do painel.
+    // Todos secundários; só "Abrir no editor" é a ação principal do painel.
     private static Button SmallButton(string label, AppTheme.Btn kind = AppTheme.Btn.Secondary)
     {
         var b = AppTheme.Button(label, kind, small: true);

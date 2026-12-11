@@ -77,11 +77,29 @@ public static class SyntaxHighlighter
         return rtb;
     }
 
+    /// <summary>Deixa o RichTextBox de Build editável (Tab entra no texto, sem corretor).</summary>
+    public static RichTextBox MakeEditable(RichTextBox rtb)
+    {
+        rtb.IsReadOnly = false;
+        rtb.AcceptsTab = true;
+        rtb.CaretBrush = AppTheme.Brush(AppTheme.Text);
+        SpellCheck.SetIsEnabled(rtb, false);
+        return rtb;
+    }
+
+    /// <summary>Texto do editor com quebras \n (Enter no RichTextBox gera \r\n e há um \r\n final).</summary>
+    public static string GetText(RichTextBox rtb)
+    {
+        var t = new TextRange(rtb.Document.ContentStart, rtb.Document.ContentEnd).Text;
+        if (t.EndsWith("\r\n")) t = t[..^2];
+        return t.Replace("\r\n", "\n");
+    }
+
     public static ContentLanguage DetectLanguage(int typeCode) => typeCode switch
     {
         3 => ContentLanguage.JavaScript,
         2 => ContentLanguage.Css,
-        1 => ContentLanguage.Html,
+        1 or 4 or 9 or 11 or 12 => ContentLanguage.Html, // XML, XSL, SVG e RESX usam o mesmo realce de tags
         _ => ContentLanguage.Unknown,
     };
 

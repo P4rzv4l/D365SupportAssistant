@@ -75,6 +75,10 @@ public partial class ToolsView : Page
         AddTool("SolutionDependencies", alm.DependenciesPanel());
         AddTool("EnvVars", alm.EnvVarsPanel());
 
+        var custom = new CustomizationPanels(new D365Assistant.Core.Services.Tools.CustomizationService(http, auth, alm.Svc), alm);
+        AddTool("Ribbon", custom.RibbonPanel());
+        AddTool("BulkViews", custom.ViewsPanel());
+
         Content = new Border { Margin = new Thickness(32, 12, 32, 24), Child = _panels };
     }
 

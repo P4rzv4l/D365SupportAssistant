@@ -127,6 +127,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         ["Tool:WebResources"] = ("Ferramentas", "Web resources"),
         ["Tool:Flows"] = ("Ferramentas", "Fluxos"),
         ["Tool:FormPreview"] = ("Ferramentas", "Pré-visualizar formulário"),
+        ["Tool:Ribbon"] = ("Ferramentas", "Ribbon e comandos"),
+        ["Tool:BulkViews"] = ("Ferramentas", "Views em massa"),
         ["Vault"] = ("Ferramentas", "Cofre"),
         ["Tool:SolutionCompare"] = ("Soluções e ALM", "Comparar soluções"),
         ["Tool:SolutionTransfer"] = ("Soluções e ALM", "Exportar / importar"),

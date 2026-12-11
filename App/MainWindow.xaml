@@ -213,6 +213,18 @@
                                 <TextBlock Text="Pré-visualizar formulário"/>
                             </StackPanel>
                         </Button>
+                        <Button Tag="Tool:Ribbon" Style="{StaticResource SidebarBtn}" Click="NavBtn_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE8FD;" Style="{StaticResource NavIcon}"/>
+                                <TextBlock Text="Ribbon e comandos"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Tag="Tool:BulkViews" Style="{StaticResource SidebarBtn}" Click="NavBtn_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE8A9;" Style="{StaticResource NavIcon}"/>
+                                <TextBlock Text="Views em massa"/>
+                            </StackPanel>
+                        </Button>
                         <Button Tag="Vault" Style="{StaticResource SidebarBtn}" Click="NavBtn_Click">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="&#xE72E;" Style="{StaticResource NavIcon}"/>
