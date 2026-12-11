@@ -9,6 +9,7 @@ using D365Assistant.Views.Tools.Sections;
 using D365Assistant.Views.Theme;
 using D365Assistant.Views.Flows.Sections;
 using D365Assistant.Core.Services;
+using Microsoft.Extensions.DependencyInjection;
 using System.Net.Http;
 using System.Windows;
 using System.Windows.Controls;
@@ -43,6 +44,7 @@ public partial class ToolsView : Page
         AddTool("Flows", new FlowsPanelBuilder(flowsVm).Build());
         AddTool("Sla", new SlaPanelBuilder(slaVm).Build());
         AddTool("UserAccess", new UserAccessPanelBuilder(userAccessVm).Build());
+        AddTool("Inventory", App.Services.GetRequiredService<InventoryPanelBuilder>().Build());
         AddTool("ConsentTopics", topicsPanel.Build());
         AddTool("BulkUpdate", bulkPanel.Build());
         AddTool("Duplicates", DuplicatesPanel.Build());

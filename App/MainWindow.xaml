@@ -118,7 +118,13 @@
                         <Button Tag="Tool:UserAccess" Style="{StaticResource SidebarBtn}" Click="NavBtn_Click">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="&#xE716;" Style="{StaticResource NavIcon}"/>
-                                <TextBlock Text="Comparar roles e teams"/>
+                                <TextBlock Text="Comparar permissões"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Tag="Tool:Inventory" Style="{StaticResource SidebarBtn}" Click="NavBtn_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE8FD;" Style="{StaticResource NavIcon}"/>
+                                <TextBlock Text="Inventário do ambiente"/>
                             </StackPanel>
                         </Button>
                         <Button Tag="Tool:Sla" Style="{StaticResource SidebarBtn}" Click="NavBtn_Click">

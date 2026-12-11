@@ -113,7 +113,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private static readonly Dictionary<string, (string Group, string Title)> Breadcrumbs = new()
     {
         ["Tool:Dependencies"] = ("Análise", "Busca de dependências"),
-        ["Tool:UserAccess"] = ("Análise", "Comparar roles e teams"),
+        ["Tool:UserAccess"] = ("Análise", "Comparar permissões"),
+        ["Tool:Inventory"] = ("Análise", "Inventário do ambiente"),
         ["Tool:Sla"] = ("Análise", "SLA"),
         ["Tool:ConsentTopics"] = ("Análise", "Tópicos de consentimento"),
         ["Tool:Duplicates"] = ("Dados", "Duplicados"),
