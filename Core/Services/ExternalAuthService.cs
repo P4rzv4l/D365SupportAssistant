@@ -25,6 +25,9 @@ public sealed class ExternalAuthService(VaultService? vault = null) : IExternalA
     private readonly Dictionary<string, AuthenticationResult> _cache = new();
     private readonly SemaphoreSlim _lock = new(1, 1);
 
+    /// <summary>Cliente público do Azure PowerShell, pré-autorizado para as APIs do Power Platform.</summary>
+    private const string AdminAppId = "1950a258-227b-4e31-a9cf-717495945fc2";
+
     public event EventHandler<DeviceCodeEventArgs>? DeviceCodeRequired;
 
     // ══════════════════════════════════════════════════════════════════════════
@@ -37,6 +40,13 @@ public sealed class ExternalAuthService(VaultService? vault = null) : IExternalA
     {
         var token = await AcquireTokenAsync(environmentUrl, ct);
         return BuildHeaders(token);
+    }
+
+    public async Task<Dictionary<string, string>> GetResourceHeadersAsync(
+        string environmentUrl, string scope, CancellationToken ct = default)
+    {
+        var token = await AcquireTokenAsync(environmentUrl, ct, scope: scope);
+        return new() { ["Authorization"] = $"Bearer {token.AccessToken}", ["Accept"] = "application/json" };
     }
 
     public async Task<Dictionary<string, string>> GetHeadersAsync(
@@ -68,7 +78,7 @@ public sealed class ExternalAuthService(VaultService? vault = null) : IExternalA
     // ══════════════════════════════════════════════════════════════════════════
 
     private async Task<AuthenticationResult> AcquireTokenAsync(
-        string environmentUrl, CancellationToken ct, VaultConnection? explicitConn = null)
+        string environmentUrl, CancellationToken ct, VaultConnection? explicitConn = null, string? scope = null)
     {
         var key = NormalizeUrl(environmentUrl);
 
@@ -79,10 +89,14 @@ public sealed class ExternalAuthService(VaultService? vault = null) : IExternalA
             var conn = explicitConn ?? vault?.FindConnectionByUrl(key) ?? new VaultConnection { Url = key };
             if (conn.AuthType == ConnectionAuth.ConnectionString)
                 conn = ConnectionAuth.FromConnectionString(conn) with { Url = key };
-            var appId = string.IsNullOrWhiteSpace(conn.AppId) ? ConnectionAuth.MicrosoftAppId : conn.AppId.Trim();
+            var isApp = conn.AuthType is ConnectionAuth.ClientSecret or ConnectionAuth.Certificate;
+            // Outro recurso (APIs de admin) com usuário: o app do Dataverse não tem consentimento
+            // para elas; o cliente público do Azure PowerShell tem (é o que o módulo de admin usa).
+            var appId = scope is not null && !isApp ? AdminAppId
+                : string.IsNullOrWhiteSpace(conn.AppId) ? ConnectionAuth.MicrosoftAppId : conn.AppId.Trim();
 
             // 1. Cache hit — token ainda válido (>5 min restantes) e da mesma conexão
-            var cacheKey = $"{key}|{conn.Id}|{conn.AuthType}|{appId}";
+            var cacheKey = $"{key}|{conn.Id}|{conn.AuthType}|{appId}|{scope}";
             if (_cache.TryGetValue(cacheKey, out var cached)
                 && cached.ExpiresOn > DateTimeOffset.UtcNow.AddMinutes(5))
             {
@@ -94,10 +108,10 @@ public sealed class ExternalAuthService(VaultService? vault = null) : IExternalA
             //    tenant A conseguiria um token emitido por A para o ambiente B (que responde 401);
             //    pedindo o token no tenant certo, contas convidadas também funcionam.
             var tenantId = string.IsNullOrWhiteSpace(conn.TenantId) ? await GetTenantIdAsync(key, ct) : conn.TenantId.Trim();
-            var scopes = BuildScopes(environmentUrl);
+            var scopes = scope is null ? BuildScopes(environmentUrl) : [scope];
 
             // 3. App (client secret / certificado): sem usuário
-            if (conn.AuthType is ConnectionAuth.ClientSecret or ConnectionAuth.Certificate)
+            if (isApp)
             {
                 var appResult = await AcquireForAppAsync(conn, appId, tenantId, scopes, ct);
                 _cache[cacheKey] = appResult;
@@ -128,7 +142,7 @@ public sealed class ExternalAuthService(VaultService? vault = null) : IExternalA
 
             // 5. Login: Device Code só se escolhido; o padrão é o navegador (como o XrmToolBox)
             var result = conn.AuthType == ConnectionAuth.DeviceCode
-                ? await AcquireViaDeviceCodeAsync(pca, environmentUrl, tenantId, ct)
+                ? await AcquireViaDeviceCodeAsync(pca, scopes, environmentUrl, tenantId, ct)
                 : await AcquireInteractiveAsync(pca, scopes, tenantId, conn.Username, ct);
             _cache[cacheKey] = result;
             return result;
@@ -188,11 +202,11 @@ public sealed class ExternalAuthService(VaultService? vault = null) : IExternalA
 
     private async Task<AuthenticationResult> AcquireViaDeviceCodeAsync(
         IPublicClientApplication pca,
+        string[] scopes,
         string environmentUrl,
         string? tenantId,
         CancellationToken ct)
     {
-        var scopes = BuildScopes(environmentUrl);
 
         var builder = pca.AcquireTokenWithDeviceCode(scopes, deviceCode =>
         {

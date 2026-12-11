@@ -23,6 +23,15 @@ public interface IExternalAuthService
         CancellationToken ct = default);
 
     /// <summary>
+    /// Token para outro recurso (APIs de admin do Power Platform, Power Automate, Solution
+    /// Checker...) no tenant do ambiente. scope é completo, ex.: "https://service.powerapps.com//.default".
+    /// Devolve só Authorization e Accept (sem os headers OData).
+    /// </summary>
+    Task<Dictionary<string, string>> GetResourceHeadersAsync(
+        string environmentUrl, string scope, CancellationToken ct = default) =>
+        throw new NotSupportedException("Este login não emite tokens para outros recursos.");
+
+    /// <summary>
     /// Remove o token em cache para a URL informada, forçando novo login.
     /// </summary>
     void InvalidateCache(string environmentUrl);
