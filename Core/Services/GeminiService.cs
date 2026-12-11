@@ -151,6 +151,43 @@ public class GeminiService
         }
     }
 
+    /// <summary>Explica em pt-BR um trecho técnico (FetchXML, erro de plugin, fluxo...). Texto livre, sem cache.</summary>
+    public async Task<string> ExplainAsync(string kind, string input, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(_cfg.GeminiApiKey))
+            throw new InvalidOperationException("Informe a chave do Gemini em Configurações > Inteligência artificial.");
+        if (string.IsNullOrWhiteSpace(input))
+            throw new ArgumentException("Cole o conteúdo que você quer que a IA explique.");
+
+        var prompt = $"""
+            Você é um especialista em Microsoft Dynamics 365, Dataverse e Power Platform.
+            Explique em português do Brasil, de forma objetiva, o conteúdo abaixo ({kind}).
+            Diga o que ele faz, aponte problemas ou causas prováveis e sugira correções concretas.
+            Use texto simples com listas curtas, sem tabelas.
+
+            ---
+            {input[..Math.Min(input.Length, 30000)]}
+            """;
+        var body = JsonSerializer.Serialize(new
+        {
+            contents = new[] { new { role = "user", parts = new[] { new { text = prompt } } } },
+            generationConfig = new { temperature = 0.2, maxOutputTokens = 2048 },
+        });
+
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        cts.CancelAfter(TimeSpan.FromSeconds(60));
+        using var req = new HttpRequestMessage(HttpMethod.Post, $"{ApiBase}/models/{_cfg.GeminiModel}:generateContent")
+        {
+            Content = new StringContent(body, Encoding.UTF8, "application/json"),
+        };
+        req.Headers.Add("x-goog-api-key", _cfg.GeminiApiKey); // no header, a chave não aparece em logs de URL
+        using var resp = await _http.SendAsync(req, cts.Token);
+        var json = await resp.Content.ReadAsStringAsync(cts.Token);
+        if (!resp.IsSuccessStatusCode)
+            throw new HttpRequestException($"Gemini {(int)resp.StatusCode}: {json[..Math.Min(300, json.Length)]}");
+        return ExtractTextFromResponse(json).Trim();
+    }
+
     public async Task ClearCacheAsync()
     {
         await _lock.WaitAsync();

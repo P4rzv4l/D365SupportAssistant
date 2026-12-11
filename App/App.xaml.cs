@@ -135,6 +135,10 @@ public partial class App : Application
                 services.AddTransient<D365Assistant.Core.Services.Tools.DiagnosticsService>();
                 services.AddTransient<D365Assistant.Views.Tools.Sections.DiagnosticsPanels>();
 
+                services.AddTransient<D365Assistant.Core.Services.Tools.CodeGenService>();
+                services.AddSingleton<CodeGenViewModel>();
+                services.AddSingleton<AiAssistantViewModel>();
+
                 // Janela principal
                 services.AddSingleton<MainWindow>();
             })

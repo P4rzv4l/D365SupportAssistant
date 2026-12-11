@@ -51,6 +51,8 @@ public partial class ToolsView : Page
         AddTool("CompareFiles", CompareFilesPanel.Build());
         AddTool("Converter", ConverterPanel.Build());
         AddTool("FormPreview", FormPreviewPanel.Build());
+        AddTool("CodeGen", ProductivityPanels.CodeGen(App.Services.GetRequiredService<CodeGenViewModel>()));
+        AddTool("AiAssistant", ProductivityPanels.AiAssistant(App.Services.GetRequiredService<AiAssistantViewModel>()));
 
         var diag = App.Services.GetRequiredService<DiagnosticsPanels>();
         AddTool("FlowRuns", diag.FlowRuns());
