@@ -297,6 +297,12 @@
                                 <TextBlock Text="Assistente de IA"/>
                             </StackPanel>
                         </Button>
+                        <Button Tag="Tool:History" Style="{StaticResource SidebarBtn}" Click="NavBtn_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE728;" Style="{StaticResource NavIcon}"/>
+                                <TextBlock Text="Histórico e favoritos"/>
+                            </StackPanel>
+                        </Button>
 
                         <!-- Suporte: só faz sentido com o monitoramento de chamados ligado.
                              Com ele desligado o grupo fica esmaecido, mas continua acessível. -->

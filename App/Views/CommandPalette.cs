@@ -3,11 +3,13 @@
 //  tabelas do ambiente (abre a lista no navegador) e registro por GUID
 //  ("account 0000...-..." abre o registro). Colar uma URL troca o ambiente.
 //  As ferramentas vêm da própria sidebar: entrada nova aparece aqui sozinha.
+//  Com a busca vazia mostra os favoritos e recentes do ambiente; Ctrl+D favorita.
 // =============================================================================
 
 using D365Assistant.Core.Services.Settings;
 using D365Assistant.Core.Services.Tools;
 using D365Assistant.Views.Theme;
+using D365Assistant.Views.Tools.Sections;
 using Serilog;
 using System.Diagnostics;
 using System.Globalization;
@@ -22,7 +24,7 @@ using static D365Assistant.Views.Tools.Components.ModernUi;
 namespace D365Assistant.Views;
 
 /// <summary>Uma linha da paleta. KeepOpen: a paleta continua aberta depois de executar.</summary>
-public sealed record PaletteItem(string Glyph, string Title, string Sub, Action? Run, bool KeepOpen = false);
+public sealed record PaletteItem(string Glyph, string Title, string Sub, Action? Run, bool KeepOpen = false, UsageEntry? Entry = null);
 
 public sealed partial class CommandPalette : Window
 {
@@ -136,6 +138,7 @@ public sealed partial class CommandPalette : Window
             case Key.Enter: RunSelected(); e.Handled = true; break;
             case Key.Down: Move(1); e.Handled = true; break;
             case Key.Up: Move(-1); e.Handled = true; break;
+            case Key.D when Keyboard.Modifiers == ModifierKeys.Control: ToggleFavorite(); e.Handled = true; break;
         }
     }
 
@@ -152,6 +155,29 @@ public sealed partial class CommandPalette : Window
         try { run(); }
         catch (Exception ex) { Log.Warning(ex, "[Paleta] Falha"); _status.Text = $"✗ {ex.Message}"; return; }
         if (!item.KeepOpen) SafeClose();
+    }
+
+    private void ToggleFavorite()
+    {
+        if (_list.SelectedItem is not PaletteItem { Entry: { } entry }) { _status.Text = "Só registros, listas e consultas viram favoritos."; return; }
+        var index = _list.SelectedIndex;
+        var fav = !UsageHistory.All().Any(x => x.Same(entry) && x.Favorite);
+        UsageHistory.SetFavorite(entry, fav);
+        Filter();
+        _list.SelectedIndex = Math.Min(index, _list.Items.Count - 1);
+        _status.Text = fav ? "★ Favoritado." : "Removido dos favoritos.";
+    }
+
+    private static string Glyph(string kind) => kind switch { UsageEntry.Query => "\uE943", UsageEntry.Table => "\uE8A5", _ => "\uE8A7" };
+
+    private static PaletteItem HistoryItem(UsageEntry e) =>
+        new(Glyph(e.Kind), e.Shown, (e.Favorite ? "Favorito" : "Recente") + " · " + e.Kind, () => HistoryPanel.Open(e), Entry: e);
+
+    /// <summary>Item que abre a URL e entra no histórico (e pode ser favoritado com Ctrl+D).</summary>
+    private static PaletteItem Opener(string kind, string env, string title, string url)
+    {
+        var e = new UsageEntry(kind, env, title, url, DateTime.Now);
+        return new(Glyph(kind), "Abrir " + title, kind, () => HistoryPanel.Open(e), Entry: e);
     }
 
     // ── Ambiente e tabelas ───────────────────────────────────────────────────
@@ -178,7 +204,7 @@ public sealed partial class CommandPalette : Window
 
     private void UpdateStatus() => _status.Text = _env.Length == 0
         ? "Sem ambiente: cole a URL (https://org.crm2.dynamics.com) para buscar tabelas e abrir registros."
-        : $"Ambiente: {_env}" + (Tables is { } t ? $" · {t.Count} tabelas" : "") + "   ↑↓ Enter Esc";
+        : $"Ambiente: {_env}" + (Tables is { } t ? $" · {t.Count} tabelas" : "") + "   ↑↓ Enter Esc · Ctrl+D favorita";
 
     private void UseEnvironment(string url)
     {
@@ -188,8 +214,6 @@ public sealed partial class CommandPalette : Window
         _input.Clear();
         _ = LoadTablesAsync();
     }
-
-    private static void Open(string url) => Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
 
     // ── Filtro ───────────────────────────────────────────────────────────────
 
@@ -211,10 +235,18 @@ public sealed partial class CommandPalette : Window
         }
         else
         {
+            var history = UsageHistory.All();
+            if (q.Length == 0) // favoritos e recentes deste ambiente primeiro
+                items.AddRange(history
+                    .Where(h => _env.Length == 0 || string.Equals(h.Env, _env, StringComparison.OrdinalIgnoreCase))
+                    .OrderByDescending(h => h.Favorite).ThenByDescending(h => h.At)
+                    .Take(10).Select(HistoryItem));
             items.AddRange(_tools.Where(t => Matches(t.Title + " " + t.Sub, q)));
+            if (q.Length >= 2)
+                items.AddRange(history.Where(h => Matches(h.Title + " " + h.Kind, q)).Take(10).Select(HistoryItem));
             if (q.Length >= 2 && Tables is { } tables && _env.Length > 0)
                 items.AddRange(tables.Where(t => Matches(t.Display, q)).Take(30)
-                    .Select(t => new PaletteItem("", $"Abrir lista: {t.Display}", "Tabela", () => Open($"{_env}/main.aspx?etn={t.LogicalName}&pagetype=entitylist"))));
+                    .Select(t => Opener(UsageEntry.Table, _env, $"lista: {t.Display}", $"{_env}/main.aspx?etn={t.LogicalName}&pagetype=entitylist")));
         }
 
         _list.ItemsSource = items;
@@ -229,7 +261,7 @@ public sealed partial class CommandPalette : Window
             return [new("", "Cole a URL do ambiente primeiro (https://org.crm2.dynamics.com)", "", null)];
 
         PaletteItem Item(string logical, string display) =>
-            new("", $"Abrir registro {id} em {display}", "Registro", () => Open($"{_env}/main.aspx?etn={logical}&id={id}&pagetype=entityrecord"));
+            Opener(UsageEntry.Record, _env, $"registro {id} em {display}", $"{_env}/main.aspx?etn={logical}&id={id}&pagetype=entityrecord");
 
         if (tableHint.Length == 0)
             return [new("", "Diga a tabela antes do GUID, ex.: account " + id, "", null)];

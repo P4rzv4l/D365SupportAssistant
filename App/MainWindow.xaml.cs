@@ -138,6 +138,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         ["Tool:Audit"] = ("Diagnóstico", "Auditoria de registro"),
         ["Tool:CodeGen"] = ("Produtividade", "Gerar código"),
         ["Tool:AiAssistant"] = ("Produtividade", "Assistente de IA"),
+        ["Tool:History"] = ("Produtividade", "Histórico e favoritos"),
         ["Todo"] = ("Produtividade", "Tarefas"),
         ["Notes"] = ("Produtividade", "Notas"),
         ["Dashboard"] = ("Suporte", "Chamados"),
@@ -406,6 +407,14 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         new CommandPalette(this, SidebarTools(),
             App.Services.GetRequiredService<D365Assistant.Core.Services.Tools.BulkUpdateService>(),
             cfg.Dataverse.IsConfigured ? cfg.Dataverse.Url : "").Show();
+    }
+
+    /// <summary>Abre a tela da sidebar com essa Tag (para quem não tem o botão em mãos, ex.: histórico).</summary>
+    public void Go(string tag)
+    {
+        Button? Find(DependencyObject node) => node is Button { Tag: string t } b && t == tag ? b
+            : LogicalTreeHelper.GetChildren(node).OfType<DependencyObject>().Select(Find).FirstOrDefault(x => x is not null);
+        NavigateTo(tag, Find(NavList));
     }
 
     /// <summary>Cada botão da sidebar (Tag = destino) vira um item, com o grupo de onde ele está.</summary>

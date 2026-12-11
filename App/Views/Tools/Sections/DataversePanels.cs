@@ -76,6 +76,8 @@ internal sealed class EnvTablePicker
         if (keep is not null) Table.SelectedItem = keep;
     }
 
+    public void SetUrl(string url) => _url.Text = url;
+
     public void Select(string logicalName)
     {
         _search.Text = "";
@@ -215,11 +217,15 @@ public static class FetchXmlPanel
         </fetch>
         """;
 
+    /// <summary>Carrega (ambiente, FetchXML) no editor; usado pelo histórico e pelos snippets.</summary>
+    public static Action<string, string>? Load;
+
     public static UIElement Build(DataExplorerService svc, BulkUpdateService bulk, string defaultUrl)
     {
         var picker = new EnvTablePicker(bulk, defaultUrl);
         var editor = Mono(200);
         editor.Text = Sample;
+        Load = (env, xml) => { if (env.Length > 0) picker.SetUrl(env); editor.Text = xml; };
         var urls = Mono(90);
         urls.IsReadOnly = true;
         urls.Visibility = Visibility.Collapsed;
@@ -256,6 +262,7 @@ public static class FetchXmlPanel
             if (await p.RunTaskAsync("Executando...", () => svc.RunFetchAsync(env, xml, fmt)) is not { } r) return;
             result = r.Table;
             p.Show(result);
+            UsageHistory.Add(UsageEntry.Query, env, QueryTitle(xml), xml);
             p.Status.Text = $"{result.Rows.Count} registro(s) · {result.Columns.Count} coluna(s)"
                             + (r.More ? $" · há mais registros (parei em {result.Rows.Count}; use top/page ou um filtro)" : "");
         };
@@ -276,7 +283,19 @@ public static class FetchXmlPanel
         return p.Root;
     }
 
-    private static TextBox Mono(double height)
+    /// <summary>"account: name, accountnumber" para mostrar a consulta no histórico.</summary>
+    internal static string QueryTitle(string xml)
+    {
+        try
+        {
+            var doc = DataExplorerService.ParseFetch(xml, out var entity);
+            var cols = doc.Descendants("attribute").Select(a => (string?)a.Attribute("name")).OfType<string>().Take(4).ToList();
+            return cols.Count == 0 ? entity : $"{entity}: {string.Join(", ", cols)}";
+        }
+        catch (Exception) { return "FetchXML"; }
+    }
+
+    internal static TextBox Mono(double height)
     {
         var t = ToolsUiFactory.InputBox();
         t.AcceptsReturn = true;

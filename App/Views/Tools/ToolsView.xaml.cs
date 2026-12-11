@@ -53,6 +53,7 @@ public partial class ToolsView : Page
         AddTool("FormPreview", FormPreviewPanel.Build());
         AddTool("CodeGen", ProductivityPanels.CodeGen(App.Services.GetRequiredService<CodeGenViewModel>()));
         AddTool("AiAssistant", ProductivityPanels.AiAssistant(App.Services.GetRequiredService<AiAssistantViewModel>()));
+        AddTool("History", HistoryPanel.Build());
 
         var explorer = new D365Assistant.Core.Services.Tools.DataExplorerService(http, auth);
         var bulk = App.Services.GetRequiredService<D365Assistant.Core.Services.Tools.BulkUpdateService>();
