@@ -202,6 +202,32 @@
                             </StackPanel>
                         </Button>
 
+                        <TextBlock Text="SOLUÇÕES E ALM" Style="{StaticResource NavGroup}"/>
+                        <Button Tag="Tool:SolutionCompare" Style="{StaticResource SidebarBtn}" Click="NavBtn_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE8F1;" Style="{StaticResource NavIcon}"/>
+                                <TextBlock Text="Comparar soluções"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Tag="Tool:SolutionTransfer" Style="{StaticResource SidebarBtn}" Click="NavBtn_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE8B7;" Style="{StaticResource NavIcon}"/>
+                                <TextBlock Text="Exportar / importar"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Tag="Tool:SolutionDependencies" Style="{StaticResource SidebarBtn}" Click="NavBtn_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE71B;" Style="{StaticResource NavIcon}"/>
+                                <TextBlock Text="Dependências da solução"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Tag="Tool:EnvVars" Style="{StaticResource SidebarBtn}" Click="NavBtn_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE943;" Style="{StaticResource NavIcon}"/>
+                                <TextBlock Text="Variáveis e conexões"/>
+                            </StackPanel>
+                        </Button>
+
                         <TextBlock Text="DIAGNÓSTICO" Style="{StaticResource NavGroup}"/>
                         <Button Tag="Tool:FlowRuns" Style="{StaticResource SidebarBtn}" Click="NavBtn_Click">
                             <StackPanel Orientation="Horizontal">

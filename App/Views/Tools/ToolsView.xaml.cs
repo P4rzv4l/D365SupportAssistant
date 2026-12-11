@@ -60,6 +60,12 @@ public partial class ToolsView : Page
         AddTool("SystemJobs", diag.SystemJobs());
         AddTool("Audit", diag.Audit());
 
+        var alm = new AlmUi(new D365Assistant.Core.Services.Tools.SolutionAlmService(http, auth), vault, vaultService);
+        AddTool("SolutionCompare", alm.ComparePanel());
+        AddTool("SolutionTransfer", alm.TransferPanel());
+        AddTool("SolutionDependencies", alm.DependenciesPanel());
+        AddTool("EnvVars", alm.EnvVarsPanel());
+
         Content = new Border { Margin = new Thickness(32, 12, 32, 24), Child = _panels };
     }
 

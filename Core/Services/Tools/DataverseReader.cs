@@ -80,6 +80,43 @@ public sealed class DataverseReader(HttpClient http, IExternalAuthService auth, 
         }
     }
 
+    /// <summary>
+    /// POST/PATCH com corpo JSON. Devolve o JSON da resposta (null em 204). Só repete em
+    /// 401/429, quando o Dataverse não executou o pedido; 5xx pode ter gravado.
+    /// </summary>
+    public async Task<JsonDocument?> SendJsonAsync(string env, HttpMethod method, string url, string json, CancellationToken ct)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            using var req = new HttpRequestMessage(method, url)
+            {
+                Content = new StringContent(json, System.Text.Encoding.UTF8, "application/json"),
+            };
+            foreach (var (k, v) in await auth.GetHeadersAsync(env, ct))
+                req.Headers.TryAddWithoutValidation(k, v);
+
+            using var resp = await http.SendAsync(req, ct);
+            if (resp.IsSuccessStatusCode)
+            {
+                if (resp.StatusCode == HttpStatusCode.NoContent) return null;
+                await using var stream = await resp.Content.ReadAsStreamAsync(ct);
+                return await JsonDocument.ParseAsync(stream, cancellationToken: ct);
+            }
+            if (resp.StatusCode == HttpStatusCode.Unauthorized && attempt <= MaxRetries)
+            {
+                auth.InvalidateCache(env);
+                continue;
+            }
+            if (resp.StatusCode == HttpStatusCode.TooManyRequests && attempt <= MaxRetries)
+            {
+                await Task.Delay(TimeSpan.FromSeconds(Math.Min(60, resp.Headers.RetryAfter?.Delta?.TotalSeconds ?? 5 * attempt)), ct);
+                continue;
+            }
+            var body = await resp.Content.ReadAsStringAsync(ct);
+            throw new HttpRequestException($"Dataverse {(int)resp.StatusCode}: {body[..Math.Min(400, body.Length)]}");
+        }
+    }
+
     // ── JSON helpers ──────────────────────────────────────────────────────────
 
     public static string Str(JsonElement e, string prop) =>
