@@ -75,6 +75,7 @@ public partial class ToolsView : Page
         AddTool("SolutionTransfer", alm.TransferPanel());
         AddTool("SolutionDependencies", alm.DependenciesPanel());
         AddTool("EnvVars", alm.EnvVarsPanel());
+        AddTool("SolutionChecker", SolutionCheckerPanel.Build(alm, new D365Assistant.Core.Services.Tools.SolutionCheckerService(http, auth, alm.Svc)));
 
         var custom = new CustomizationPanels(new D365Assistant.Core.Services.Tools.CustomizationService(http, auth, alm.Svc), alm);
         AddTool("Ribbon", custom.RibbonPanel());

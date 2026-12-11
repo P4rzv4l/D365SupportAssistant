@@ -135,6 +135,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         ["Tool:SolutionTransfer"] = ("Soluções e ALM", "Exportar / importar"),
         ["Tool:SolutionDependencies"] = ("Soluções e ALM", "Dependências da solução"),
         ["Tool:EnvVars"] = ("Soluções e ALM", "Variáveis e conexões"),
+        ["Tool:SolutionChecker"] = ("Soluções e ALM", "Saúde da solução"),
         ["Tool:ConfigCopy"] = ("Soluções e ALM", "Copiar configuração"),
         ["Tool:Templates"] = ("Soluções e ALM", "Modelos de email e Word"),
         ["Tool:UserBulk"] = ("Análise", "Usuários em lote"),

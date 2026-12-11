@@ -269,6 +269,12 @@
                                 <TextBlock Text="Variáveis e conexões"/>
                             </StackPanel>
                         </Button>
+                        <Button Tag="Tool:SolutionChecker" Style="{StaticResource SidebarBtn}" Click="NavBtn_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE9F9;" Style="{StaticResource NavIcon}"/>
+                                <TextBlock Text="Saúde da solução"/>
+                            </StackPanel>
+                        </Button>
                         <Button Tag="Tool:ConfigCopy" Style="{StaticResource SidebarBtn}" Click="NavBtn_Click">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="&#xE8C8;" Style="{StaticResource NavIcon}"/>
