@@ -314,6 +314,7 @@ public static class FetchXmlPanel
 public static class ImportDataPanel
 {
     private static readonly string[] Modes = ["Criar", "Atualizar pelo ID", "Criar ou atualizar pelo ID"];
+    private const int TestBatch = 10;
 
     public static UIElement Build(DataExplorerService svc, BulkUpdateService bulk, string defaultUrl)
     {
@@ -469,6 +470,7 @@ public static class ImportDataPanel
 
             var question = $"Ambiente: {picker.Env}\nTabela: {table.Display}\nModo: {Modes[(int)mode]}\n\n" +
                            $"{ok.Count} registro(s) serão gravados." +
+                           (ok.Count > TestBatch ? $"\nPrimeiro vão só {TestBatch} (lote de teste); o resto espera sua confirmação." : "") +
                            (errors.Count > 0 ? $"\n{errors.Count} linha(s) com erro ficam de fora." : "") + "\n\nContinuar?";
             if (MessageBox.Show(question, "Importar dados", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
             {
@@ -479,31 +481,50 @@ public static class ImportDataPanel
 
             // Criar: Id vazio vira POST. Atualizar: If-Match * (nunca cria). Upsert: PATCH sem If-Match.
             var items = ok.Select(o => (o.Id, o.Body, mode == ImportMode.Update ? "*" : "")).ToList();
-            var progress = new Progress<(int Done, int Failed)>(x => p.Status.Text = $"Enviando... {x.Done} de {items.Count} ({x.Failed} com erro)");
+            // Segurança: primeiro um lote de teste pequeno; o resto só vai se ele passar sem erro e o usuário confirmar.
+            var test = Math.Min(TestBatch, items.Count);
+            var start = 0;
+            var failures = new List<BulkFailure>();
+            var progress = new Progress<(int Done, int Failed)>(x => p.Status.Text = $"Enviando... {start + x.Done} de {items.Count} ({failures.Count + x.Failed} com erro)");
             var env = picker.Env;
             using var cts = new CancellationTokenSource();
             abortCts = cts;
             Sending(true);
-            p.Status.Text = "Enviando...";
+            p.Status.Text = "Enviando lote de teste...";
+            void Report(string head, int sent, int inFlight, string why)
+            {
+                foreach (var f in failures) result.Rows.Add(ok[f.Index].Row.ToString(), "Erro no envio", f.Error);
+                for (var i = sent; i < sent + inFlight; i++)
+                    result.Rows.Add(ok[i].Row.ToString(), "Incerta", "Abortado durante o envio deste lote: pode ter sido gravada. Confira no ambiente.");
+                for (var i = sent + inFlight; i < ok.Count; i++)
+                    result.Rows.Add(ok[i].Row.ToString(), "Não enviada", why);
+                p.Show(result);
+                p.Status.Text = $"{head} {sent - failures.Count} gravado(s) · {failures.Count} com erro no envio"
+                                + (inFlight > 0 ? $" · {inFlight} incerta(s)" : "")
+                                + $" · {ok.Count - sent - inFlight + errors.Count} não enviada(s)."
+                                + (result.Rows.Count > 0 ? " As linhas com problema estão na lista." : "");
+            }
             try
             {
-                var failures = await Task.Run(() => bulk.UpdateAsync(env, table, items, progress, cts.Token));
-                foreach (var f in failures) result.Rows.Add(ok[f.Index].Row.ToString(), "Erro no envio", f.Error);
-                p.Show(result);
-                p.Status.Text = $"✓ {ok.Count - failures.Count} gravado(s) · {failures.Count} com erro no envio · {errors.Count} não enviada(s)."
-                                + (result.Rows.Count > 0 ? " As linhas com problema estão na lista." : "");
+                failures.AddRange(await Task.Run(() => bulk.UpdateAsync(env, table, items.Take(test).ToList(), progress, cts.Token)));
+                start = test;
+                if (test < items.Count)
+                {
+                    if (failures.Count > 0) { Report("✗ O lote de teste teve erro, parei antes do resto.", test, 0, "Não enviada: o lote de teste falhou."); return; }
+                    var go = MessageBox.Show($"Lote de teste: {test} registro(s) gravados sem erro em {table.Display}.\n\n" +
+                                             $"Confira no ambiente se ficaram como esperado.\n\nEnviar os {items.Count - test} restantes?",
+                                             "Importar dados", MessageBoxButton.YesNo, MessageBoxImage.Question);
+                    if (go != MessageBoxResult.Yes) { Report("⏸ Parado após o lote de teste.", test, 0, "Não enviada: parou após o lote de teste."); return; }
+                    p.Status.Text = "Enviando o restante...";
+                    var rest = await Task.Run(() => bulk.UpdateAsync(env, table, items.Skip(test).ToList(), progress, cts.Token));
+                    failures.AddRange(rest.Select(f => f with { Index = f.Index + test }));
+                }
+                Report("✓", items.Count, 0, "");
             }
             catch (BulkCancelledException c)
             {
-                foreach (var f in c.Failures) result.Rows.Add(ok[f.Index].Row.ToString(), "Erro no envio", f.Error);
-                for (var i = c.Done; i < c.Done + c.InFlight; i++)
-                    result.Rows.Add(ok[i].Row.ToString(), "Incerta", "Abortado durante o envio deste lote: pode ter sido gravada. Confira no ambiente.");
-                for (var i = c.Done + c.InFlight; i < ok.Count; i++)
-                    result.Rows.Add(ok[i].Row.ToString(), "Não enviada", "Importação abortada.");
-                p.Show(result);
-                p.Status.Text = $"⏹ Abortado. {c.Done - c.Failures.Count} gravado(s) · {c.Failures.Count} com erro"
-                                + (c.InFlight > 0 ? $" · {c.InFlight} incerta(s)" : "")
-                                + $" · {ok.Count - c.Done - c.InFlight} não enviada(s). Nada foi desfeito; veja a lista.";
+                failures.AddRange(c.Failures.Select(f => f with { Index = f.Index + start }));
+                Report("⏹ Abortado, nada foi desfeito.", start + c.Done, c.InFlight, "Importação abortada.");
             }
             catch (Exception ex)
             {
