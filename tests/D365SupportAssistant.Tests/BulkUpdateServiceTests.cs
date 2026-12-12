@@ -164,6 +164,24 @@ public class BulkUpdateServiceTests
         Assert.Equal(100, failures.Count);
     }
 
+    [Fact]
+    public async Task Abortar_no_meio_diz_o_que_foi_gravado_e_o_que_ficou_incerto()
+    {
+        using var cts = new CancellationTokenSource();
+        var calls = 0;
+        var handler = new LambdaHandler(_ =>
+        {
+            if (++calls == 2) { cts.Cancel(); throw new TaskCanceledException(); } // aborta com o 2º lote em voo
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(string.Concat(Enumerable.Repeat("--b\r\n\r\nHTTP/1.1 204 No Content\r\n\r\n", 2)) + "--b--") };
+        });
+        var svc = new BulkUpdateService(new HttpClient(handler), new FakeAuth());
+        var updates = Enumerable.Range(0, 5).Select(_ => (Guid.NewGuid(), new JsonObject(), "*")).ToList();
+        var ex = await Assert.ThrowsAsync<BulkCancelledException>(() => svc.UpdateAsync("https://org.crm.dynamics.com", Contact, updates, null, cts.Token, 2));
+        Assert.Equal(2, calls);
+        Assert.Equal((2, 2), (ex.Done, ex.InFlight));
+        Assert.Empty(ex.Failures);
+    }
+
     private sealed class LambdaHandler(Func<HttpRequestMessage, HttpResponseMessage> f) : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage r, CancellationToken ct) => Task.FromResult(f(r));

@@ -46,6 +46,17 @@ public sealed record Condition(string Field, string Operator, string Value, bool
 /// <param name="Index">Posição na lista enviada (criações não têm Id).</param>
 public sealed record BulkFailure(Guid Id, int Index, string Error);
 
+/// <summary>
+/// Envio interrompido pelo usuário. Itens antes de Done tiveram resposta (falhas em Failures);
+/// os InFlight seguintes estavam no lote em andamento e podem ou não ter sido gravados.
+/// </summary>
+public sealed class BulkCancelledException(int done, int inFlight, List<BulkFailure> failures) : OperationCanceledException
+{
+    public int Done { get; } = done;
+    public int InFlight { get; } = inFlight;
+    public List<BulkFailure> Failures { get; } = failures;
+}
+
 /// <summary>Registros do filtro; More = o filtro pega mais do que o limite.</summary>
 public sealed record FetchResult(List<JsonElement> Records, bool More);
 
@@ -316,7 +327,7 @@ public sealed class BulkUpdateService(HttpClient http, IExternalAuthService auth
         batchSize = Math.Clamp(batchSize, 1, MaxBatchSize);
         for (var i = 0; i < updates.Count; i += batchSize)
         {
-            ct.ThrowIfCancellationRequested();
+            if (ct.IsCancellationRequested) throw new BulkCancelledException(i, 0, failures);
             var batch = updates.Skip(i).Take(batchSize).ToList();
             List<(int Status, string Error)> statuses;
             try { statuses = await SendBatchAsync(env, api, table, batch, ct); }
@@ -329,6 +340,10 @@ public sealed class BulkUpdateService(HttpClient http, IExternalAuthService auth
             {
                 // Timeout do HttpClient: o Dataverse pode ter gravado parte do lote, então não repete.
                 statuses = batch.Select(_ => (0, "Tempo esgotado: o lote pode ter sido gravado. Confira este registro.")).ToList();
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+            {
+                throw new BulkCancelledException(i, batch.Count, failures);
             }
             for (var j = 0; j < batch.Count; j++)
                 if (j >= statuses.Count || statuses[j].Status is < 200 or >= 300)

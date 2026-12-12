@@ -415,9 +415,30 @@ public static class ImportDataPanel
         var modes = ChipGroup(Modes, 0, i => mode = (ImportMode)i);
         modes.VerticalAlignment = VerticalAlignment.Bottom;
 
+        CancellationTokenSource? abortCts = null;
         var import = Primary("Importar");
         import.VerticalAlignment = VerticalAlignment.Bottom;
         import.Margin = new Thickness(0, 0, 0, 14);
+        // Enquanto envia: trava a tela, menos o Abortar, que para o envio na hora.
+        var abort = AppTheme.Button("Abortar", AppTheme.Btn.Danger);
+        abort.VerticalAlignment = VerticalAlignment.Bottom;
+        abort.Margin = import.Margin;
+        abort.Visibility = Visibility.Collapsed;
+        abort.ToolTip = "Para a importação agora. O que já foi gravado continua gravado.";
+        abort.Click += (_, _) =>
+        {
+            abortCts?.Cancel();
+            abort.IsEnabled = false;
+            p.Status.Text = "Abortando...";
+        };
+        void Sending(bool on)
+        {
+            foreach (var e in new UIElement[] { picker.Bar, fileBar, below, modes, idCol }) e.IsEnabled = !on;
+            import.Visibility = on ? Visibility.Collapsed : Visibility.Visible;
+            abort.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+            abort.IsEnabled = true;
+        }
+
         import.Click += async (_, _) =>
         {
             if (picker.Selected is not { } table || data is null) { p.Status.Text = "Conecte, escolha a tabela e abra o arquivo."; return; }
@@ -460,11 +481,40 @@ public static class ImportDataPanel
             var items = ok.Select(o => (o.Id, o.Body, mode == ImportMode.Update ? "*" : "")).ToList();
             var progress = new Progress<(int Done, int Failed)>(x => p.Status.Text = $"Enviando... {x.Done} de {items.Count} ({x.Failed} com erro)");
             var env = picker.Env;
-            if (await p.RunTaskAsync("Enviando...", () => bulk.UpdateAsync(env, table, items, progress, CancellationToken.None)) is not { } failures) return;
-            foreach (var f in failures) result.Rows.Add(ok[f.Index].Row.ToString(), "Erro no envio", f.Error);
-            p.Show(result);
-            p.Status.Text = $"✓ {ok.Count - failures.Count} gravado(s) · {failures.Count} com erro no envio · {errors.Count} não enviada(s)."
-                            + (result.Rows.Count > 0 ? " As linhas com problema estão na lista." : "");
+            using var cts = new CancellationTokenSource();
+            abortCts = cts;
+            Sending(true);
+            p.Status.Text = "Enviando...";
+            try
+            {
+                var failures = await Task.Run(() => bulk.UpdateAsync(env, table, items, progress, cts.Token));
+                foreach (var f in failures) result.Rows.Add(ok[f.Index].Row.ToString(), "Erro no envio", f.Error);
+                p.Show(result);
+                p.Status.Text = $"✓ {ok.Count - failures.Count} gravado(s) · {failures.Count} com erro no envio · {errors.Count} não enviada(s)."
+                                + (result.Rows.Count > 0 ? " As linhas com problema estão na lista." : "");
+            }
+            catch (BulkCancelledException c)
+            {
+                foreach (var f in c.Failures) result.Rows.Add(ok[f.Index].Row.ToString(), "Erro no envio", f.Error);
+                for (var i = c.Done; i < c.Done + c.InFlight; i++)
+                    result.Rows.Add(ok[i].Row.ToString(), "Incerta", "Abortado durante o envio deste lote: pode ter sido gravada. Confira no ambiente.");
+                for (var i = c.Done + c.InFlight; i < ok.Count; i++)
+                    result.Rows.Add(ok[i].Row.ToString(), "Não enviada", "Importação abortada.");
+                p.Show(result);
+                p.Status.Text = $"⏹ Abortado. {c.Done - c.Failures.Count} gravado(s) · {c.Failures.Count} com erro"
+                                + (c.InFlight > 0 ? $" · {c.InFlight} incerta(s)" : "")
+                                + $" · {ok.Count - c.Done - c.InFlight} não enviada(s). Nada foi desfeito; veja a lista.";
+            }
+            catch (Exception ex)
+            {
+                Log.Warning(ex, "[Import] Falha no envio");
+                p.Status.Text = $"✗ {ex.Message}";
+            }
+            finally
+            {
+                abortCts = null;
+                Sending(false);
+            }
         };
 
         var exportResult = Secondary("Exportar erros", "");
@@ -473,6 +523,7 @@ public static class ImportDataPanel
         p.Option("Modo", modes);
         p.Option("Coluna com o ID", idCol);
         p.Options.Children.Add(import);
+        p.Options.Children.Add(abort);
         p.Action(exportResult);
         return p.Root;
     }
