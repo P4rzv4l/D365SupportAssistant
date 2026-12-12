@@ -370,3 +370,7 @@ appsettings.*.json
 !appsettings.example.json
 .env
 .env.*
+
+# ferramenta de release gerada (tools/Publicar)
+/Publicar.exe
+

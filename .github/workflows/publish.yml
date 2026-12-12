@@ -2,7 +2,7 @@
 #  .github/workflows/publish.yml
 #  Instalador com Velopack: cada tag vX.Y.Z gera Grimorio-win-Setup.exe numa
 #  Release do GitHub. O app instalado procura atualizações nessas Releases.
-#  Para publicar: .\.github\workflows\publicar.ps1 -Versao "1.3.1"
+#  Para publicar: rode Publicar.exe na raiz do repo (código em tools/Publicar).
 # =============================================================================
 
 name: Publicar Grimório

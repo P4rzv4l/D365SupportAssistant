@@ -16,6 +16,8 @@
 	</PropertyGroup>
 	<ItemGroup>
 	  <Compile Remove="tests\**" />
+	  <Compile Remove="tools\**" />
+	  <None Remove="tools\**" />
 	  <None Remove="tests\**" />
 	  <Page Remove="tests\**" />
 	  <Compile Remove="App\Controls\**" />
