@@ -91,8 +91,9 @@ static string AcharRaiz()
 static string Git(string argumentos)
 {
     var psi = new ProcessStartInfo("git", argumentos)
-    { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
+    { RedirectStandardOutput = true, RedirectStandardError = true, RedirectStandardInput = true, UseShellExecute = false };
     using var proc = Process.Start(psi)!;
+    proc.StandardInput.Close();
     var saida = proc.StandardOutput.ReadToEnd();
     var erro = proc.StandardError.ReadToEnd();
     proc.WaitForExit();
