@@ -102,7 +102,9 @@ static string Git(string argumentos)
 
 static void Rodar(string exe, string argumentos)
 {
-    using var proc = Process.Start(new ProcessStartInfo(exe, argumentos) { UseShellExecute = false })!;
+    // stdin próprio: dotnet/git não podem consumir a resposta da confirmação.
+    using var proc = Process.Start(new ProcessStartInfo(exe, argumentos) { UseShellExecute = false, RedirectStandardInput = true })!;
+    proc.StandardInput.Close();
     proc.WaitForExit();
     if (proc.ExitCode != 0) Falha($"{exe} {argumentos.Split(' ')[0]} falhou (código {proc.ExitCode}). Nada foi publicado.");
 }
