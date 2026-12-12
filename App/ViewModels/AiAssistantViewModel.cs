@@ -31,7 +31,7 @@ public partial class AiAssistantViewModel(GeminiService gemini) : ObservableObje
             Output = D365Assistant.Views.EasterEgg.Grimoire.Legend;
             StatusText = "✨ O grimório respondeu.";
             IsBusy = true;
-            await Task.Delay(2500); // tempo de ler a lenda antes das cartas
+            await Task.Delay(5000); // tempo de ler a lenda antes das cartas
             IsBusy = false;
             D365Assistant.Views.EasterEgg.Grimoire.Reveal(spell: true);
             return;
