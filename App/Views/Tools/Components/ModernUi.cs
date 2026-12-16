@@ -231,7 +231,7 @@ public static class ModernUi
             chip.IsChecked = i == selected;
             chip.Click += (_, _) =>
             {
-                foreach (ToggleButton c in panel.Children) c.IsChecked = c == chip;
+                foreach (var c in panel.Children.OfType<ToggleButton>()) c.IsChecked = c == chip;
                 onPick(idx);
             };
             panel.Children.Add(chip);

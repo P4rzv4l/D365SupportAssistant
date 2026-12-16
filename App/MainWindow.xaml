@@ -232,7 +232,7 @@
                         <Button Tag="Tool:Ribbon" Style="{StaticResource SidebarBtn}" Click="NavBtn_Click">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="&#xE8FD;" Style="{StaticResource NavIcon}"/>
-                                <TextBlock Text="Ribbon e comandos"/>
+                                <TextBlock Text="Ribbon Studio"/>
                             </StackPanel>
                         </Button>
                         <Button Tag="Tool:BulkViews" Style="{StaticResource SidebarBtn}" Click="NavBtn_Click">

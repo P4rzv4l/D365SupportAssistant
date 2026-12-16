@@ -55,6 +55,9 @@ public sealed class SolutionAlmService(HttpClient http, IExternalAuthService aut
 {
     private readonly DataverseReader _reader = new(http, auth, "ALM");
 
+    /// <summary>Espera entre as consultas ao job de exportação/importação.</summary>
+    public TimeSpan PollInterval { get; init; } = TimeSpan.FromSeconds(5);
+
     // ── Soluções e componentes ────────────────────────────────────────────────
 
     public async Task<List<AlmSolution>> ListSolutionsAsync(string environmentUrl, CancellationToken ct = default)
@@ -222,7 +225,7 @@ public sealed class SolutionAlmService(HttpClient http, IExternalAuthService aut
         var started = DateTime.Now;
         while (true)
         {
-            await Task.Delay(TimeSpan.FromSeconds(5), ct);
+            await Task.Delay(PollInterval, ct);
             using var doc = await _reader.GetJsonAsync(env, $"{api}/asyncoperations({id})?$select=statecode,statuscode,message,friendlymessage", ct);
             var r = doc.RootElement;
             if (Int(r, "statecode") == 3) // Concluído

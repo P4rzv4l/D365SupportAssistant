@@ -77,9 +77,10 @@ public partial class ToolsView : Page
         AddTool("EnvVars", alm.EnvVarsPanel());
         AddTool("SolutionChecker", SolutionCheckerPanel.Build(alm, new D365Assistant.Core.Services.Tools.SolutionCheckerService(http, auth, alm.Svc)));
 
-        var custom = new CustomizationPanels(new D365Assistant.Core.Services.Tools.CustomizationService(http, auth, alm.Svc), alm);
-        AddTool("Ribbon", custom.RibbonPanel());
+        var customization = new D365Assistant.Core.Services.Tools.CustomizationService(http, auth, alm.Svc);
+        var custom = new CustomizationPanels(customization, alm);
         AddTool("BulkViews", custom.ViewsPanel());
+        AddTool("Ribbon", new D365Assistant.Views.Tools.Sections.Ribbon.RibbonStudioPanel(customization, alm, http, auth).Root);
 
         var admin = new AdminUi(alm, new D365Assistant.Core.Services.Tools.ConfigCopyService(http, auth),
             new D365Assistant.Core.Services.Tools.UserBulkService(http, auth), new D365Assistant.Core.Services.Tools.TemplateService(http, auth));
