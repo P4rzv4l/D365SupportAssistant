@@ -28,6 +28,7 @@ try
     Git("fetch origin --tags");
     if (Git("rev-parse HEAD").Trim() != Git("rev-parse origin/master").Trim())
         Falha("Seu master está diferente do origin/master. Faça git pull / git push antes.");
+    var commit = Git("rev-parse HEAD").Trim(); // a tag vai neste commit, mesmo que haja outro durante os testes
     Ok("master limpo e sincronizado");
 
     // 2. Versão
@@ -68,8 +69,13 @@ try
         Console.WriteLine("Cancelado.");
         return Fim(0);
     }
-    Rodar("git", $"tag -a v{versao} -m \"Versão {versao}\"");
-    Rodar("git", $"push origin v{versao}");
+    Git($"tag -a v{versao} -m \"Versão {versao}\" {commit}");
+    try { Rodar("git", $"push origin v{versao}"); }
+    catch (FalhaException)
+    {
+        Git($"tag -d v{versao}"); // sem isto, a próxima tentativa diria que a tag já existe
+        throw;
+    }
     Ok($"Tag v{versao} enviada. O GitHub está gerando a Release (~5 min):");
     Console.WriteLine("  https://github.com/P4rzv4l/D365SupportAssistant/actions");
     return Fim(0);
@@ -90,24 +96,28 @@ static string AcharRaiz()
 
 static string Git(string argumentos)
 {
-    var psi = new ProcessStartInfo("git", argumentos)
-    { RedirectStandardOutput = true, RedirectStandardError = true, RedirectStandardInput = true, UseShellExecute = false };
-    using var proc = Process.Start(psi)!;
-    proc.StandardInput.Close();
+    using var proc = Iniciar("git", argumentos, capturar: true);
+    var erro = proc.StandardError.ReadToEndAsync(); // lê os dois canais juntos: um cheio travaria o git
     var saida = proc.StandardOutput.ReadToEnd();
-    var erro = proc.StandardError.ReadToEnd();
     proc.WaitForExit();
-    if (proc.ExitCode != 0) Falha($"git {argumentos} falhou:\n{erro}");
+    if (proc.ExitCode != 0) Falha($"git {argumentos} falhou:\n{erro.Result}");
     return saida;
 }
 
 static void Rodar(string exe, string argumentos)
 {
-    // stdin próprio: dotnet/git não podem consumir a resposta da confirmação.
-    using var proc = Process.Start(new ProcessStartInfo(exe, argumentos) { UseShellExecute = false, RedirectStandardInput = true })!;
-    proc.StandardInput.Close();
+    using var proc = Iniciar(exe, argumentos, capturar: false);
     proc.WaitForExit();
     if (proc.ExitCode != 0) Falha($"{exe} {argumentos.Split(' ')[0]} falhou (código {proc.ExitCode}). Nada foi publicado.");
+}
+
+static Process Iniciar(string exe, string argumentos, bool capturar)
+{
+    // stdin próprio: dotnet/git não podem consumir a resposta da confirmação.
+    var proc = Process.Start(new ProcessStartInfo(exe, argumentos)
+    { UseShellExecute = false, RedirectStandardInput = true, RedirectStandardOutput = capturar, RedirectStandardError = capturar })!;
+    proc.StandardInput.Close();
+    return proc;
 }
 
 static int Comparar(int[] a, int[] b)
