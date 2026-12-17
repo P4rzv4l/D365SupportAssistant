@@ -31,6 +31,8 @@ public partial class App : Application
         // ── 1. Serilog ────────────────────────────────────────────────────────
         Log.Logger = new LoggerConfiguration()
             .MinimumLevel.Debug()
+            // O HttpClient registra a URL inteira, e o link do fluxo do Teams é um segredo.
+            .MinimumLevel.Override("System.Net.Http.HttpClient", Serilog.Events.LogEventLevel.Warning)
             .WriteTo.File(
                 Path.Combine(DataDir, "logs", "d365_.log"),
                 rollingInterval: RollingInterval.Day,
@@ -90,8 +92,9 @@ public partial class App : Application
 
                 // HTTP clients
                 services.AddHttpClient<DataverseService>();
-                services.AddHttpClient<NotifierService>();
-                services.AddHttpClient<GeminiService>();
+                services.AddHttpClient<D365Assistant.Core.Services.Ai.AiClient>();
+                services.AddHttpClient<D365Assistant.Core.Services.Teams.TeamsService>();
+                services.AddSingleton<D365Assistant.Core.Services.Teams.ITeamsAuth, D365Assistant.Core.Services.Teams.TeamsAuth>();
                 services.AddSingleton<IExternalAuthService, ExternalAuthService>();
 
                 // Core services
@@ -100,7 +103,7 @@ public partial class App : Application
                 services.AddSingleton<StorageService>();
                 services.AddSingleton<RulesEngine>();
                 services.AddSingleton<NotifierService>();
-                services.AddSingleton<GeminiService>();
+                services.AddSingleton<AiService>();
                 services.AddSingleton<MonitoringOrchestrator>();
 
                 // ✅ Vault — banco próprio, isolado do banco principal

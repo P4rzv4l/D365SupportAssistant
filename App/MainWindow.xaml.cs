@@ -154,7 +154,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         ["Tracker"] = ("Suporte", "Tracker"),
         ["TrackerHistory"] = ("Suporte", "Histórico do tracker"),
         ["Alerts"] = ("Suporte", "Alertas"),
-        ["AI"] = ("Suporte", "IA (Gemini)"),
+        ["AI"] = ("Suporte", "Análise com IA"),
         ["Settings"] = ("", "Configurações"),
     };
 
@@ -367,8 +367,11 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     // ── Eventos do Orchestrator ───────────────────────────────────────────────
 
+    private bool _loginWarned;
+
     private void OnDataRefreshed(object? sender, CycleCompletedEventArgs e)
     {
+        _loginWarned = false;
         _dashVm.UpdateData(e.Snapshots, e.Snapshots.Count(s =>
             (DateTime.UtcNow - s.FirstSeenAt.ToUniversalTime()).TotalHours < 24));
         _notesVm.UpdateIncidents(e.Snapshots);
@@ -378,18 +381,12 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private void OnMonitorError(object? sender, string error)
     {
-        if (error.Contains("401") || error.Contains("AADSTS") ||
-            error.Contains("Unauthorized") || error.Contains("token"))
-        {
-            MessageBox.Show(
-                $"Erro de autenticação com o Dynamics 365:\n\n{error}\n\n" +
-                "Verifique:\n" +
-                "• Configurações no appsettings.json\n" +
-                "• Delete o cache de token em Configurações",
-                "Erro de Autenticação",
-                MessageBoxButton.OK,
-                MessageBoxImage.Warning);
-        }
+        // Uma vez por falha: o monitoramento repete o mesmo erro a cada ciclo.
+        if (!_vm.LoginFailed || _loginWarned) return;
+        _loginWarned = true;
+        MessageBox.Show(
+            $"Não foi possível entrar no Dynamics 365.\n\n{error}\n\nConfira em Configurações > Ambiente e use Entrar e testar.",
+            "Login do ambiente", MessageBoxButton.OK, MessageBoxImage.Warning);
     }
 
     // ── Acesso público para as Views ──────────────────────────────────────────

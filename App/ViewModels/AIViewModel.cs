@@ -18,7 +18,7 @@ namespace D365Assistant.ViewModels;
 
 public partial class AIViewModel : ObservableObject
 {
-    private readonly GeminiService _gemini;
+    private readonly AiService _ai;
     private readonly StorageService _storage;
 
     [ObservableProperty] private string _ticketInput = "";
@@ -26,16 +26,21 @@ public partial class AIViewModel : ObservableObject
     [ObservableProperty] private string _analysisMarkdown = "";
     [ObservableProperty] private string _statusText = "";
     [ObservableProperty] private string _statusColor = "#A6A49C";
-    [ObservableProperty] private bool _geminiEnabled;
     [ObservableProperty] private string? _suggestedResponse;
 
-    public AIViewModel(GeminiService gemini, StorageService storage, AiConfig aiCfg)
+    public AIViewModel(AiService ai, StorageService storage)
     {
-        _gemini = gemini;
+        _ai = ai;
         _storage = storage;
-        GeminiEnabled = aiCfg.Enabled;
-        StatusText = aiCfg.Enabled ? "Gemini habilitado" : "IA desabilitada — configure AI.Enabled no appsettings.json";
-        StatusColor = aiCfg.Enabled ? "#3FB950" : "#F85149";
+        RefreshConnection();
+    }
+
+    /// <summary>Mostra qual IA está em uso, sem apagar o resultado de uma análise.</summary>
+    public void RefreshConnection()
+    {
+        if (IsAnalyzing || AnalysisMarkdown.Length > 0) return;
+        StatusText = _ai.IsConnected ? $"Usando {_ai.Label}" : "Nenhuma IA conectada. Escolha uma em Configurações > Inteligência artificial.";
+        StatusColor = _ai.IsConnected ? "#3FB950" : "#D29922";
     }
 
     [RelayCommand]
@@ -53,7 +58,7 @@ public partial class AIViewModel : ObservableObject
         }
 
         IsAnalyzing = true;
-        StatusText = $"Analisando {ticket} com Gemini...";
+        StatusText = $"Analisando {ticket} com {_ai.Label}...";
         StatusColor = "#D29922";
         AnalysisMarkdown = "";
         SuggestedResponse = null;
@@ -74,14 +79,19 @@ public partial class AIViewModel : ObservableObject
                 BzpNomeCliente = snap.BzpNomeCliente,
             };
 
-            var result = await _gemini.AnalyzeAsync(inc);
+            var result = await _ai.AnalyzeAsync(inc);
+
+            if (!result.AiAvailable || result.Error is not null)
+            {
+                StatusText = result.Error ?? result.ProblemSummary ?? "IA indisponível.";
+                StatusColor = "#F85149";
+                return;
+            }
 
             AnalysisMarkdown = result.ToMarkdown();
             SuggestedResponse = result.SuggestedResponse;
-            StatusText = result.Error != null
-                ? $"Erro: {result.Error}"
-                : $"Análise concluída | Urgência: {result.UrgencyLevel} ({result.UrgencyScore}/100)";
-            StatusColor = result.Error != null ? "#F85149" : "#3FB950";
+            StatusText = $"Análise concluída | Urgência: {result.UrgencyLevel} ({result.UrgencyScore}/100)";
+            StatusColor = "#3FB950";
         }
         catch (Exception ex)
         {

@@ -383,7 +383,7 @@
                             <Button x:Name="BtnAI" Tag="AI" Style="{StaticResource SidebarBtn}" Click="NavBtn_Click">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="&#xE8F2;" Style="{StaticResource NavIcon}"/>
-                                    <TextBlock Text="IA (Gemini)"/>
+                                    <TextBlock Text="Análise com IA"/>
                                 </StackPanel>
                             </Button>
                         </StackPanel>

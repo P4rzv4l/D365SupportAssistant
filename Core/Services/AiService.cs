@@ -1,7 +1,7 @@
 ﻿using D365Assistant.Core.Models.Config;
 using D365Assistant.Core.Models.Incident;
 using Serilog;
-using System.Net.Http;
+using D365Assistant.Core.Services.Ai;
 using System.Text;
 using System.Text.Json;
 
@@ -73,17 +73,15 @@ public record IncidentAnalysis
     }
 }
 
-public class GeminiService
+/// <summary>As duas tarefas de IA do app: analisar chamado e explicar trecho técnico, no provedor escolhido em Configurações.</summary>
+public class AiService
 {
     private readonly AiConfig _cfg;
-    private readonly HttpClient _http;
+    private readonly AiClient _client;
 
-    // Cache em memória: chave derivada do incidentId+modifiedOn → análise
+    // Cache em memória: incidentId + modifiedOn + provedor + modelo → análise
     private readonly Dictionary<string, IncidentAnalysis> _cache = [];
     private readonly SemaphoreSlim _lock = new(1, 1);
-
-    private const string ApiBase = "https://generativelanguage.googleapis.com/v1beta";
-    private static readonly TimeSpan ApiTimeout = TimeSpan.FromSeconds(30);
 
     private const string SystemPrompt = """
         Você é um especialista em suporte técnico N2/N3 especializado em Microsoft Dynamics 365.
@@ -95,21 +93,30 @@ public class GeminiService
           "possible_causes":    ["causa 1", "causa 2"],
           "urgency_level":      "Crítica | Alta | Média | Baixa",
           "urgency_reason":     "justificativa em 1-2 frases",
-          "urgency_score":      0,
+          "urgency_score":      0 a 100,
           "suggested_response": "resposta profissional em português do Brasil",
           "next_steps":         ["ação 1", "ação 2"],
           "estimated_effort":   "< 1h | 1-4h | > 4h"
         }
         """;
 
-    public GeminiService(AiConfig cfg, HttpClient http)
+    public AiService(AiConfig cfg, AiClient client)
     {
         _cfg = cfg;
-        _http = http;
-
-        if (cfg.Enabled)
-            Log.Information("GeminiService inicializado | model={Model}", cfg.GeminiModel);
+        _client = client;
     }
+
+    /// <summary>Nome do provedor e modelo em uso, para as telas.</summary>
+    public string Label
+    {
+        get
+        {
+            var p = AiProviders.Get(_cfg.Provider);
+            return $"{p.Name} · {(string.IsNullOrWhiteSpace(_cfg.Current.Model) ? p.DefaultModel : _cfg.Current.Model)}";
+        }
+    }
+
+    public bool IsConnected => _cfg.IsConnected;
 
     // ── API pública ────────────────────────────────────────────────────────────
 
@@ -119,10 +126,10 @@ public class GeminiService
         bool forceRefresh = false,
         CancellationToken ct = default)
     {
-        if (!_cfg.Enabled)
-            return Unavailable(incident, "IA desabilitada. Configure AI.Enabled=true no appsettings.json.");
+        if (!_cfg.IsConnected)
+            return Unavailable(incident, "Nenhuma IA conectada. Escolha uma em Configurações > Inteligência artificial.");
 
-        var cacheKey = MakeCacheKey(incident);
+        var cacheKey = MakeCacheKey(incident) + Label;
 
         if (!forceRefresh)
         {
@@ -132,68 +139,33 @@ public class GeminiService
 
         try
         {
-            using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-            cts.CancelAfter(ApiTimeout);
-
-            var analysis = await CallGeminiAsync(incident, notes, cts.Token);
-            await SetCacheAsync(cacheKey, analysis, ct);
+            var raw = await _client.AskAsync(_cfg.Provider, _cfg.Current, SystemPrompt, BuildPrompt(incident, notes), ct);
+            var analysis = ParseResponse(incident, raw);
+            if (analysis.Error is null) await SetCacheAsync(cacheKey, analysis, ct); // erro não vai para o cache: a próxima tentativa pode dar certo
             return analysis;
         }
-        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        catch (AiException ex)
         {
-            Log.Warning("Gemini timeout ({Timeout}s) para {Ticket}", ApiTimeout.TotalSeconds, incident.TicketNumber);
-            return Error(incident, $"Timeout após {ApiTimeout.TotalSeconds}s");
-        }
-        catch (Exception ex)
-        {
-            Log.Error("Gemini falhou para {Ticket}: {Error}", incident.TicketNumber, ex.Message);
+            Log.Warning("IA falhou para {Ticket}: {Error}", incident.TicketNumber, ex.Message);
             return Error(incident, ex.Message);
         }
     }
 
     /// <summary>Explica em pt-BR um trecho técnico (FetchXML, erro de plugin, fluxo...). Texto livre, sem cache.</summary>
-    public async Task<string> ExplainAsync(string kind, string input, CancellationToken ct = default)
+    public Task<string> ExplainAsync(string kind, string input, CancellationToken ct = default)
     {
-        if (string.IsNullOrWhiteSpace(_cfg.GeminiApiKey))
-            throw new InvalidOperationException("Informe a chave do Gemini em Configurações > Inteligência artificial.");
+        if (!_cfg.IsConnected)
+            throw new AiException("Nenhuma IA conectada. Escolha uma em Configurações > Inteligência artificial.");
         if (string.IsNullOrWhiteSpace(input))
-            throw new ArgumentException("Cole o conteúdo que você quer que a IA explique.");
+            throw new AiException("Cole o conteúdo que você quer que a IA explique.");
 
-        var prompt = $"""
+        const string system = """
             Você é um especialista em Microsoft Dynamics 365, Dataverse e Power Platform.
-            Explique em português do Brasil, de forma objetiva, o conteúdo abaixo ({kind}).
+            Explique em português do Brasil, de forma objetiva, o conteúdo enviado.
             Diga o que ele faz, aponte problemas ou causas prováveis e sugira correções concretas.
             Use texto simples com listas curtas, sem tabelas.
-
-            ---
-            {input[..Math.Min(input.Length, 30000)]}
             """;
-        var body = JsonSerializer.Serialize(new
-        {
-            contents = new[] { new { role = "user", parts = new[] { new { text = prompt } } } },
-            generationConfig = new { temperature = 0.2, maxOutputTokens = 2048 },
-        });
-
-        using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        cts.CancelAfter(TimeSpan.FromSeconds(60));
-        using var req = new HttpRequestMessage(HttpMethod.Post, $"{ApiBase}/models/{_cfg.GeminiModel}:generateContent")
-        {
-            Content = new StringContent(body, Encoding.UTF8, "application/json"),
-        };
-        req.Headers.Add("x-goog-api-key", _cfg.GeminiApiKey); // no header, a chave não aparece em logs de URL
-        using var resp = await _http.SendAsync(req, cts.Token);
-        var json = await resp.Content.ReadAsStringAsync(cts.Token);
-        if (!resp.IsSuccessStatusCode)
-            throw new HttpRequestException($"Gemini {(int)resp.StatusCode}: {json[..Math.Min(300, json.Length)]}");
-        return ExtractTextFromResponse(json).Trim();
-    }
-
-    public async Task ClearCacheAsync()
-    {
-        await _lock.WaitAsync();
-        try { _cache.Clear(); }
-        finally { _lock.Release(); }
-        Log.Debug("Cache Gemini limpo.");
+        return _client.AskAsync(_cfg.Provider, _cfg.Current, system, $"Tipo: {kind}\n\n{input[..Math.Min(input.Length, 30000)]}", ct);
     }
 
     // ── Cache ──────────────────────────────────────────────────────────────────
@@ -215,64 +187,12 @@ public class GeminiService
         finally { _lock.Release(); }
     }
 
-    // ── Chamada à API Gemini ───────────────────────────────────────────────────
-
-    private async Task<IncidentAnalysis> CallGeminiAsync(
-        Incident inc, string? notes, CancellationToken ct)
-    {
-        var prompt = BuildPrompt(inc, notes);
-        var url = $"{ApiBase}/models/{_cfg.GeminiModel}:generateContent?key={_cfg.GeminiApiKey}";
-
-        var body = new
-        {
-            contents = new[]
-            {
-                new
-                {
-                    role  = "user",
-                    parts = new[] { new { text = SystemPrompt + "\n\n---\n\n" + prompt } }
-                }
-            },
-            generationConfig = new
-            {
-                temperature = 0.3,
-                maxOutputTokens = 1500,
-                responseMimeType = "application/json",
-            }
-        };
-
-        var json = JsonSerializer.Serialize(body);
-        using var payload = new StringContent(json, Encoding.UTF8, "application/json");
-
-        var resp = await _http.PostAsync(url, payload, ct);
-        resp.EnsureSuccessStatusCode();
-
-        var respJson = await resp.Content.ReadAsStringAsync(ct);
-        var text = ExtractTextFromResponse(respJson);
-
-        return ParseResponse(inc, text);
-    }
-
-    private static string ExtractTextFromResponse(string respJson)
-    {
-        using var doc = JsonDocument.Parse(respJson);
-        return doc.RootElement
-            .GetProperty("candidates")[0]
-            .GetProperty("content")
-            .GetProperty("parts")[0]
-            .GetProperty("text")
-            .GetString() ?? "{}";
-    }
-
     private static IncidentAnalysis ParseResponse(Incident inc, string raw)
     {
-        // Remove blocos ```json ... ``` se existirem
-        var clean = raw.Trim();
-        if (clean.StartsWith("```"))
-        {
-            clean = clean[(clean.IndexOf('\n') + 1)..];
-            if (clean.EndsWith("```")) clean = clean[..^3].TrimEnd();
-        }
+        // Alguns modelos cercam o JSON com ``` ou com uma frase: fica só o objeto.
+        var (from, to) = (raw.IndexOf('{'), raw.LastIndexOf('}'));
+        if (from < 0 || to < from) return Error(inc, "A IA não respondeu no formato esperado. Tente de novo ou escolha outro modelo.");
+        var clean = raw[from..(to + 1)];
 
         try
         {
@@ -293,9 +213,9 @@ public class GeminiService
                 EstimatedEffort = Str(root, "estimated_effort"),
             };
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is JsonException or InvalidOperationException)
         {
-            return Error(inc, $"JSON inválido: {ex.Message}");
+            return Error(inc, "A IA não respondeu no formato esperado. Tente de novo ou escolha outro modelo.");
         }
     }
 
@@ -351,21 +271,19 @@ public class GeminiService
     // ── Parsing helpers ────────────────────────────────────────────────────────
 
     private static string? Str(JsonElement e, string key) =>
-        e.TryGetProperty(key, out var v) ? v.GetString() : null;
+        e.TryGetProperty(key, out var v) && v.ValueKind != JsonValueKind.Null ? v.ToString() : null;
 
     private static List<string> StrList(JsonElement e, string key)
     {
         if (!e.TryGetProperty(key, out var v)) return [];
         return v.ValueKind == JsonValueKind.Array
-            ? v.EnumerateArray().Select(x => x.GetString() ?? "").ToList()
-            : [v.GetString() ?? ""];
+            ? v.EnumerateArray().Select(x => x.ToString()).ToList()
+            : [v.ToString()];
     }
 
     private static int? Int(JsonElement e, string key)
     {
         if (!e.TryGetProperty(key, out var v)) return null;
-        if (v.TryGetInt32(out var i)) return i;
-        if (int.TryParse(v.GetString(), out var p)) return p;
-        return null;
+        return int.TryParse(v.ToString(), out var i) ? i : null;
     }
 }

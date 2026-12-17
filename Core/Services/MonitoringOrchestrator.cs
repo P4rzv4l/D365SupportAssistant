@@ -11,8 +11,14 @@ public class MonitoringOrchestrator
     private readonly StorageService _storage;
     private readonly RulesEngine _engine;
     private readonly NotifierService _notifier;
-    private readonly GeminiService _gemini;
+    private readonly AiService _ai;
     private readonly AppSettings _cfg;
+    private readonly IAuthService _auth;
+
+    /// <summary>O último erro de ciclo foi no login?</summary>
+    public bool LoginFailed { get; private set; }
+
+    public void AllowLogin() => _auth.AllowLogin();
 
     // Impede ciclos sobrepostos
     private readonly SemaphoreSlim _cycleLock = new(1, 1);
@@ -28,15 +34,17 @@ public class MonitoringOrchestrator
         StorageService storage,
         RulesEngine engine,
         NotifierService notifier,
-        GeminiService gemini,
-        AppSettings cfg)
+        AiService ai,
+        AppSettings cfg,
+        IAuthService auth)
     {
         _dataverse = dataverse;
         _storage = storage;
         _engine = engine;
         _notifier = notifier;
-        _gemini = gemini;
+        _ai = ai;
         _cfg = cfg;
+        _auth = auth;
     }
 
     // ── Ciclo principal ────────────────────────────────────────────────────────
@@ -81,11 +89,7 @@ public class MonitoringOrchestrator
                 return;
             }
 
-            // 5. Enriquece os alertas mais críticos com IA (em paralelo, máx 3)
-            if (_cfg.AI.Enabled && result.HasAlerts)
-                await EnrichWithAiAsync(result.Alerts, incidents, ct);
-
-            // 6. Notifica e persiste alertas
+            // 5. Notifica e persiste alertas
             if (result.HasAlerts)
             {
                 await _notifier.SendAllAsync(result.AlertsByPriority, ct);
@@ -95,7 +99,7 @@ public class MonitoringOrchestrator
                     _storage.RecordAlert(alert.IncidentId, alert.Type, alert.Message);
             }
 
-            // 7. Dispara evento com todos os snapshots (ativos + encerrados)
+            // 6. Dispara evento com todos os snapshots (ativos + encerrados)
             var snapshots = _storage.GetAllSnapshots(activeOnly: false);
             var elapsed = (DateTime.UtcNow - start).TotalSeconds;
 
@@ -104,6 +108,10 @@ public class MonitoringOrchestrator
                 runId, elapsed, fetched, alerts);
 
             RaiseCycleCompleted(snapshots, result.Alerts.ToList(), fetched, alerts);
+
+            // 7. Adianta a análise dos alertas mais críticos. Por último: uma IA lenta não pode atrasar o aviso.
+            if (_cfg.AI.Enabled && _ai.IsConnected && result.HasAlerts)
+                await EnrichWithAiAsync(result.Alerts, incidents, ct);
         }
         catch (OperationCanceledException)
         {
@@ -112,6 +120,7 @@ public class MonitoringOrchestrator
         catch (Exception ex)
         {
             error = ex.Message;
+            LoginFailed = ex is LoginException;
             Log.Error(ex, "Erro no ciclo [{RunId}]: {Error}", runId, error);
             CycleError?.Invoke(this, error);
         }
@@ -126,7 +135,7 @@ public class MonitoringOrchestrator
 
     /// <summary>
     /// Analisa os N alertas de maior prioridade em paralelo.
-    /// Usa SemaphoreSlim para não estourar a API do Gemini.
+    /// Usa SemaphoreSlim para não estourar o limite do provedor.
     /// </summary>
     private async Task EnrichWithAiAsync(
         IReadOnlyList<Alert> alerts,
@@ -154,7 +163,7 @@ public class MonitoringOrchestrator
             try
             {
                 var inc = incidentMap[alert.IncidentId];
-                var analysis = await _gemini.AnalyzeAsync(inc, inc.BzHistoricoOcorrencia, ct: ct);
+                var analysis = await _ai.AnalyzeAsync(inc, inc.BzHistoricoOcorrencia, ct: ct);
 
                 if (analysis.AiAvailable && string.IsNullOrEmpty(analysis.Error))
                     Log.Information("IA — {Ticket} | urgência={Level} ({Score}/100)",

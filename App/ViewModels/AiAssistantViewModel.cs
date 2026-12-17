@@ -1,6 +1,6 @@
 // =============================================================================
 //  AiAssistantViewModel.cs — Ferramenta "Assistente de IA": explica FetchXML,
-//  erro de plugin, fluxo ou qualquer trecho técnico com o Gemini.
+//  erro de plugin, fluxo ou qualquer trecho técnico com a IA escolhida em Configurações.
 // =============================================================================
 
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -10,7 +10,7 @@ using Serilog;
 
 namespace D365Assistant.ViewModels;
 
-public partial class AiAssistantViewModel(GeminiService gemini) : ObservableObject
+public partial class AiAssistantViewModel(AiService ai) : ObservableObject
 {
     public static readonly string[] Kinds = ["FetchXML", "Erro de plugin", "Fluxo (Power Automate)", "Outro"];
 
@@ -38,13 +38,13 @@ public partial class AiAssistantViewModel(GeminiService gemini) : ObservableObje
         }
         _cts = new CancellationTokenSource();
         IsBusy = true;
-        StatusText = "Perguntando ao Gemini...";
+        StatusText = $"Perguntando a {ai.Label}...";
         try
         {
-            Output = await gemini.ExplainAsync(Kinds[KindIndex], Input, _cts.Token);
+            Output = await ai.ExplainAsync(Kinds[KindIndex], Input, _cts.Token);
             StatusText = "✓ Pronto.";
         }
-        catch (OperationCanceledException) { StatusText = _cts.IsCancellationRequested ? "Cancelado." : "✗ O Gemini não respondeu em 60 s."; }
+        catch (OperationCanceledException) { StatusText = "Cancelado."; }
         catch (Exception ex)
         {
             Log.Warning(ex, "[AiAssistant] Falha");

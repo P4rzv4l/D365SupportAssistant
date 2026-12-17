@@ -13,7 +13,7 @@ public class SettingsStoreTests
         var userFile = Path.Combine(db.Dir, "appsettings.user.json");
         var settings = new AppSettings();
         settings.Notifications.TeamsWebhookUrl = "https://exemplo.invalid/webhook/segredo";
-        settings.AI.GeminiApiKey = "chave-secreta";
+        settings.AI.Providers["Gemini"] = new() { ApiKey = "chave-secreta" };
         settings.Monitoring.Enabled = true;
         settings.Dataverse.Url = "https://org.crm.dynamics.com";
 
@@ -24,7 +24,7 @@ public class SettingsStoreTests
         Assert.DoesNotContain("segredo", raw);
         Assert.DoesNotContain("chave-secreta", raw);
         Assert.Equal("https://exemplo.invalid/webhook/segredo", loaded.Notifications.TeamsWebhookUrl);
-        Assert.Equal("chave-secreta", loaded.AI.GeminiApiKey);
+        Assert.Equal("chave-secreta", loaded.AI.Current.ApiKey);
         Assert.True(loaded.Monitoring.Enabled);
         Assert.Equal("https://org.crm.dynamics.com", loaded.Dataverse.Url);
     }

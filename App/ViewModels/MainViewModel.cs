@@ -74,8 +74,11 @@ public partial class MainViewModel : ObservableObject
             ShowToolboxStatus();
             return;
         }
+        _orchestrator.AllowLogin(); // pedido da pessoa: pode abrir o login de novo
         await RunCycleAsync();
     }
+
+    public bool LoginFailed => _orchestrator.LoginFailed;
 
     // ── Ciclo de monitoramento ────────────────────────────────────────────────
 
@@ -163,6 +166,14 @@ public partial class MainViewModel : ObservableObject
         ClockText = DateTime.Now.ToString("HH:mm:ss");
 
         if (_nextCycleAt == default) return;
+
+        // Intervalo mudado em Configurações: vale já, sem esperar o ciclo atual.
+        var interval = TimeSpan.FromMinutes(_cfg.Monitoring.PollIntervalMinutes);
+        if (_pollTimer.IsEnabled && _pollTimer.Interval != interval)
+        {
+            _pollTimer.Interval = interval;
+            _nextCycleAt = DateTime.Now + interval;
+        }
         var remaining = _nextCycleAt - DateTime.Now;
         NextCycleText = remaining.TotalSeconds > 0
             ? $"Próximo em {(int)remaining.TotalMinutes}:{remaining.Seconds:D2}"

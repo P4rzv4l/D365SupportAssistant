@@ -21,6 +21,9 @@ public static class AppPaths
     /// <summary>Cache MSAL das ferramentas (ambientes de clientes, cifrado com DPAPI).</summary>
     public static string ExternalTokenCacheFile => Path.Combine(DataDir, "msal_tokens_external.bin");
 
+    /// <summary>Cache MSAL da conta que envia mensagens no Teams (cifrado com DPAPI).</summary>
+    public static string TeamsTokenCacheFile => Path.Combine(DataDir, "msal_tokens_teams.bin");
+
     /// <summary>Cache antigo em texto puro, apagado na inicialização.</summary>
     public static string LegacyTokenCacheFile => Path.Combine(DataDir, ".token_cache.json");
 }

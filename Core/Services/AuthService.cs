@@ -11,6 +11,8 @@ public interface IAuthService
     Task<string> GetAccessTokenAsync(CancellationToken ct = default);
     Task<Dictionary<string, string>> GetHeadersAsync(CancellationToken ct = default);
     void InvalidateCache();
+    /// <summary>Volta a permitir a janela de login depois de uma falha (a pessoa pediu para atualizar).</summary>
+    void AllowLogin();
     event EventHandler<DeviceCodeEventArgs>? DeviceCodeRequired;
 }
 
@@ -23,7 +25,7 @@ public class DeviceCodeEventArgs(string userCode, string verificationUrl, string
 
 /// <summary>
 /// Autenticação do monitor de chamados (tenant/CRM configurados em Configurações).
-/// Usa Device Code Flow; o cache de tokens fica em disco cifrado com DPAPI.
+/// Login no navegador ou por código (AzureAd.AuthMode); o cache de tokens fica em disco cifrado com DPAPI.
 /// </summary>
 public class AuthService : IAuthService
 {
@@ -57,7 +59,7 @@ public class AuthService : IAuthService
                 throw new InvalidOperationException(
                     "CRM de chamados não configurado. Preencha a URL do Dataverse em Configurações.");
 
-            var result = await AcquireDeviceFlowAsync([_settings.Dataverse.Scope], ct);
+            var result = await AcquireAsync([_settings.Dataverse.Scope], ct);
             _cached = result;
             Log.Information("Token obtido | expira {ExpiresOn:HH:mm:ss}", result.ExpiresOn);
             return result.AccessToken;
@@ -91,47 +93,63 @@ public class AuthService : IAuthService
         _cached is not null &&
         _cached.ExpiresOn > DateTimeOffset.UtcNow.AddMinutes(5);
 
-    // ── Device Flow ────────────────────────────────────────────────────────────
+    // ── Login ──────────────────────────────────────────────────────────────────
 
-    private async Task<AuthenticationResult> AcquireDeviceFlowAsync(
-        string[] scopes, CancellationToken ct)
+    // Depois de um login que não deu certo, o monitoramento não abre o navegador a cada ciclo.
+    private bool _loginFailed;
+
+    public void AllowLogin() => _loginFailed = false;
+
+    /// <summary>Esquece a conta conectada; o próximo acesso pede login.</summary>
+    public async Task SignOutAsync()
     {
         var app = await GetPublicAppAsync();
-        var account = (await app.GetAccountsAsync()).FirstOrDefault();
+        foreach (var account in await app.GetAccountsAsync()) await app.RemoveAsync(account);
+        _cached = null;
+    }
 
-        if (account is not null)
+    private async Task<AuthenticationResult> AcquireAsync(
+        string[] scopes, CancellationToken ct)
+    {
+        try
         {
-            try
+            var app = await GetPublicAppAsync();
+            if (await MsalSession.TrySilentAsync(app, scopes, ct) is { } silent)
             {
-                var silent = await app.AcquireTokenSilent(scopes, account).ExecuteAsync(ct);
-                Log.Debug("Token restaurado do cache em disco.");
+                _loginFailed = false;
                 return silent;
             }
-            catch (MsalUiRequiredException)
-            {
-                Log.Information("Token expirado — iniciando Device Flow.");
-            }
-        }
+            if (_loginFailed)
+                throw new LoginException("O login do ambiente expirou. Clique em Atualizar, ou em Entrar e testar nas Configurações, para entrar de novo.");
 
-        return await app
-            .AcquireTokenWithDeviceCode(scopes, dcResult =>
-            {
-                // A UI (MainWindow) abre o navegador e mostra o código.
-                DeviceCodeRequired?.Invoke(this, new DeviceCodeEventArgs(
-                    dcResult.UserCode, dcResult.VerificationUrl, dcResult.Message));
-                Log.Information("Device Flow iniciado | URL={Url}", dcResult.VerificationUrl);
-                return Task.CompletedTask;
-            })
-            .ExecuteAsync(ct);
+            Log.Information("Nenhuma conta válida para o ambiente: pedindo login.");
+            _loginFailed = true; // só volta a false se o login abaixo der certo
+            var result = _settings.AzureAd.AuthMode == AzureAdConfig.DeviceFlow
+                ? await app.AcquireTokenWithDeviceCode(scopes, dcResult =>
+                {
+                    // A UI (MainWindow) abre o navegador e mostra o código.
+                    DeviceCodeRequired?.Invoke(this, new DeviceCodeEventArgs(
+                        dcResult.UserCode, dcResult.VerificationUrl, dcResult.Message));
+                    Log.Information("Device Flow iniciado | URL={Url}", dcResult.VerificationUrl);
+                    return Task.CompletedTask;
+                }).ExecuteAsync(ct)
+                : await MsalSession.BrowserAsync(app, scopes, ct);
+            _loginFailed = false;
+            await MsalSession.KeepOnlyAsync(app, result.Account);
+            return result;
+        }
+        catch (MsalException ex) { throw new LoginException(LoginErrors.Describe(ex), ex); }
     }
 
     private async Task<IPublicClientApplication> GetPublicAppAsync()
     {
         if (_publicApp is not null) return _publicApp;
 
+        var (clientId, tenant) = (_settings.AzureAd.ClientId.Trim(), _settings.AzureAd.TenantId.Trim());
         var app = PublicClientApplicationBuilder
-            .Create(_settings.AzureAd.ClientId)
-            .WithAuthority("https://login.microsoftonline.com/organizations")
+            .Create(clientId.Length == 0 ? Models.Vault.ConnectionAuth.MicrosoftAppId : clientId)
+            .WithAuthority($"https://{_settings.Dataverse.LoginHost}/{(tenant.Length == 0 ? "organizations" : tenant)}")
+            .WithRedirectUri(Models.Vault.ConnectionAuth.DefaultRedirectUri)
             .Build();
 
         await MsalTokenCache.RegisterAsync(app.UserTokenCache, AppPaths.TokenCacheFile);

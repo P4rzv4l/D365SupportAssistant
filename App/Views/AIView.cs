@@ -1,7 +1,7 @@
 // =============================================================================
 //  AIView.cs — análise de um chamado com IA
 // =============================================================================
-// Caixa de busca com o número do chamado, status do Gemini logo abaixo e o
+// Caixa de busca com o número do chamado, status da IA logo abaixo e o
 // resultado em dois painéis: análise e resposta sugerida.
 
 using D365Assistant.ViewModels;
@@ -19,6 +19,7 @@ public partial class AIView : Page
     public AIView(AIViewModel vm)
     {
         DataContext = vm;
+        Loaded += (_, _) => vm.RefreshConnection(); // a página fica em cache e a IA pode ter mudado em Configurações
         Title = "Análise com IA";
         Background = AppTheme.Brush(AppTheme.Bg);
 

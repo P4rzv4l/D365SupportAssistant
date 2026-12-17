@@ -1,167 +1,68 @@
-﻿using Serilog;
-using System.Net.Http;
-using System.Text.Json;
-using Microsoft.Toolkit.Uwp.Notifications;
-using D365Assistant.Core.Models.Config;
 using D365Assistant.Core.Models.Alerts;
-using D365Assistant.Core.Models.Incident;
+using D365Assistant.Core.Models.Config;
+using D365Assistant.Core.Services.Teams;
+using Microsoft.Toolkit.Uwp.Notifications;
+using Serilog;
 
 namespace D365Assistant.Core.Services;
 
-public class NotifierService
+/// <summary>Leva os alertas do monitoramento ao Windows e ao Teams, dentro do horário configurado.</summary>
+public class NotifierService(AppSettings cfg, TeamsService teams)
 {
-    private readonly AppSettings _cfg;
-    private readonly HttpClient _http;
-
-    public NotifierService(AppSettings cfg, HttpClient http)
-    {
-        _cfg = cfg;
-        _http = http;
-    }
-
-    // ── Envio para todos os canais ─────────────────────────────────────────────
+    /// <summary>Por que o último envio ao Teams falhou (null = deu certo). A tela de Configurações mostra.</summary>
+    public string? LastTeamsError { get; private set; }
 
     public async Task SendAllAsync(IEnumerable<Alert> alerts, CancellationToken ct = default)
     {
         var list = alerts.ToList();
         if (list.Count == 0) return;
 
-        // Verifica se está dentro do horário/dia permitido
-        if (!_cfg.Notifications.Schedule.IsNowAllowed())
+        var n = cfg.Notifications;
+        if (!n.Schedule.IsNowAllowed())
         {
             Log.Information("Notificações suprimidas fora do horário permitido ({Schedule}).",
-                $"{_cfg.Notifications.Schedule.AllowedDays} {_cfg.Notifications.Schedule.StartTime}–{_cfg.Notifications.Schedule.EndTime}");
+                $"{n.Schedule.AllowedDays} {n.Schedule.StartTime}–{n.Schedule.EndTime}");
             return;
         }
 
-        var tasks = new List<Task>();
-
-        if (_cfg.Notifications.DesktopEnabled)
-            tasks.Add(Task.Run(() => SendToast(list), ct));
-
-        if (_cfg.Notifications.TeamsEnabled &&
-            !string.IsNullOrWhiteSpace(_cfg.Notifications.TeamsWebhookUrl))
-            tasks.Add(SendTeamsAsync(list, ct));
-
-        await Task.WhenAll(tasks);
-    }
-
-    // ── Toast (Windows nativo) ────────────────────────────────────────────────
-
-    private static void SendToast(IList<Alert> alerts)
-    {
-        try
+        if (n.DesktopEnabled)
         {
-            // Agrupa por chamado
-            var topAlert = alerts.OrderByDescending(a => a.PriorityScore).First();
-
-            var title = alerts.Count == 1
-                ? $"{topAlert.TypeLabel} — {topAlert.TicketNumber}"
-                : $"{alerts.Count} novos alertas D365";
-
-            var body = alerts.Count == 1
-                ? topAlert.Message
-                : string.Join("\n", alerts.Take(3).Select(a => $"• {a.Message}"));
-
-            // Microsoft.Toolkit.Uwp.Notifications — Toast nativo Windows 10/11
-            new ToastContentBuilder()
-                .AddText(title)
-                .AddText(body)
-                .Show();
+            try
+            {
+                var top = list.MaxBy(a => a.PriorityScore)!;
+                ShowToast(
+                    list.Count == 1 ? $"{top.TypeLabel} — {top.TicketNumber}" : $"{list.Count} novos alertas D365",
+                    list.Count == 1 ? top.Message : string.Join("\n", list.Take(3).Select(a => $"• {a.Message}")));
+            }
+            catch (Exception ex) { Log.Warning("Aviso do Windows falhou: {Error}", ex.Message); }
         }
-        catch (Exception ex)
+
+        if (n.TeamsEnabled && !(n.TeamsTarget == NotifyConfig.ToWebhook && string.IsNullOrWhiteSpace(n.TeamsWebhookUrl)))
         {
-            Log.Warning("Toast notification falhou: {Error}", ex.Message);
+            try
+            {
+                await teams.SendAsync(n, BuildMessage(list), interactive: false, ct);
+                LastTeamsError = null;
+                Log.Information("Teams notificado | {Count} alertas", list.Count);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+            {
+                // Um Teams fora do ar não pode derrubar o ciclo do monitoramento.
+                LastTeamsError = ex is TeamsException ? ex.Message : $"Erro inesperado: {ex.Message}";
+                Log.Warning("Teams falhou: {Error}", ex.Message);
+            }
         }
     }
 
-    // ── Teams Webhook ─────────────────────────────────────────────────────────
+    /// <summary>Aviso nativo do Windows. Lança se o sistema recusar.</summary>
+    public static void ShowToast(string title, string body) => new ToastContentBuilder().AddText(title).AddText(body).Show();
 
-    private async Task SendTeamsAsync(IList<Alert> alerts, CancellationToken ct)
+    public static TeamsMessage BuildMessage(IReadOnlyList<Alert> alerts)
     {
-        try
-        {
-            var top = alerts.OrderByDescending(a => a.PriorityScore).First();
-            var color = top.PriorityScore >= 90 ? "D13438"
-                      : top.PriorityScore >= 70 ? "F7A72B"
-                                                 : "0078D4";
-
-            var facts = alerts.Take(5).Select(a => new
-            {
-                name = a.TypeLabel,
-                value = a.Message
-            }).ToList();
-
-            var card = new
-            {
-                type = "MessageCard",
-                context = "https://schema.org/extensions",
-                themeColor = color,
-                summary = $"D365 — {alerts.Count} alerta(s)",
-                title = $"🔔 D365 Support — {alerts.Count} alerta(s)",
-                sections = new[] { new { facts, markdown = true } }
-            };
-
-            var json = JsonSerializer.Serialize(card);
-            using var content = new StringContent(json,
-                System.Text.Encoding.UTF8, "application/json");
-
-            var response = await _http.PostAsync(
-                _cfg.Notifications.TeamsWebhookUrl, content, ct);
-
-            if (response.IsSuccessStatusCode)
-                Log.Information("Teams notificado | {Count} alertas", alerts.Count);
-            else
-                Log.Warning("Teams falhou: {Status}", response.StatusCode);
-        }
-        catch (Exception ex)
-        {
-            Log.Error("Erro ao notificar Teams: {Error}", ex.Message);
-        }
-    }
-
-    // ── Resumo diário ─────────────────────────────────────────────────────────
-
-    public async Task SendDailySummaryAsync(List<IncidentSnapshot> snapshots,
-                                             CancellationToken ct = default)
-    {
-        if (!_cfg.Notifications.TeamsEnabled ||
-            string.IsNullOrWhiteSpace(_cfg.Notifications.TeamsWebhookUrl))
-            return;
-
-        try
-        {
-            var now = DateTime.Now;
-            var total = snapshots.Count;
-            var esgotados = snapshots.Count(s => s.BzHorasEsgotadas);
-            var stale = snapshots.Count(s => s.HoursSinceModified > _cfg.Monitoring.StaleTicketHours);
-
-            var facts = new[]
-            {
-                new { name = "📂 Total abertos",    value = total.ToString()     },
-                new { name = "⏰ Hrs esgotadas",    value = esgotados.ToString() },
-                new { name = "🕐 Sem atualização",  value = stale.ToString()     },
-            };
-
-            var card = new
-            {
-                type = "MessageCard",
-                context = "https://schema.org/extensions",
-                themeColor = esgotados > 0 ? "F7A72B" : "0078D4",
-                title = $"📅 Resumo D365 — {now:dd/MM/yyyy}",
-                sections = new[] { new { facts, markdown = true } }
-            };
-
-            var json = JsonSerializer.Serialize(card);
-            using var content = new StringContent(json,
-                System.Text.Encoding.UTF8, "application/json");
-
-            await _http.PostAsync(_cfg.Notifications.TeamsWebhookUrl, content, ct);
-            Log.Information("Resumo diário enviado ao Teams.");
-        }
-        catch (Exception ex)
-        {
-            Log.Error("Erro no resumo diário: {Error}", ex.Message);
-        }
+        var lines = alerts.Take(5).Select(a => (a.TypeLabel, a.Message)).ToList();
+        if (alerts.Count > 5) lines.Add(("E mais", $"{alerts.Count - 5} alerta(s) no Grimório"));
+        var score = alerts.Max(a => a.PriorityScore);
+        return new TeamsMessage($"Suporte D365: {alerts.Count} alerta(s)", lines,
+            score >= 90 ? "Attention" : score >= 70 ? "Warning" : "Accent");
     }
 }

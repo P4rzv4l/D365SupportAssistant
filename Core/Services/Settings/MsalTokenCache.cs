@@ -36,7 +36,7 @@ public static class MsalTokenCache
 
     public static void DeleteAll()
     {
-        foreach (var f in new[] { AppPaths.TokenCacheFile, AppPaths.ExternalTokenCacheFile, AppPaths.LegacyTokenCacheFile })
+        foreach (var f in new[] { AppPaths.TokenCacheFile, AppPaths.ExternalTokenCacheFile, AppPaths.TeamsTokenCacheFile, AppPaths.LegacyTokenCacheFile })
             if (File.Exists(f)) File.Delete(f);
     }
 }

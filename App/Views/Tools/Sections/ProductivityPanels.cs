@@ -83,7 +83,7 @@ public static class ProductivityPanels
 
         var output = OutputBox(nameof(vm.Output), mono: false);
         var body = Body(vm, Header(Status(nameof(vm.StatusText)), copy), BusyBar(nameof(vm.IsBusy)),
-            WithEmpty(Panel(output, 4), EmptyState("", "A explicação aparece aqui. Usa a chave do Gemini das Configurações."), () => vm.Output.Length == 0, null),
+            WithEmpty(Panel(output, 4), EmptyState("", "A explicação aparece aqui. Usa a IA escolhida em Configurações."), () => vm.Output.Length == 0, null),
             nameof(vm.Output));
         return Page(vm, body, CommandBar("", input, go), kinds);
     }
